@@ -1,0 +1,25 @@
+# Build output and dependencies are made inside the image.
+node_modules
+.nuxt
+.output
+.data
+data
+
+# Tests and their results
+test-results
+playwright-report
+blob-report
+coverage
+
+# Repository and editor files
+.git
+.github
+.vscode
+*.log
+
+# Agent files and the internal spec never go into the image.
+.claude
+CLAUDE.md
+CLAUDE.local.md
+AGENTS.md
+SHOWCASE.md
