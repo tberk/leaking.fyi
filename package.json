@@ -1,0 +1,43 @@
+{
+  "name": "leaking.fyi",
+  "private": true,
+  "description": "A trading game in which every port is a tenant, built with Nuxt Tenancy",
+  "author": "Tuğberk Kılıç",
+  "license": "MIT",
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "packageManager": "pnpm@12.26.0",
+  "scripts": {
+    "build": "nuxt build",
+    "dev": "nuxt dev",
+    "preview": "nuxt preview",
+    "postinstall": "nuxt prepare",
+    "lint": "eslint .",
+    "lint:fix": "eslint . --fix",
+    "typecheck": "nuxt typecheck",
+    "test": "vitest run",
+    "test:watch": "vitest watch",
+    "test:e2e": "playwright test"
+  },
+  "dependencies": {
+    "@iconify-json/lucide": "^1.2.165",
+    "@nuxt/ui": "^4.13.2",
+    "nuxt": "^4.7.1",
+    "nuxt-tenancy": "^0.5.0",
+    "tailwindcss": "^4.3.5",
+    "vue": "^3.5.47",
+    "vue-router": "^5.7.1"
+  },
+  "devDependencies": {
+    "@nuxt/eslint": "^1.17.0",
+    "@nuxt/test-utils": "^4.5.0",
+    "@playwright/test": "^1.66.0",
+    "@types/node": "^24.19.5",
+    "eslint": "^10.17.0",
+    "typescript": "~5.9.3",
+    "vitest": "^5.1.2",
+    "vue-tsc": "^3.4.1"
+  }
+}

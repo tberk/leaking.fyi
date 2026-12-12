@@ -1,0 +1,4 @@
+allowBuilds:
+  esbuild: true
+  # Its postinstall only picks a Vue 2 or 3 build, and Vue 3 is the default.
+  vue-demi: false
