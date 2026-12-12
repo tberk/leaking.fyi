@@ -1,0 +1,28 @@
+import type { GoodId } from '../utils/goods'
+
+declare module '#tenancy' {
+  /** What every visitor may see of a port: it is in the page payload. */
+  interface TenantPublicData {
+    name: string
+    /** The flag colour, as a hex colour such as `#c2410c`. */
+    flag: string
+    /** Where the port sits on the sea chart, in the chart's 1000 × 600 grid. */
+    chart: { x: number, y: number }
+    produces: GoodId[]
+  }
+
+  /** What stays on the server: it never reaches the browser. */
+  interface TenantData {
+    /** Coins a ship pays to dock. */
+    harbourFee: number
+    wants: GoodId[]
+    /**
+     * A value that exists only to be looked for. The leak report searches every
+     * page, payload and API response for the canaries of all ports, so a
+     * server-only field that reaches the browser shows up as a failed check.
+     */
+    canary: string
+  }
+}
+
+export {}

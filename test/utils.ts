@@ -8,15 +8,16 @@ export interface HostResponse {
 }
 
 /**
- * Requests a path from the test server with the given `Host` header.
+ * Requests a path from the test server with the given `Host` header, and any
+ * other headers, such as `Accept: text/html` for the HTML of an error page.
  *
  * `fetch` (undici) does not let callers set `Host`, and `*.localhost` does not
  * resolve on every CI runner, so this goes to the server's loopback address
  * through `node:http`.
  */
-export function fetchWithHost(path: string, host: string): Promise<HostResponse> {
+export function fetchWithHost(path: string, host: string, headers: Record<string, string> = {}): Promise<HostResponse> {
   return new Promise((resolve, reject) => {
-    const req = request(new URL(url(path)), { headers: { host } }, (res) => {
+    const req = request(new URL(url(path)), { headers: { ...headers, host } }, (res) => {
       let body = ''
       res.setEncoding('utf8')
       res.on('data', (chunk) => {
