@@ -18,3 +18,17 @@ export interface HostLeakReport {
   checkedAt: string
   checks: LeakCheck[]
 }
+
+/** A run of the leak report across every host of the sea. */
+export interface SeaLeakRun {
+  startedAt: string
+  finishedAt: string
+  passed: boolean
+  hosts: HostLeakReport[]
+}
+
+/** What `/leaks` shows: the latest run, and the latest that failed. */
+export interface SeaLeakSummary {
+  latest: SeaLeakRun | null
+  lastFailure: SeaLeakRun | null
+}

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import type { HostLeakReport } from '../../shared/types/leaks'
+import type { HostLeakReport, SeaLeakSummary } from '../../shared/types/leaks'
 import { seededPorts } from '../../server/data/sea'
 import { fetchWithHost } from '../utils'
 import { setupApp } from './setup'
@@ -22,5 +22,37 @@ describe('the leak report', async () => {
     const report = JSON.parse(res.body) as HostLeakReport
     expect(report.host).toBe(host)
     expect(statuses(report)).toEqual(clean)
+  })
+
+  it('passes across the sea', async () => {
+    const res = await fetchWithHost('/api/leaks/sea', 'leaking.fyi')
+    const summary = JSON.parse(res.body) as SeaLeakSummary
+    expect(summary.latest?.passed).toBe(true)
+    expect(summary.latest?.hosts.map(report => report.host)).toEqual(hosts)
+    expect(summary.latest?.hosts.map(statuses)).toEqual(hosts.map(() => clean))
+    expect(summary.lastFailure).toBeNull()
+  })
+
+  it('shows the run on /leaks', async () => {
+    const res = await fetchWithHost('/leaks', 'leaking.fyi', { accept: 'text/html' })
+    expect(res.body).toContain('Nothing leaks.')
+    for (const host of hosts)
+      expect(res.body).toContain(`data-host="${host}"`)
+  })
+})
+
+// The report is only worth its passes if it fails on a real leak. Without
+// `cache.varyByHost`, Nitro keys the cached / by path alone, so every host
+// after the first gets the first host's page.
+describe('the leak report, when the cache is shared by every host', async () => {
+  await setupApp({ tenancy: { cache: { varyByHost: false } } })
+
+  it('fails the cache check, and keeps the run as the last failure', async () => {
+    const res = await fetchWithHost('/api/leaks/sea', 'leaking.fyi')
+    const summary = JSON.parse(res.body) as SeaLeakSummary
+    expect(summary.latest?.passed).toBe(false)
+    const failed = summary.latest!.hosts.filter(report => statuses(report).cache === 'fail')
+    expect(failed.length).toBeGreaterThan(0)
+    expect(summary.lastFailure?.startedAt).toBe(summary.latest?.startedAt)
   })
 })
