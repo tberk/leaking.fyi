@@ -12,6 +12,8 @@ export default defineNuxtConfig({
     // The chart on the apex and the quay on a port. Each host keeps its own
     // cache entry: the module adds `host` to `cache.varies`.
     '/': { swr: 60 },
+    // Live checks, never kept by a cache.
+    '/api/leaks/**': { headers: { 'cache-control': 'no-store' } },
   },
 
   compatibilityDate: '2026-12-01',

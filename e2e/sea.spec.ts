@@ -26,6 +26,20 @@ test('sails from the chart to a port on its own host', async ({ page }) => {
   await expect(page).toHaveURL(`${apex}/`)
 })
 
+test('shows in the ship\'s log how a port was resolved and that nothing leaks', async ({ page }) => {
+  await page.goto(`${saltwick}/`)
+  await page.getByRole('button', { name: 'Ship\'s log' }).click()
+
+  await expect(page.getByTestId('resolution-host')).toHaveText('saltwick.localhost')
+  await expect(page.getByTestId('resolution-state')).toHaveText('tenant')
+  await expect(page.getByTestId('resolution-matched-by')).toHaveText('The subdomain resolver')
+
+  const report = page.getByTestId('leak-report')
+  await expect(report.locator('[data-check="cache"]')).toHaveAttribute('data-status', 'pass')
+  await expect(report.locator('[data-check="payload"]')).toHaveAttribute('data-status', 'pass')
+  await expect(report.locator('[data-check="cookie"]')).toHaveAttribute('data-status', 'pending')
+})
+
 test('shows uncharted waters on a subdomain that is no port', async ({ page }) => {
   const res = await page.goto(`http://nowhere.localhost:${port}/`)
   expect(res?.status()).toBe(404)
