@@ -67,6 +67,7 @@ const rendered = useState('rendered', () => ({
           Rendered for <span class="font-mono">{{ rendered.host || 'no host' }}</span>
           at <time :datetime="rendered.at">{{ rendered.at.slice(11, 19) }} UTC</time>
         </p>
+        <ShipLog />
       </UContainer>
     </footer>
   </div>
