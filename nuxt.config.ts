@@ -14,9 +14,26 @@ export default defineNuxtConfig({
     '/': { swr: 60 },
     // Live checks, never kept by a cache.
     '/api/leaks/**': { headers: { 'cache-control': 'no-store' } },
+    '/api/leaks/sea': { tenancy: 'apex' },
   },
 
   compatibilityDate: '2026-12-01',
+
+  nitro: {
+    experimental: {
+      tasks: true,
+    },
+    scheduledTasks: {
+      '*/10 * * * *': ['leaks:check'],
+    },
+    // Leak report runs, on the persistent volume at `/app/data` in the image.
+    storage: {
+      leaks: { driver: 'fs', base: './data/leaks' },
+    },
+    devStorage: {
+      leaks: { driver: 'fs', base: './.data/leaks' },
+    },
+  },
 
   eslint: {
     config: {

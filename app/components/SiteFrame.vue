@@ -3,6 +3,8 @@ const tenant = useTenant()
 const tenancy = useTenancy()
 const { chartUrl } = useSeaLinks()
 
+const isApex = computed(() => tenancy.value?.state === 'apex')
+
 // A port's flag colours the page from the first paint: the server renders it
 // on <html>, so nothing changes on hydration. This frame wraps the error page
 // too, which Nuxt renders in place of app.vue.
@@ -50,6 +52,17 @@ const rendered = useState('rendered', () => ({
             </span>
           </template>
         </div>
+        <nav
+          v-if="isApex"
+          class="flex items-center gap-4 text-sm"
+        >
+          <NuxtLink
+            to="/leaks"
+            class="text-muted hover:text-highlighted"
+          >
+            Leaks
+          </NuxtLink>
+        </nav>
       </UContainer>
     </header>
 

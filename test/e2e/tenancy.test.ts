@@ -48,6 +48,21 @@ describe('tenancy', async () => {
   })
 })
 
+describe('route scopes', async () => {
+  await setupApp()
+
+  it('serves /leaks on the apex only', async () => {
+    expect((await fetchWithHost('/leaks', 'leaking.fyi', html)).status).toBe(200)
+    expect((await fetchWithHost('/leaks', 'www.leaking.fyi', html)).status).toBe(200)
+    expect((await fetchWithHost('/leaks', 'saltwick.leaking.fyi', html)).status).toBe(404)
+  })
+
+  it('serves the leak runs of the sea on the apex only', async () => {
+    expect((await fetchWithHost('/api/leaks/sea', 'leaking.fyi')).status).toBe(200)
+    expect((await fetchWithHost('/api/leaks/sea', 'saltwick.leaking.fyi')).status).toBe(404)
+  })
+})
+
 describe('tenant data', async () => {
   await setupApp()
 

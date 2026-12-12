@@ -40,6 +40,25 @@ test('shows in the ship\'s log how a port was resolved and that nothing leaks', 
   await expect(report.locator('[data-check="cookie"]')).toHaveAttribute('data-status', 'pending')
 })
 
+test('shows the scope of /leaks in the ship\'s log', async ({ page }) => {
+  await page.goto(`${apex}/leaks`)
+  await page.getByRole('button', { name: 'Ship\'s log' }).click()
+  await expect(page.getByTestId('resolution-route-scope')).toHaveText('"apex" from definePageMeta')
+})
+
+test('shows the leak runs of the sea on /leaks', async ({ page }) => {
+  await page.goto(`${apex}/`)
+  await page.getByRole('link', { name: 'Leaks' }).click()
+  await expect(page).toHaveURL(`${apex}/leaks`)
+  await expect(page.getByTestId('leaks-verdict')).toContainText('Nothing leaks.')
+  await expect(page.locator('tbody tr')).toHaveCount(5)
+})
+
+test('keeps /leaks from a port', async ({ page }) => {
+  const res = await page.goto(`${saltwick}/leaks`)
+  expect(res?.status()).toBe(404)
+})
+
 test('shows uncharted waters on a subdomain that is no port', async ({ page }) => {
   const res = await page.goto(`http://nowhere.localhost:${port}/`)
   expect(res?.status()).toBe(404)
