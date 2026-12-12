@@ -15,8 +15,6 @@ RUN pnpm build
 
 FROM node:24-alpine
 WORKDIR /app
-# No HOST: Nitro then listens on IPv4 and IPv6, and `localhost` resolves to
-# `::1` in this image.
 ENV NODE_ENV=production \
   PORT=3000
 
@@ -27,8 +25,10 @@ COPY --from=build --chown=node:node /app/.output ./.output
 USER node
 EXPOSE 3000
 
-# `/healthz` skips tenant resolution, so `localhost` gets an answer.
+# 127.0.0.1, not localhost: `localhost` is `::1` in this image, and Coolify sets
+# HOST=0.0.0.0, which listens on IPv4 only. `/healthz` is in `ignorePaths`, so
+# an IP address that is no port and no apex still gets an answer.
 HEALTHCHECK --interval=30s --timeout=5s --start-period=10s --start-interval=2s \
-  CMD wget -q -O /dev/null http://localhost:3000/healthz || exit 1
+  CMD wget -q -O /dev/null http://127.0.0.1:3000/healthz || exit 1
 
 CMD ["node", ".output/server/index.mjs"]
