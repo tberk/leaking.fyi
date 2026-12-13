@@ -25,6 +25,15 @@ useSeoMeta({
         {{ port.public.name }}
       </h1>
 
+      <div class="mt-10 max-w-2xl">
+        <ClientOnly>
+          <CaptainPanel :port="port" />
+          <template #fallback>
+            <USkeleton class="h-56 w-full" />
+          </template>
+        </ClientOnly>
+      </div>
+
       <section
         class="mt-10"
         aria-labelledby="quay-produces"
@@ -63,7 +72,7 @@ useSeoMeta({
         </h2>
         <p class="mt-2 text-muted">
           Prices, stock and the harbour fee are told only to a ship docked here.
-          No ship can dock yet: the captains are still ashore.
+          The market has not opened yet.
         </p>
       </section>
 

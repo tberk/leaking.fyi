@@ -1,12 +1,30 @@
+import { fileURLToPath } from 'node:url'
+import { readMigrationFiles } from 'drizzle-orm/migrator'
 import { ROOT_DOMAIN, seededPorts } from './server/data/sea'
 
 // https://nuxt.com/docs/api/configuration/nuxt-config
 export default defineNuxtConfig({
   modules: ['@nuxt/eslint', '@nuxt/ui', 'nuxt-tenancy'],
 
+  $development: {
+    runtimeConfig: {
+      database: { path: '.data/leaking.db' },
+      // Development only: builds never get it.
+      seaSecret: 'development-secret-of-the-sea-not-for-production',
+    },
+  },
+
   devtools: { enabled: true },
 
   css: ['~/assets/css/main.css'],
+
+  runtimeConfig: {
+    // NUXT_DATABASE_PATH. In the image, `/app/data` is a persistent volume.
+    database: { path: 'data/leaking.db' },
+    // NUXT_SEA_SECRET, at least 32 characters. Keys for signing session cookies
+    // are derived from it. Without it, captains cannot sign on.
+    seaSecret: '',
+  },
 
   routeRules: {
     // The chart on the apex and the quay on a port. Each host keeps its own
@@ -15,6 +33,9 @@ export default defineNuxtConfig({
     // Live checks, never kept by a cache.
     '/api/leaks/**': { headers: { 'cache-control': 'no-store' } },
     '/api/leaks/sea': { tenancy: 'apex' },
+    // A captain's own data: on a port only, and never cached, as route caches
+    // vary by host, not by cookie.
+    '/api/captain': { tenancy: 'tenant', headers: { 'cache-control': 'no-store' } },
   },
 
   compatibilityDate: '2026-12-01',
@@ -32,6 +53,13 @@ export default defineNuxtConfig({
     },
     devStorage: {
       leaks: { driver: 'fs', base: './.data/leaks' },
+    },
+    virtual: {
+      // The committed migrations, read with Drizzle when the server is built,
+      // so the server carries them and applies them when it starts.
+      '#migrations': () => `export default ${JSON.stringify(readMigrationFiles({
+        migrationsFolder: fileURLToPath(new URL('server/database/migrations', import.meta.url)),
+      }))}`,
     },
   },
 

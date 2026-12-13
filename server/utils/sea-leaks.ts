@@ -1,18 +1,27 @@
 import type { SeaLeakRun, SeaLeakSummary } from '../../shared/types/leaks'
 import { ROOT_DOMAIN, seededPorts } from '../data/sea'
+import type { PathInit } from './leaks'
 
 const LATEST_KEY = 'latest'
 const LAST_FAILURE_KEY = 'last-failure'
 
 let running: Promise<SeaLeakRun> | null = null
 
-/** The hosts a run checks: the apex, its `www` and every port. */
-export function listSeaHosts(): { host: string, port: string | null }[] {
+/**
+ * The hosts of the sea under a root domain: the apex, its `www` and every
+ * port. A run checks them under `leaking.fyi`.
+ */
+export function listSeaHosts(rootDomain: string = ROOT_DOMAIN): { host: string, port: string | null }[] {
   return [
-    { host: ROOT_DOMAIN, port: null },
-    { host: `www.${ROOT_DOMAIN}`, port: null },
-    ...seededPorts.map(port => ({ host: `${port.id}.${ROOT_DOMAIN}`, port: port.id })),
+    { host: rootDomain, port: null },
+    { host: `www.${rootDomain}`, port: null },
+    ...seededPorts.map(port => ({ host: `${port.id}.${rootDomain}`, port: port.id })),
   ]
+}
+
+/** Fetches a path of this app in-process as any host, with nobody's cookies. */
+export function fetchAsHost(host: string, path: string, init: PathInit = {}): Promise<Response> {
+  return useNitroApp().localFetch(path, { ...init, headers: { ...init.headers, host } })
 }
 
 /**
@@ -32,16 +41,18 @@ export function runSeaLeakCheck(): Promise<SeaLeakRun> {
 }
 
 async function run(): Promise<SeaLeakRun> {
-  const nitro = useNitroApp()
   const canaries = listCanaries()
   const startedAt = new Date().toISOString()
+  const seaHosts = listSeaHosts()
   const hosts = []
-  for (const { host, port } of listSeaHosts()) {
+  for (const { host, port } of seaHosts) {
     hosts.push(await checkHost({
       host,
       port,
       canaries,
-      fetch: path => nitro.localFetch(path, { headers: { host } }),
+      fetch: (path, init) => fetchAsHost(host, path, init),
+      fetchAs: fetchAsHost,
+      otherHosts: seaHosts.map(other => other.host).filter(other => other !== host),
     }))
   }
   const result: SeaLeakRun = {

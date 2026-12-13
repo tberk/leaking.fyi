@@ -19,11 +19,14 @@
     "typecheck": "nuxt typecheck",
     "test": "vitest run",
     "test:watch": "vitest watch",
-    "test:e2e": "playwright test"
+    "test:e2e": "playwright test",
+    "db:generate": "drizzle-kit generate"
   },
   "dependencies": {
     "@iconify-json/lucide": "^1.2.165",
     "@nuxt/ui": "^4.13.2",
+    "better-sqlite3": "^13.2.0",
+    "drizzle-orm": "^0.45.4",
     "nuxt": "^4.7.1",
     "nuxt-tenancy": "^0.5.0",
     "tailwindcss": "^4.3.5",
@@ -34,7 +37,9 @@
     "@nuxt/eslint": "^1.17.0",
     "@nuxt/test-utils": "^4.5.0",
     "@playwright/test": "^1.66.0",
+    "@types/better-sqlite3": "^9.6.0",
     "@types/node": "^24.19.5",
+    "drizzle-kit": "^0.31.11",
     "eslint": "^10.17.0",
     "typescript": "~5.9.3",
     "vitest": "^5.1.2",

@@ -38,6 +38,12 @@ jobs:
       - name: Typecheck
         run: pnpm typecheck
 
+      - name: Check that the migrations match the schema
+        run: |
+          pnpm db:generate
+          git status --porcelain server/database/migrations
+          test -z "$(git status --porcelain server/database/migrations)"
+
   test:
     runs-on: ubuntu-latest
 

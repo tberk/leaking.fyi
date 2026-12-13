@@ -15,9 +15,14 @@ export interface HostResponse {
  * resolve on every CI runner, so this goes to the server's loopback address
  * through `node:http`.
  */
-export function fetchWithHost(path: string, host: string, headers: Record<string, string> = {}): Promise<HostResponse> {
+export function fetchWithHost(
+  path: string,
+  host: string,
+  headers: Record<string, string> = {},
+  options: { method?: string, body?: string } = {},
+): Promise<HostResponse> {
   return new Promise((resolve, reject) => {
-    const req = request(new URL(url(path)), { headers: { ...headers, host } }, (res) => {
+    const req = request(new URL(url(path)), { method: options.method ?? 'GET', headers: { ...headers, host } }, (res) => {
       let body = ''
       res.setEncoding('utf8')
       res.on('data', (chunk) => {
@@ -26,6 +31,6 @@ export function fetchWithHost(path: string, host: string, headers: Record<string
       res.on('end', () => resolve({ status: res.statusCode ?? 0, headers: res.headers, body }))
     })
     req.on('error', reject)
-    req.end()
+    req.end(options.body)
   })
 }
