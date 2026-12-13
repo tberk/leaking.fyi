@@ -1,0 +1,61 @@
+import type { VoyageResponse } from '../../shared/types/captains'
+
+/** The body of "Set sail": the id of the port to sail to, and nothing else. */
+function readVoyage(body: unknown): { to: string } | false {
+  const to = body && typeof body === 'object' ? (body as { to?: unknown }).to : undefined
+  return typeof to === 'string' && listPorts().some(port => port.id === to) ? { to } : false
+}
+
+/**
+ * "Set sail": issues a docking ticket for the ship docked at this port, bound
+ * for another port's host. The voyage counts now, and the ship is at sea from
+ * now on. A ship already at sea from here gets a new ticket for the same
+ * voyage, which counts no other.
+ *
+ * The answer is the destination's `/dock` with the ticket in its query, for
+ * the browser to open: the destination swaps the ticket for its own session
+ * cookie. No cookie of this host goes with it.
+ */
+export default defineEventHandler(async (event): Promise<VoyageResponse> => {
+  assertSameOrigin(event)
+  const { port: from } = requirePortHost(event)
+  const { to } = await readValidatedBody(event, readVoyage)
+
+  const key = useTicketKey()
+  if (!key)
+    throw createError({ status: 503, statusText: 'Ships cannot sail at the moment' })
+  if (to === from)
+    throw createError({ status: 400, statusText: 'A ship cannot sail to the port it is in' })
+  const rootDomain = rootDomainOf(getTenancy(event))
+  if (!rootDomain)
+    throw createError({ status: 404 })
+
+  const now = new Date()
+  const session = getSessionCaptain(event, now)
+  if (!session)
+    throw createError({ status: 401, statusText: 'No captain is signed on at this host' })
+  limitTickets(event, session.row.id)
+
+  const result = setSail(useDatabase(), { captain: session.row.id, from, to, now })
+  if (!result.ok) {
+    switch (result.reason) {
+      case 'no-captain':
+        throw createError({ status: 401, statusText: 'No captain is signed on at this host' })
+      case 'elsewhere':
+        throw createError({ status: 409, statusText: 'The ship lies at another port' })
+      case 'at-sea':
+        throw createError({ status: 409, statusText: 'The ship is at sea on another voyage' })
+      case 'no-voyages':
+        throw createError({ status: 403, statusText: 'No voyages are left today' })
+    }
+  }
+
+  const host = `${to}.${rootDomain}`
+  const expiresAt = Math.floor(now.getTime() / 1000) + TICKET_LIFETIME
+  const ticket = signTicket({ id: result.ticket, captain: session.row.id, from, host, expiresAt }, key)
+  const url = new URL('/dock', originFor(getRequestURL(event), host))
+  url.searchParams.set('ticket', ticket)
+
+  setResponseStatus(event, 201)
+  return { url: url.href, expiresAt: new Date(expiresAt * 1000).toISOString() }
+})

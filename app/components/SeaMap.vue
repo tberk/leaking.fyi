@@ -1,0 +1,192 @@
+<script setup lang="ts">
+import type { PublicTenant } from '#tenancy'
+import type { Voyage } from '#shared/types/captains'
+
+/**
+ * The sea drawn as a chart: every port where its public data places it and,
+ * when a captain's ship is given, the ship, docked at a port or at sea on the
+ * route between two.
+ */
+const props = defineProps<{
+  ports: PublicTenant[]
+  /** The chart's accessible title. */
+  title: string
+  /** Links each port to its quay when given. */
+  portUrl?: (id: string) => string | null
+  /** The port whose host this is, drawn with a ring. */
+  here?: string
+  /** The ship of the captain signed on at this host. */
+  ship?: { port: string | null, voyage: Voyage | null } | null
+}>()
+
+const titleId = useId()
+
+const latitudes = [100, 200, 300, 400, 500]
+const longitudes = [100, 200, 300, 400, 500, 600, 700, 800, 900]
+
+const byId = computed(() => new Map(props.ports.map(port => [port.id, port])))
+
+function describe(port: PublicTenant): string {
+  return `${port.public.name}, which produces ${port.public.produces.map(good => GOODS[good].name.toLowerCase()).join(' and ')}`
+}
+
+/** Where the ship is drawn, and the route it sails, if any. */
+const shipMark = computed(() => {
+  const ship = props.ship
+  if (!ship)
+    return null
+  const docked = ship.port ? byId.value.get(ship.port) : undefined
+  if (docked)
+    return { x: docked.public.chart.x + 58, y: docked.public.chart.y, route: null, label: `Your ship, docked at ${docked.public.name}` }
+  const from = ship.voyage && byId.value.get(ship.voyage.from)
+  const to = ship.voyage && byId.value.get(ship.voyage.to)
+  if (!from || !to)
+    return null
+  return {
+    x: (from.public.chart.x + to.public.chart.x) / 2,
+    y: (from.public.chart.y + to.public.chart.y) / 2,
+    route: { from: from.public.chart, to: to.public.chart },
+    label: `Your ship, at sea from ${from.public.name} to ${to.public.name}`,
+  }
+})
+</script>
+
+<template>
+  <svg
+    viewBox="0 0 1000 600"
+    class="w-full rounded-lg border border-default"
+    role="group"
+    :aria-labelledby="titleId"
+  >
+    <title :id="titleId">{{ title }}</title>
+    <rect
+      width="1000"
+      height="600"
+      class="fill-sky-50 dark:fill-sky-950"
+    />
+    <g
+      class="stroke-sky-200 dark:stroke-sky-900"
+      stroke-width="1"
+      aria-hidden="true"
+    >
+      <line
+        v-for="y in latitudes"
+        :key="`lat-${y}`"
+        x1="0"
+        :y1="y"
+        x2="1000"
+        :y2="y"
+      />
+      <line
+        v-for="x in longitudes"
+        :key="`lon-${x}`"
+        :x1="x"
+        y1="0"
+        :x2="x"
+        y2="600"
+      />
+    </g>
+    <g
+      transform="translate(910 520)"
+      class="fill-sky-300 stroke-sky-300 dark:fill-sky-800 dark:stroke-sky-800"
+      aria-hidden="true"
+    >
+      <circle
+        r="34"
+        fill="none"
+        stroke-width="1.5"
+      />
+      <path d="M0 -44 L7 0 L0 44 L-7 0 Z" />
+      <path
+        d="M-44 0 L0 -7 L44 0 L0 7 Z"
+        opacity="0.6"
+      />
+      <text
+        y="-50"
+        text-anchor="middle"
+        class="stroke-none text-[14px] font-semibold"
+      >N</text>
+    </g>
+
+    <line
+      v-if="shipMark?.route"
+      :x1="shipMark.route.from.x"
+      :y1="shipMark.route.from.y"
+      :x2="shipMark.route.to.x"
+      :y2="shipMark.route.to.y"
+      class="stroke-sky-500 dark:stroke-sky-400"
+      stroke-width="3"
+      stroke-dasharray="10 10"
+      stroke-linecap="round"
+      aria-hidden="true"
+    />
+
+    <component
+      :is="portUrl ? 'a' : 'g'"
+      v-for="port in ports"
+      :key="port.id"
+      :href="portUrl?.(port.id) ?? undefined"
+      :aria-label="portUrl ? describe(port) : undefined"
+      class="group"
+      :data-port-link="portUrl ? port.id : undefined"
+      :data-chart-port="port.id"
+    >
+      <g :transform="`translate(${port.public.chart.x} ${port.public.chart.y})`">
+        <circle
+          r="26"
+          :fill="port.public.flag"
+          opacity="0.15"
+          class="transition-opacity group-hover:opacity-30"
+        />
+        <circle
+          v-if="port.id === here"
+          r="18"
+          fill="none"
+          :stroke="port.public.flag"
+          stroke-width="3"
+        />
+        <circle
+          r="9"
+          :fill="port.public.flag"
+        />
+        <text
+          y="-36"
+          text-anchor="middle"
+          class="fill-neutral-900 text-[22px] font-semibold dark:fill-neutral-100"
+        >{{ port.public.name }}</text>
+        <text
+          y="50"
+          text-anchor="middle"
+          class="fill-neutral-600 text-[15px] dark:fill-neutral-400"
+        >{{ port.public.produces.map(good => GOODS[good].name).join(' · ') }}</text>
+      </g>
+    </component>
+
+    <g
+      v-if="shipMark"
+      :transform="`translate(${shipMark.x} ${shipMark.y})`"
+      role="img"
+      :aria-label="shipMark.label"
+      data-testid="sea-map-ship"
+    >
+      <title>{{ shipMark.label }}</title>
+      <circle
+        r="24"
+        class="fill-white stroke-sky-500 dark:fill-neutral-900 dark:stroke-sky-400"
+        stroke-width="2.5"
+      />
+      <path
+        d="M-14 3 H14 L9 12 H-9 Z"
+        class="fill-neutral-800 dark:fill-neutral-100"
+      />
+      <path
+        d="M-1 -15 V1 H-11 Z"
+        class="fill-neutral-800 dark:fill-neutral-100"
+      />
+      <path
+        d="M2 -12 V1 H10 Z"
+        class="fill-neutral-500 dark:fill-neutral-400"
+      />
+    </g>
+  </svg>
+</template>

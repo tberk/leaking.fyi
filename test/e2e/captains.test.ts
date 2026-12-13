@@ -1,7 +1,9 @@
 import { existsSync, mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
+import { fileURLToPath } from 'node:url'
 import Database from 'better-sqlite3'
+import { readMigrationFiles } from 'drizzle-orm/migrator'
 import { afterAll, describe, expect, it } from 'vitest'
 import type { CaptainResponse } from '../../shared/types/captains'
 import { seededPorts } from '../../server/data/sea'
@@ -9,6 +11,10 @@ import { deriveSessionKey, signCaptainToken } from '../../server/utils/captain-s
 import type { HostResponse } from '../utils'
 import { fetchWithHost } from '../utils'
 import { setupApp, TEST_SEA_SECRET } from './setup'
+
+const migrations = readMigrationFiles({
+  migrationsFolder: fileURLToPath(new URL('../../server/database/migrations', import.meta.url)),
+})
 
 const saltwick = 'saltwick.leaking.fyi'
 const gullhaven = 'gullhaven.leaking.fyi'
@@ -51,7 +57,17 @@ describe('signing on', async () => {
     expect(res.status).toBe(201)
     expect(res.headers['cache-control']).toBe('no-store')
     expect(JSON.parse(res.body)).toEqual({
-      captain: { name: 'Salty Gull', coins: 100, hold: {}, holdSize: 20, port: 'saltwick', day: new Date().toISOString().slice(0, 10) },
+      captain: {
+        name: 'Salty Gull',
+        coins: 100,
+        hold: {},
+        holdSize: 20,
+        port: 'saltwick',
+        voyage: null,
+        voyages: 0,
+        voyagesPerDay: 12,
+        day: new Date().toISOString().slice(0, 10),
+      },
     })
 
     const cookies = setCookies(res)
@@ -223,6 +239,12 @@ describe('signing on, when the server has no secret', async () => {
     expect(setCookies(res)).toEqual([])
   })
 
+  it('hands out no docking ticket, and docks none', async () => {
+    const voyage = await fetchWithHost('/api/voyage', saltwick, json, { method: 'POST', body: JSON.stringify({ to: 'gullhaven' }) })
+    expect(voyage.status).toBe(503)
+    expect((await fetchWithHost('/dock?ticket=t1.a.b', gullhaven)).status).toBe(503)
+  })
+
   it('still shows the quay', async () => {
     expect((await fetchWithHost('/', saltwick)).status).toBe(200)
     expect((await captainAt(saltwick, '__Host-captain=v1.a.b')).captain).toBeNull()
@@ -242,7 +264,7 @@ describe('the database file', async () => {
     const db = new Database(path, { readonly: true })
     try {
       expect(db.pragma('journal_mode', { simple: true })).toBe('wal')
-      expect(db.prepare('select count(*) as count from __drizzle_migrations').get()).toEqual({ count: 1 })
+      expect(db.prepare('select count(*) as count from __drizzle_migrations').get()).toEqual({ count: migrations.length })
     }
     finally {
       db.close()
@@ -255,8 +277,21 @@ describe('the database file', async () => {
     try {
       const rows = db.prepare('select * from captains').all() as Record<string, unknown>[]
       expect(rows).toHaveLength(1)
-      expect(Object.keys(rows[0]!).sort()).toEqual(['coins', 'created_at', 'day', 'hold', 'id', 'last_seen_at', 'name', 'port'])
-      expect(rows[0]).toMatchObject({ name: 'Ashen Rudder', coins: 100, hold: '{}', port: 'saltwick' })
+      expect(Object.keys(rows[0]!).sort()).toEqual([
+        'bound_for',
+        'coins',
+        'created_at',
+        'day',
+        'departed_from',
+        'hold',
+        'id',
+        'last_seen_at',
+        'name',
+        'port',
+        'ticket',
+        'voyages',
+      ])
+      expect(rows[0]).toMatchObject({ name: 'Ashen Rudder', coins: 100, hold: '{}', port: 'saltwick', voyages: 0, ticket: null })
     }
     finally {
       db.close()

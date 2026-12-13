@@ -81,6 +81,20 @@ describe('openDatabase', () => {
     expect(tables.map(table => table.name)).toEqual(['__drizzle_migrations'])
   })
 
+  it('upgrades a database of the first migration, keeping its captains', () => {
+    const path = join(dir, 'leaking.db')
+    const first = open(path, migrations.slice(0, 1))
+    first.run(sql`insert into captains (id, name, coins, hold, port, day, created_at, last_seen_at)
+      values ('a1', 'Salty Gull', 100, '{}', 'saltwick', '2026-12-13', 1, 1)`)
+    first.$client.close()
+
+    const db = open(path)
+    expect(db.all(sql`select hash from __drizzle_migrations`)).toHaveLength(migrations.length)
+    const row = findCaptain(db, 'a1')!
+    expect(row).toMatchObject({ name: 'Salty Gull', port: 'saltwick', voyages: 0, departedFrom: null, boundFor: null, ticket: null })
+    expect(toCaptain(row)).toMatchObject({ port: 'saltwick', voyage: null, voyages: 0 })
+  })
+
   it('opens a database in memory', () => {
     const db = open(':memory:')
     expect(db.all(sql`select id from captains`)).toEqual([])
@@ -94,7 +108,17 @@ describe('captains', () => {
     const db = open(':memory:')
     const row = createCaptain(db, { name: 'Salty Gull', port: 'saltwick', now })
     expect(row.id).toMatch(/^[\da-f-]{36}$/)
-    expect(toCaptain(row)).toEqual({ name: 'Salty Gull', coins: 100, hold: {}, holdSize: 20, port: 'saltwick', day: '2026-12-13' })
+    expect(toCaptain(row)).toEqual({
+      name: 'Salty Gull',
+      coins: 100,
+      hold: {},
+      holdSize: 20,
+      port: 'saltwick',
+      voyage: null,
+      voyages: 0,
+      voyagesPerDay: 12,
+      day: '2026-12-13',
+    })
     expect(findCaptain(db, row.id)).toEqual(row)
   })
 

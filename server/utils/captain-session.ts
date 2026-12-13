@@ -1,5 +1,5 @@
-import { createHmac, hkdfSync, timingSafeEqual } from 'node:crypto'
 import type { H3Event } from 'h3'
+import { deriveSeaKey, openToken, signToken, useSeaKey } from './sea-secret'
 
 /**
  * The session of a captain on one host: a cookie that holds the captain's id,
@@ -35,7 +35,8 @@ export const SESSION_MAX_AGE = 30 * 24 * 60 * 60
 /** A cookie this old is issued again when the captain is seen, so it lives on with them. */
 export const SESSION_REFRESH_AGE = 24 * 60 * 60
 
-const TOKEN_VERSION = 'v1'
+/** The prefix of a session token, which names its format. */
+const TOKEN_PREFIX = 'v1'
 
 /** Whether a host is a loopback name, served over plain HTTP in development. */
 export function isLoopbackHost(host: string): boolean {
@@ -54,17 +55,12 @@ export function captainCookie(host: string): { name: string, secure: boolean } {
 
 /** The key that signs session cookies, derived from the sea's secret for this purpose alone. */
 export function deriveSessionKey(secret: string): Buffer {
-  return Buffer.from(hkdfSync('sha256', secret, 'leaking.fyi', 'captain-session', 32))
-}
-
-function sign(payload: string, key: Buffer): string {
-  return createHmac('sha256', key).update(`${TOKEN_VERSION}.${payload}`).digest('base64url')
+  return deriveSeaKey(secret, 'captain-session')
 }
 
 /** The value of a session cookie: the claims and their signature. */
 export function signCaptainToken(claims: CaptainClaims, key: Buffer): string {
-  const payload = Buffer.from(JSON.stringify(claims)).toString('base64url')
-  return `${TOKEN_VERSION}.${payload}.${sign(payload, key)}`
+  return signToken(TOKEN_PREFIX, claims, key)
 }
 
 function isClaims(value: unknown): value is CaptainClaims {
@@ -87,23 +83,7 @@ export function verifyCaptainToken(
   key: Buffer,
   expected: { host: string, port: string, now: Date },
 ): CaptainClaims | null {
-  const parts = token.split('.')
-  if (parts.length !== 3 || parts[0] !== TOKEN_VERSION)
-    return null
-  const [, payload, signature] = parts as [string, string, string]
-
-  const actual = Buffer.from(signature, 'base64url')
-  const wanted = Buffer.from(sign(payload, key), 'base64url')
-  if (actual.length !== wanted.length || !timingSafeEqual(actual, wanted))
-    return null
-
-  let claims: unknown
-  try {
-    claims = JSON.parse(Buffer.from(payload, 'base64url').toString('utf8'))
-  }
-  catch {
-    return null
-  }
+  const claims = openToken(TOKEN_PREFIX, token, key)
   if (!isClaims(claims) || claims.host !== expected.host || claims.port !== expected.port)
     return null
 
@@ -113,27 +93,16 @@ export function verifyCaptainToken(
   return claims
 }
 
-let warnedMissingSecret = false
-
 /**
  * The session key, or `null` when `NUXT_SEA_SECRET` is not set to at least 32
- * characters. Development has a secret of its own in `nuxt.config.ts`.
+ * characters.
  */
 export function useSessionKey(): Buffer | null {
-  // Nitro parses environment overrides, so a secret of digits arrives as a number.
-  const secret = String(useRuntimeConfig().seaSecret ?? '')
-  if (secret.length < 32) {
-    if (!warnedMissingSecret) {
-      warnedMissingSecret = true
-      console.error('[leaking.fyi] NUXT_SEA_SECRET is not set to at least 32 characters, so captains cannot sign on.')
-    }
-    return null
-  }
-  return deriveSessionKey(secret)
+  return useSeaKey('captain-session')
 }
 
 /** The host and port of a request on a port's host. */
-function requestPort(event: H3Event): { host: string, port: string } {
+export function requirePortHost(event: H3Event): { host: string, port: string } {
   const tenant = requireTenant(event)
   const host = getTenancy(event)?.host
   if (!host)
@@ -151,7 +120,7 @@ function cookieOptions(secure: boolean) {
  * is removed, so the browser stops sending it.
  */
 export function readCaptainSession(event: H3Event): CaptainClaims | null {
-  const { host, port } = requestPort(event)
+  const { host, port } = requirePortHost(event)
   const cookie = captainCookie(host)
   const token = getCookie(event, cookie.name)
   if (!token)
@@ -165,7 +134,7 @@ export function readCaptainSession(event: H3Event): CaptainClaims | null {
 
 /** Sets this host's session cookie for a captain. */
 export function startCaptainSession(event: H3Event, captain: string): void {
-  const { host, port } = requestPort(event)
+  const { host, port } = requirePortHost(event)
   const key = useSessionKey()
   if (!key)
     throw createError({ status: 503, statusText: 'Captains cannot sign on at the moment' })
@@ -179,7 +148,7 @@ export function startCaptainSession(event: H3Event, captain: string): void {
 
 /** Removes this host's session cookie. */
 export function clearCaptainSession(event: H3Event): void {
-  const { host } = requestPort(event)
+  const { host } = requirePortHost(event)
   const cookie = captainCookie(host)
   deleteCookie(event, cookie.name, cookieOptions(cookie.secure))
 }

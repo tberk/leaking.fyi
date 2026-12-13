@@ -9,6 +9,12 @@ import * as schema from './schema'
 
 export type SeaDatabase = BetterSQLite3Database<typeof schema> & { $client: Database.Database }
 
+/** A transaction of the sea's database, as `db.transaction()` hands it to its callback. */
+export type SeaTransaction = Parameters<Parameters<SeaDatabase['transaction']>[0]>[0]
+
+/** The database, or a transaction of it: what queries run on. */
+export type SeaQueries = SeaDatabase | SeaTransaction
+
 /** Drizzle's own table of applied migrations, so `drizzle-kit migrate` agrees with the server. */
 const MIGRATIONS_TABLE = '__drizzle_migrations'
 

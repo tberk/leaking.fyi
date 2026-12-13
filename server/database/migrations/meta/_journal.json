@@ -8,6 +8,13 @@
       "when": 1797125634898,
       "tag": "0000_captains",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "6",
+      "when": 1797128703410,
+      "tag": "0001_voyages",
+      "breakpoints": true
     }
   ]
 }

@@ -1,5 +1,8 @@
-import { describe, expect, it } from 'vitest'
-import type { HostLeakReport, SeaLeakSummary } from '../../shared/types/leaks'
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { afterAll, describe, expect, it } from 'vitest'
+import type { HostLeakReport, SeaLeakRun, SeaLeakSummary } from '../../shared/types/leaks'
 import { seededPorts } from '../../server/data/sea'
 import { fetchWithHost } from '../utils'
 import { setupApp } from './setup'
@@ -72,5 +75,38 @@ describe('the leak report, when the server has no secret', async () => {
         ? { status: 'fail', detail: 'Signing on answered 503.' }
         : { status: 'pass' })
     }
+  })
+})
+
+// A deploy keeps the runs of the build before it on the volume. The latest of
+// them must not pass for the checks of the code that runs now.
+describe('the leak report, after a deploy', async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'leaking-fyi-leaks-'))
+  const earlier = (build: string | undefined, passed: boolean): SeaLeakRun => ({
+    ...(build && { build }),
+    startedAt: '2026-12-01T00:00:00.000Z',
+    finishedAt: '2026-12-01T00:00:01.000Z',
+    passed,
+    hosts: [],
+  })
+  mkdirSync(dir, { recursive: true })
+  writeFileSync(join(dir, 'latest'), JSON.stringify(earlier('an-earlier-build', true)))
+  writeFileSync(join(dir, 'last-failure'), JSON.stringify(earlier(undefined, false)))
+  await setupApp({ runtimeConfig: { leakRuns: { dir } } })
+
+  afterAll(() => rmSync(dir, { recursive: true, force: true }))
+
+  it('runs the report again rather than show a run of another build, and keeps the last failure', async () => {
+    const res = await fetchWithHost('/api/leaks/sea', 'leaking.fyi')
+    const summary = JSON.parse(res.body) as SeaLeakSummary
+    expect(summary.latest?.build).toBeTruthy()
+    expect(summary.latest?.build).not.toBe('an-earlier-build')
+    expect(summary.latest?.startedAt).not.toBe('2026-12-01T00:00:00.000Z')
+    expect(summary.latest?.hosts.map(report => report.host)).toEqual(hosts)
+    expect(summary.lastFailure?.finishedAt).toBe('2026-12-01T00:00:01.000Z')
+
+    // The new run is kept, and shown from then on without running again.
+    const again = JSON.parse((await fetchWithHost('/api/leaks/sea', 'leaking.fyi')).body) as SeaLeakSummary
+    expect(again.latest?.startedAt).toBe(summary.latest?.startedAt)
   })
 })
