@@ -10,7 +10,7 @@ function statuses(report: HostLeakReport) {
   return Object.fromEntries(report.checks.map(check => [check.id, check.status]))
 }
 
-const clean = { cache: 'pass', payload: 'pass', cookie: 'pending', ledger: 'pending' }
+const clean = { cache: 'pass', payload: 'pass', cookie: 'pass', ledger: 'pending' }
 
 describe('the leak report', async () => {
   await setupApp()
@@ -54,5 +54,23 @@ describe('the leak report, when the cache is shared by every host', async () => 
     const failed = summary.latest!.hosts.filter(report => statuses(report).cache === 'fail')
     expect(failed.length).toBeGreaterThan(0)
     expect(summary.lastFailure?.startedAt).toBe(summary.latest?.startedAt)
+  })
+})
+
+// Without the sea's secret, no captain can sign on, and the cookie check says
+// so on every port rather than passing for want of a cookie.
+describe('the leak report, when the server has no secret', async () => {
+  await setupApp({ runtimeConfig: { seaSecret: '' } })
+
+  it('fails the cookie check on the ports, and passes it on the apex', async () => {
+    const res = await fetchWithHost('/api/leaks/sea', 'leaking.fyi')
+    const summary = JSON.parse(res.body) as SeaLeakSummary
+    expect(summary.latest?.passed).toBe(false)
+    for (const report of summary.latest!.hosts) {
+      const cookie = report.checks.find(check => check.id === 'cookie')
+      expect(cookie).toMatchObject(report.port
+        ? { status: 'fail', detail: 'Signing on answered 503.' }
+        : { status: 'pass' })
+    }
   })
 })

@@ -37,7 +37,8 @@ test('shows in the ship\'s log how a port was resolved and that nothing leaks', 
   const report = page.getByTestId('leak-report')
   await expect(report.locator('[data-check="cache"]')).toHaveAttribute('data-status', 'pass')
   await expect(report.locator('[data-check="payload"]')).toHaveAttribute('data-status', 'pass')
-  await expect(report.locator('[data-check="cookie"]')).toHaveAttribute('data-status', 'pending')
+  await expect(report.locator('[data-check="cookie"]')).toHaveAttribute('data-status', 'pass')
+  await expect(report.locator('[data-check="ledger"]')).toHaveAttribute('data-status', 'pending')
 })
 
 test('shows the scope of /leaks in the ship\'s log', async ({ page }) => {

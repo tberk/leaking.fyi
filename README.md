@@ -12,10 +12,12 @@ It is the showcase of [Nuxt Tenancy](https://nuxt-tenancy.tberk.com): each featu
 | Where | What is there |
 | --- | --- |
 | `leaking.fyi`, `www.leaking.fyi` | The sea chart, and `/leaks`: the leak report of every host, run every ten minutes |
-| `saltwick.leaking.fyi`, `gullhaven.leaking.fyi`, `tidemoor.leaking.fyi` | The quay of a port |
+| `saltwick.leaking.fyi`, `gullhaven.leaking.fyi`, `tidemoor.leaking.fyi` | The quay of a port, where a captain signs on |
 | Any other subdomain | Uncharted waters, a 404 |
 
-Every page has a ship's log: how the request was resolved, and a live leak report that checks that the cached page belongs to this host and that no server-only data of any port reaches the browser.
+A captain signs on at a port's quay under a name from the word lists, and starts there with 100 coins and an empty hold. Nothing else is kept. Each host holds its own signed session cookie, host-only and named `__Host-captain` in production, so a captain signed on at one port is a stranger on every other host.
+
+Every page has a ship's log: how the request was resolved, and a live leak report that checks that the cached page belongs to this host, that no server-only data of any port reaches the browser, and that the session cookie is scoped to this host. For that last check the report signs on a captain of its own, sends the cookie to every other host, and removes the captain again.
 
 ## How it maps to a SaaS
 
@@ -35,6 +37,8 @@ pnpm install
 pnpm dev
 ```
 
+The database is SQLite, at `.data/leaking.db` in development. Migrations are committed in `server/database/migrations` and applied when the server starts; after a change to `server/database/schema.ts`, run `pnpm db:generate`.
+
 Open `http://localhost:3000` for the apex and `http://saltwick.localhost:3000` for a port. Browsers resolve `*.localhost` to your machine, so no hosts-file entries are needed.
 
 ```bash
@@ -50,6 +54,13 @@ pnpm build
 pnpm exec playwright install chromium
 pnpm test:e2e
 ```
+
+## Configuration
+
+| Variable | What it is |
+| --- | --- |
+| `NUXT_SEA_SECRET` | At least 32 characters. The keys that sign session cookies are derived from it. Without it, captains cannot sign on. Development has one of its own. |
+| `NUXT_DATABASE_PATH` | The SQLite database. Defaults to `data/leaking.db`, which is `/app/data/leaking.db` in the Docker image, a persistent volume. |
 
 ## License
 
