@@ -21,6 +21,8 @@ export interface HostLeakReport {
 
 /** A run of the leak report across every host of the sea. */
 export interface SeaLeakRun {
+  /** The build of the server that made the run. Runs kept by older versions of the app have none. */
+  build?: string
   startedAt: string
   finishedAt: string
   passed: boolean

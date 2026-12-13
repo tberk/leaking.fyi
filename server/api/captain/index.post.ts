@@ -10,7 +10,8 @@ function readSignOn(body: unknown): { name: string } | false {
 /**
  * Signs a captain on at this port: the captain starts docked here, and this
  * host's session cookie is set. The name must be one of the names the word
- * lists make, so nothing a visitor types is ever stored.
+ * lists make, so nothing a visitor types is ever stored. Each address signs
+ * on 10 captains an hour at most.
  */
 export default defineEventHandler(async (event): Promise<CaptainResponse> => {
   assertSameOrigin(event)
@@ -21,6 +22,7 @@ export default defineEventHandler(async (event): Promise<CaptainResponse> => {
     throw createError({ status: 503, statusText: 'Captains cannot sign on at the moment' })
   if (getSessionCaptain(event))
     throw createError({ status: 409, statusText: 'A captain is already signed on at this port' })
+  limitSignOns(event)
 
   const row = createCaptain(useDatabase(), { name, port: port.id, now: new Date() })
   startCaptainSession(event, row.id)

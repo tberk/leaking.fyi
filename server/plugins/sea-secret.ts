@@ -4,5 +4,5 @@
  * and the leak report work without it, and the report shows the failure.
  */
 export default defineNitroPlugin(() => {
-  useSessionKey()
+  useSeaKey('captain-session')
 })

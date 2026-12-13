@@ -56,6 +56,7 @@ async function run(): Promise<SeaLeakRun> {
     }))
   }
   const result: SeaLeakRun = {
+    build: currentBuild(),
     startedAt,
     finishedAt: new Date().toISOString(),
     passed: hosts.every(report => report.checks.every(check => check.status !== 'fail')),
@@ -69,10 +70,22 @@ async function run(): Promise<SeaLeakRun> {
   return result
 }
 
-/** The latest run and the latest that failed, running one first if there is none yet. */
+/** The build of this server, which every run records. */
+function currentBuild(): string {
+  return useRuntimeConfig().app.buildId
+}
+
+/**
+ * The latest run and the latest that failed. The latest run must be one of
+ * this build: when there is none yet, or the one kept was made by an earlier
+ * build, such as the one before a deploy, a run is made first, so the page
+ * never shows the checks of code that no longer runs as current. The last
+ * failure is kept across builds: it is the record of what once leaked.
+ */
 export async function getSeaLeakSummary(): Promise<SeaLeakSummary> {
   const storage = useStorage('leaks')
-  const latest = await storage.getItem<SeaLeakRun>(LATEST_KEY) ?? await runSeaLeakCheck()
+  const kept = await storage.getItem<SeaLeakRun>(LATEST_KEY)
+  const latest = kept?.build === currentBuild() ? kept : await runSeaLeakCheck()
   const lastFailure = await storage.getItem<SeaLeakRun>(LAST_FAILURE_KEY)
   return { latest, lastFailure }
 }

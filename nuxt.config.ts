@@ -9,6 +9,7 @@ export default defineNuxtConfig({
   $development: {
     runtimeConfig: {
       database: { path: '.data/leaking.db' },
+      leakRuns: { dir: '.data/leaks' },
       // Development only: builds never get it.
       seaSecret: 'development-secret-of-the-sea-not-for-production',
     },
@@ -21,8 +22,12 @@ export default defineNuxtConfig({
   runtimeConfig: {
     // NUXT_DATABASE_PATH. In the image, `/app/data` is a persistent volume.
     database: { path: 'data/leaking.db' },
+    // NUXT_LEAK_RUNS_DIR. Where the leak report's runs across the sea are kept;
+    // `:memory:` keeps them as long as the server runs.
+    leakRuns: { dir: 'data/leaks' },
     // NUXT_SEA_SECRET, at least 32 characters. Keys for signing session cookies
-    // are derived from it. Without it, captains cannot sign on.
+    // and docking tickets are derived from it. Without it, captains cannot sign
+    // on or sail.
     seaSecret: '',
   },
 
@@ -36,6 +41,9 @@ export default defineNuxtConfig({
     // A captain's own data: on a port only, and never cached, as route caches
     // vary by host, not by cookie.
     '/api/captain': { tenancy: 'tenant', headers: { 'cache-control': 'no-store' } },
+    '/api/voyage': { tenancy: 'tenant', headers: { 'cache-control': 'no-store' } },
+    // Where a docking ticket is swapped for this host's session cookie.
+    '/dock': { tenancy: 'tenant' },
   },
 
   compatibilityDate: '2026-12-01',
@@ -46,13 +54,6 @@ export default defineNuxtConfig({
     },
     scheduledTasks: {
       '*/10 * * * *': ['leaks:check'],
-    },
-    // Leak report runs, on the persistent volume at `/app/data` in the image.
-    storage: {
-      leaks: { driver: 'fs', base: './data/leaks' },
-    },
-    devStorage: {
-      leaks: { driver: 'fs', base: './.data/leaks' },
     },
     virtual: {
       // The committed migrations, read with Drizzle when the server is built,

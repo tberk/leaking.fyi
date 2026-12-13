@@ -10,17 +10,17 @@ export const TEST_SEA_SECRET = 'test-secret-of-the-sea-for-end-to-end-tests'
  * project's. Leak report runs and the database are kept in memory, so a suite
  * never reads the data of another, or of a local server, from `data/`.
  */
-export function setupApp(nuxtConfig: Omit<NuxtConfig, 'nitro'> = {}) {
+export function setupApp(nuxtConfig: NuxtConfig = {}) {
   return setup({
     rootDir: fileURLToPath(new URL('../..', import.meta.url)),
     nuxtConfig: {
       ...nuxtConfig,
       runtimeConfig: {
         database: { path: ':memory:' },
+        leakRuns: { dir: ':memory:' },
         seaSecret: TEST_SEA_SECRET,
         ...nuxtConfig.runtimeConfig,
       },
-      nitro: { storage: { leaks: { driver: 'memory' } } },
     },
   })
 }
