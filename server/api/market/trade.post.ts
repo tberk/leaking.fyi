@@ -34,7 +34,8 @@ function readTrade(body: unknown): TradeRequest | false {
  * trade goes through at the total the captain was quoted, or not at all:
  * when another trade moved the price since, it is refused, and the captain
  * sees the new prices. Each unit traded moves the port's stock, and with it
- * the price of the next.
+ * the price of the next; the trade and the move of the stock are written in
+ * one transaction, so neither is kept without the other.
  */
 export default defineEventHandler(async (event): Promise<TradeResponse> => {
   assertSameOrigin(event)
@@ -60,11 +61,17 @@ export default defineEventHandler(async (event): Promise<TradeResponse> => {
     if (quote.total !== request.total)
       throw createError({ status: 409, statusText: 'The price has moved', data: { market: 'moved' } })
 
-    const result = makeTrade(useDatabase(), market.ledger, { captain: session.row.id, ...request, now })
+    // The ledger row and the move of the stock are one transaction.
+    const moved = { ...stock, [request.good]: quote.stock }
+    const result = makeTrade(useDatabase(), market.ledger, {
+      captain: session.row.id,
+      ...request,
+      now,
+      alongside: tx => market.writeStock(tx, day, moved),
+    })
     if (!result.ok)
       throw createError(REFUSALS[result.reason])
 
-    await market.stock.setItem(stockKey(day), { ...stock, [request.good]: quote.stock })
     setResponseStatus(event, 201)
     return {
       trade: toLedgerEntry(result.trade),

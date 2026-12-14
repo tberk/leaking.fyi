@@ -15,11 +15,10 @@ function statuses(report: HostLeakReport) {
 
 /**
  * A clean report before any trade: the apex has no ledger to hold another
- * port's trades, and a port's ledger is empty, so there is nothing to check.
+ * port's trades, and a port's ledger is empty, checked the same way, and passes.
  */
-function clean(host: string) {
-  const apex = host === 'leaking.fyi' || host === 'www.leaking.fyi'
-  return { cache: 'pass', payload: 'pass', cookie: 'pass', ledger: apex ? 'pass' : 'pending' }
+function clean() {
+  return { cache: 'pass', payload: 'pass', cookie: 'pass', ledger: 'pass' }
 }
 
 describe('the leak report', async () => {
@@ -31,7 +30,10 @@ describe('the leak report', async () => {
     expect(res.headers['cache-control']).toBe('no-store')
     const report = JSON.parse(res.body) as HostLeakReport
     expect(report.host).toBe(host)
-    expect(statuses(report)).toEqual(clean(host))
+    expect(statuses(report)).toEqual(clean())
+    // No trade has been made yet: a port's empty ledger passes, and says so.
+    if (report.port)
+      expect(report.checks.find(check => check.id === 'ledger')?.detail).toBe('The ledger answers for this port only and has no trades yet, and a stranger is told no prices.')
   })
 
   it('passes across the sea', async () => {
@@ -39,7 +41,7 @@ describe('the leak report', async () => {
     const summary = JSON.parse(res.body) as SeaLeakSummary
     expect(summary.latest?.passed).toBe(true)
     expect(summary.latest?.hosts.map(report => report.host)).toEqual(hosts)
-    expect(summary.latest?.hosts.map(statuses)).toEqual(hosts.map(clean))
+    expect(summary.latest?.hosts.map(statuses)).toEqual(hosts.map(() => clean()))
     expect(summary.lastFailure).toBeNull()
   })
 

@@ -1,8 +1,11 @@
 import { fileURLToPath } from 'node:url'
+import { eq } from 'drizzle-orm'
 import { readMigrationFiles } from 'drizzle-orm/migrator'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
-import type { SeaDatabase } from '../../server/database/open'
+import type { SeaDatabase, SeaQueries } from '../../server/database/open'
 import { openDatabase } from '../../server/database/open'
+import { storage } from '../../server/database/schema'
+import { writeStorageRow } from '../../server/database/storage'
 import { createCaptain, deleteCaptain, findCaptain } from '../../server/utils/captains'
 import { withStockLock } from '../../server/utils/stock-lock'
 import { makeTrade, portLedger, toLedgerEntry } from '../../server/utils/trades'
@@ -95,6 +98,50 @@ describe('makeTrade', () => {
     trade('saltwick')
     const result = trade('saltwick', { units: 1, total: 5, at: new Date('2026-12-15T00:01:00.000Z') })
     expect(result).toMatchObject({ ok: true, row: { day: '2026-12-15', coins: 95, hold: { salt: 1 } }, trade: { day: '2026-12-15' } })
+  })
+})
+
+describe('makeTrade, with the move of the stock', () => {
+  const key = 'market:saltwick:stock:2026-12-14'
+  const stockRow = () => db.select().from(storage).where(eq(storage.key, key)).get()
+  const moveStock = (fish: number) => (tx: SeaQueries) => writeStorageRow(tx, key, JSON.stringify({ fish }))
+
+  it('writes the trade and the move of the stock together', () => {
+    expect(makeTrade(db, portLedger(db, 'saltwick'), { captain, good: 'salt', side: 'buy', units: 5, total: 25, now, alongside: moveStock(75) }))
+      .toMatchObject({ ok: true, row: { coins: 75 } })
+    expect(portLedger(db, 'saltwick').recent()).toHaveLength(1)
+    expect(stockRow()?.value).toBe('{"fish":75}')
+  })
+
+  it('keeps neither when it fails between the trade and the move of the stock', () => {
+    const failing = () => {
+      throw new Error('the server stops')
+    }
+    expect(() => makeTrade(db, portLedger(db, 'saltwick'), { captain, good: 'salt', side: 'buy', units: 5, total: 25, now, alongside: failing }))
+      .toThrow('the server stops')
+    expect(portLedger(db, 'saltwick').recent()).toEqual([])
+    expect(stockRow()).toBeUndefined()
+    expect(findCaptain(db, captain)).toMatchObject({ coins: 100, hold: {} })
+  })
+
+  it('keeps neither when it fails after moving the stock', () => {
+    const failing = (tx: SeaQueries) => {
+      moveStock(75)(tx)
+      throw new Error('the server stops')
+    }
+    expect(() => makeTrade(db, portLedger(db, 'saltwick'), { captain, good: 'salt', side: 'buy', units: 5, total: 25, now, alongside: failing }))
+      .toThrow('the server stops')
+    expect(portLedger(db, 'saltwick').recent()).toEqual([])
+    expect(stockRow()).toBeUndefined()
+    expect(findCaptain(db, captain)).toMatchObject({ coins: 100, hold: {} })
+  })
+
+  it('moves no stock for a trade it refuses', () => {
+    let moved = false
+    expect(makeTrade(db, portLedger(db, 'saltwick'), { captain, good: 'salt', side: 'buy', units: 5, total: 101, now, alongside: () => {
+      moved = true
+    } })).toMatchObject({ ok: false, reason: 'coins' })
+    expect(moved).toBe(false)
   })
 })
 

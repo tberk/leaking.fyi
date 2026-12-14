@@ -1,7 +1,10 @@
 /** A check of the leak report. */
 export type LeakCheckId = 'cache' | 'payload' | 'cookie' | 'ledger'
 
-/** `pending` is a check with nothing to check yet, such as a ledger without trades. */
+/**
+ * `pending` is a check with nothing to check yet. No check reports it now (a
+ * ledger without trades passes), but runs stored by earlier builds may.
+ */
 export type LeakCheckStatus = 'pass' | 'fail' | 'pending'
 
 export interface LeakCheck {

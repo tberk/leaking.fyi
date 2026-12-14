@@ -51,14 +51,24 @@ export const NORMAL_STOCK: Record<GoodRole, number> = {
   other: 40,
 }
 
-/** How far each unit of stock away from normal moves a price: 1 % a unit. */
-export const PRICE_IMPACT = 0.01
+/**
+ * How far each unit of stock away from normal moves a price: 3 % a unit, so
+ * the first units of a cargo earn well and the last of a full hold barely.
+ * With `SELL_SHARE`, it sets how much a good day earns: the greedy captain of
+ * `pnpm simulate` ends its median day near 500 coins from 100.
+ */
+export const PRICE_IMPACT = 0.03
 
 /** The cheapest and the dearest a price may be, as a share of the day price. */
 export const PRICE_FACTOR_LIMITS = [0.25, 3] as const
 
-/** The share of its own price that a port pays for a unit sold to it. */
-export const SELL_SHARE = 0.9
+/**
+ * The share of its own price that a port pays for a unit sold to it. It cuts
+ * every route's margin alike, where a steeper `PRICE_IMPACT` alone favours the
+ * routes on which two goods are both cheap and dear, and makes one of them the
+ * day's best on two days in five (`pnpm simulate`).
+ */
+export const SELL_SHARE = 0.78
 
 /** The share of the gap to normal stock that each restock closes. */
 export const RESTOCK_SHARE = 1 / 3
@@ -169,7 +179,8 @@ export function normalStock(market: DayMarket): Stock {
 
 /**
  * The share of the day price a good costs at a stock level: each unit below
- * normal makes it 1 % dearer, each unit above 1 % cheaper, within limits.
+ * normal makes it `PRICE_IMPACT` dearer, each unit above as much cheaper,
+ * within limits.
  */
 export function priceFactor(good: DayGood, stock: number): number {
   const factor = 1 + PRICE_IMPACT * (good.normalStock - stock)

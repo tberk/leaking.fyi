@@ -38,6 +38,13 @@ describe('the simulation script', () => {
     expect(report.bestRoutes.length).toBeGreaterThan(10)
   }, 60_000)
 
+  it('ends a good day near five times the starting coins', async () => {
+    const report = await simulateCli()
+    // A captain starts with 100 coins; the greedy median is meant to end near 500.
+    expect(report.greedy.median).toBeGreaterThanOrEqual(400)
+    expect(report.greedy.median).toBeLessThanOrEqual(625)
+  }, 60_000)
+
   it('gives the same report for the same seed', async () => {
     const args = ['--days', '20', '--from', '2027-05-01']
     expect(await simulateCli(...args)).toEqual(await simulateCli(...args))

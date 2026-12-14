@@ -62,12 +62,23 @@ export type TradeResult
  * Makes a trade at the price the market quoted, `total` coins for `units`
  * units: moves the coins and the goods, and writes the trade in the port's
  * ledger, in one transaction. The ship must be docked at the ledger's port.
- * The port's stock is the caller's to move, once the trade went through.
+ * The port's stock is the caller's to move, in `alongside`: it runs in the
+ * same transaction once the trade is written, so a failure there undoes the
+ * trade, and a crash keeps both or neither.
  */
 export function makeTrade(
   db: SeaDatabase,
   ledger: PortLedger,
-  options: { captain: string, good: GoodId, side: TradeSide, units: number, total: number, now: Date },
+  options: {
+    captain: string
+    good: GoodId
+    side: TradeSide
+    units: number
+    total: number
+    now: Date
+    /** Writes that land with the trade or not at all, such as the move of the port's stock. */
+    alongside?: (tx: SeaQueries) => void
+  },
 ): TradeResult {
   const { good, side, units, total, now } = options
   return db.transaction((tx) => {
@@ -103,6 +114,7 @@ export function makeTrade(
       .returning()
       .get()
     const trade = ledger.record(tx, { captainId: row.id, day: row.day, good, side, units, total, createdAt: now })
+    options.alongside?.(tx)
     return { ok: true, row: updated, trade }
   })
 }
