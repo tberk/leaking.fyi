@@ -29,6 +29,9 @@ export default defineNuxtConfig({
     // and docking tickets are derived from it. Without it, captains cannot sign
     // on or sail.
     seaSecret: '',
+    // NUXT_SEA_EVENT, for tests: pins the event of every day, as
+    // `<festival|storm|blockade>:<port>` or `none`. Empty: drawn from the seed.
+    seaEvent: '',
   },
 
   routeRules: {
@@ -42,6 +45,10 @@ export default defineNuxtConfig({
     // vary by host, not by cookie.
     '/api/captain': { tenancy: 'tenant', headers: { 'cache-control': 'no-store' } },
     '/api/voyage': { tenancy: 'tenant', headers: { 'cache-control': 'no-store' } },
+    // A port's market, told only to a ship docked there: never cached.
+    '/api/market': { tenancy: 'tenant', headers: { 'cache-control': 'no-store' } },
+    '/api/market/**': { tenancy: 'tenant', headers: { 'cache-control': 'no-store' } },
+    '/market': { headers: { 'cache-control': 'no-store' } },
     // Where a docking ticket is swapped for this host's session cookie.
     '/dock': { tenancy: 'tenant' },
   },
@@ -53,7 +60,7 @@ export default defineNuxtConfig({
       tasks: true,
     },
     scheduledTasks: {
-      '*/10 * * * *': ['leaks:check'],
+      '*/10 * * * *': ['leaks:check', 'market:restock'],
     },
     virtual: {
       // The committed migrations, read with Drizzle when the server is built,

@@ -62,4 +62,40 @@ export const seededPorts: SeededPort[] = [
     wants: ['fish', 'wool'],
     canary: 'canary-tidemoor-27d3e8b51a4c',
   },
+  {
+    id: 'brinmouth',
+    public: {
+      name: 'Brinmouth',
+      flag: '#be123c',
+      chart: { x: 150, y: 440 },
+      produces: ['salt', 'iron'],
+    },
+    harbourFee: 5,
+    wants: ['wool', 'tea'],
+    canary: 'canary-brinmouth-9c06d4e2b17f',
+  },
+  {
+    id: 'kelpford',
+    public: {
+      name: 'Kelpford',
+      flag: '#1d4ed8',
+      chart: { x: 430, y: 110 },
+      produces: ['fish', 'wool'],
+    },
+    harbourFee: 4,
+    wants: ['iron', 'timber'],
+    canary: 'canary-kelpford-41a7f3c80e5b',
+  },
+  {
+    id: 'foamwell',
+    public: {
+      name: 'Foamwell',
+      flag: '#4d7c0f',
+      chart: { x: 830, y: 330 },
+      produces: ['timber', 'tea'],
+    },
+    harbourFee: 7,
+    wants: ['salt', 'fish'],
+    canary: 'canary-foamwell-e2b59a16d8c3',
+  },
 ]

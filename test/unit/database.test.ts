@@ -43,7 +43,7 @@ describe('openDatabase', () => {
     expect(existsSync(path)).toBe(true)
     expect(db.$client.pragma('journal_mode', { simple: true })).toBe('wal')
     const tables = db.all<{ name: string }>(sql`select name from sqlite_master where type = 'table' order by name`)
-    expect(tables.map(table => table.name)).toEqual(['__drizzle_migrations', 'captains'])
+    expect(tables.map(table => table.name)).toEqual(['__drizzle_migrations', 'captains', 'sqlite_sequence', 'trades'])
     expect(db.all(sql`select hash from __drizzle_migrations`)).toHaveLength(migrations.length)
   })
 

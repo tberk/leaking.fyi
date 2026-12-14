@@ -10,7 +10,7 @@ test('charts the seeded ports on the apex', async ({ page }) => {
   await page.goto(`${apex}/`)
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Every ship leaks. No port does.')
   await expect(page).toHaveTitle('leaking.fyi')
-  for (const name of ['Saltwick', 'Gullhaven', 'Tidemoor'])
+  for (const name of ['Saltwick', 'Gullhaven', 'Tidemoor', 'Brinmouth', 'Kelpford', 'Foamwell'])
     await expect(page.getByRole('link', { name: new RegExp(`^${name}`) }).first()).toBeVisible()
 })
 
@@ -38,7 +38,8 @@ test('shows in the ship\'s log how a port was resolved and that nothing leaks', 
   await expect(report.locator('[data-check="cache"]')).toHaveAttribute('data-status', 'pass')
   await expect(report.locator('[data-check="payload"]')).toHaveAttribute('data-status', 'pass')
   await expect(report.locator('[data-check="cookie"]')).toHaveAttribute('data-status', 'pass')
-  await expect(report.locator('[data-check="ledger"]')).toHaveAttribute('data-status', 'pending')
+  // Pending until a trade is made in Saltwick, which another test may have done.
+  await expect(report.locator('[data-check="ledger"]')).toHaveAttribute('data-status', /^(pending|pass)$/)
 })
 
 test('shows the scope of /leaks in the ship\'s log', async ({ page }) => {
@@ -52,7 +53,7 @@ test('shows the leak runs of the sea on /leaks', async ({ page }) => {
   await page.getByRole('link', { name: 'Leaks' }).click()
   await expect(page).toHaveURL(`${apex}/leaks`)
   await expect(page.getByTestId('leaks-verdict')).toContainText('Nothing leaks.')
-  await expect(page.locator('tbody tr')).toHaveCount(5)
+  await expect(page.locator('tbody tr')).toHaveCount(8)
 })
 
 test('keeps /leaks from a port', async ({ page }) => {

@@ -7,6 +7,10 @@ const port = Number(process.env.PLAYWRIGHT_PORT ?? 3100)
 // server can sign, such as an expired docking ticket.
 const seaSecret = 'test-secret-of-the-sea-for-the-browser-tests'
 
+// Every day of the test server has the same event, so the tests do not depend
+// on the day they run: a blockade of a port no other test sails to.
+const seaEvent = 'blockade:foamwell'
+
 export default defineConfig({
   testDir: 'e2e',
   forbidOnly: !!process.env.CI,
@@ -31,9 +35,10 @@ export default defineConfig({
       NUXT_DATABASE_PATH: ':memory:',
       NUXT_LEAK_RUNS_DIR: ':memory:',
       NUXT_SEA_SECRET: seaSecret,
+      NUXT_SEA_EVENT: seaEvent,
     },
     reuseExistingServer: false,
   },
 })
 
-export { port, seaSecret }
+export { port, seaEvent, seaSecret }

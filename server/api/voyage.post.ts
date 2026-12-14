@@ -1,4 +1,5 @@
 import type { VoyageResponse } from '../../shared/types/captains'
+import { utcDay } from '../../shared/utils/captains'
 
 /** The body of "Set sail": the id of the port to sail to, and nothing else. */
 function readVoyage(body: unknown): { to: string } | false {
@@ -35,6 +36,10 @@ export default defineEventHandler(async (event): Promise<VoyageResponse> => {
   if (!session)
     throw createError({ status: 401, statusText: 'No captain is signed on at this host' })
   limitTickets(event, session.row.id)
+  // A blockaded port takes no ships today. A ship already under way there
+  // still gets its ticket reissued, or it would stay at sea.
+  if (session.row.port !== null && isBlockaded(to, seaEventOn(utcDay(now))))
+    throw createError({ status: 423, statusText: 'The port is blockaded today' })
 
   const result = setSail(useDatabase(), { captain: session.row.id, from, to, now })
   if (!result.ok) {

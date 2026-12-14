@@ -12,14 +12,16 @@ It is the showcase of [Nuxt Tenancy](https://nuxt-tenancy.tberk.com): each featu
 | Where | What is there |
 | --- | --- |
 | `leaking.fyi`, `www.leaking.fyi` | The sea chart, and `/leaks`: the leak report of every host, run every ten minutes |
-| `saltwick.leaking.fyi`, `gullhaven.leaking.fyi`, `tidemoor.leaking.fyi` | The quay of a port, where a captain signs on and sets sail, and `/dock`, where a ship comes in |
+| `saltwick`, `gullhaven`, `tidemoor`, `brinmouth`, `kelpford` and `foamwell.leaking.fyi` | The quay of a port, where a captain signs on and sets sail; `/market`, where a ship docked there trades; and `/dock`, where a ship comes in |
 | Any other subdomain | Uncharted waters, a 404 |
 
 A captain signs on at a port's quay under a name from the word lists, and starts there with 100 coins, an empty hold and 12 voyages a day. Nothing else is kept. Each host holds its own signed session cookie, host-only and named `__Host-captain` in production, so a captain signed on at one port is a stranger on every other host.
 
 Sailing is a handoff between hosts. "Set sail" asks the port for a docking ticket: signed, valid for a minute, bound to the captain, the port it was issued in and the exact destination host, and good for one docking. The browser takes it to the destination's `/dock`, which swaps it for a session cookie of its own, moves the ship there and charges the harbour fee. The voyage counts when the ticket is issued, and the ship is at sea from then on, so it is never in two ports. Signing on is limited to 10 captains per address an hour, and tickets to 30 per captain a minute.
 
-Every page has a ship's log: how the request was resolved, and a live leak report that checks that the cached page belongs to this host, that no server-only data of any port reaches the browser, and that the session cookie is scoped to this host. For that last check the report signs on a captain of its own, sends the cookie to every other host, and removes the captain again.
+Each port produces two goods, cheap there, and wants two, dear there. Prices are set per port and day from a secret seed, so the same day is the same puzzle for every captain, and one port a day has an event that the chart names: a festival, a storm that doubles the harbour fee, or a blockade that no ship may sail to. Only a ship docked at a port is told its prices, stock and fee: `/market` renders on the server from the port's own `/api/market`, which it fetches as the port with the captain's cookie. Each unit bought makes the next one dearer, each unit sold the next one cheaper, and every ten minutes a task moves every port's stock a third of the way back. Every trade goes into the port's ledger, which reads that port's trades and no other's. Trades are limited to 60 per captain a minute.
+
+Every page has a ship's log: how the request was resolved, and a live leak report that checks that the cached page belongs to this host, that no server-only data of any port reaches the browser, that the session cookie is scoped to this host, and that the ledger holds this port's trades only. For the last two the report signs on a captain of its own, sends the cookie to every other host, reads the ledger as that captain, checks that a stranger is told no prices, and removes the captain again.
 
 ## How it maps to a SaaS
 
@@ -62,8 +64,9 @@ pnpm test:e2e
 
 | Variable | What it is |
 | --- | --- |
-| `NUXT_SEA_SECRET` | At least 32 characters. The keys that sign session cookies and docking tickets are derived from it, one for each. Without it, captains cannot sign on or sail. Development has one of its own. |
+| `NUXT_SEA_SECRET` | At least 32 characters. The keys that sign session cookies and docking tickets, and the seed of each day's prices and event, are derived from it, one for each. Without it, captains cannot sign on, sail or trade. Development has one of its own. |
 | `NUXT_DATABASE_PATH` | The SQLite database. Defaults to `data/leaking.db`, which is `/app/data/leaking.db` in the Docker image, a persistent volume. `:memory:` keeps it as long as the server runs. |
+| `NUXT_SEA_EVENT` | For tests: pins the event of every day, as `<festival\|storm\|blockade>:<port>`, or `none` for days without one. Unset, each day's event is drawn from the secret seed. |
 | `NUXT_LEAK_RUNS_DIR` | Where the runs of the leak report across the sea are kept. Defaults to `data/leaks`; `:memory:` keeps them as long as the server runs. A run made by an earlier build is never shown as the latest. |
 
 ## License

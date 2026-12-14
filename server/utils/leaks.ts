@@ -1,4 +1,5 @@
 import type { CaptainResponse } from '../../shared/types/captains'
+import type { MarketResponse } from '../../shared/types/market'
 import type { HostLeakReport, LeakCheck } from '../../shared/types/leaks'
 import { generateCaptainName } from '../../shared/utils/captain-names'
 
@@ -24,8 +25,14 @@ export type PathFetcher = (path: string, init?: PathInit) => Promise<Response>
 /** Fetches a path of this app as another host of the sea. */
 export type HostFetcher = (host: string, path: string, init?: PathInit) => Promise<Response>
 
-/** The responses searched for canaries, next to the page itself. */
-export const SCANNED_PATHS = ['/__tenancy', '/api/ports'] as const
+/**
+ * The responses searched for canaries, next to the page itself, each requested
+ * as a stranger: `/market` must render no market for one.
+ */
+export const SCANNED_PATHS = ['/__tenancy', '/api/ports', '/api/today', '/market'] as const
+
+/** What the market page carries only while it shows a market, never to a stranger. */
+export const MARKET_BOARD_MARK = 'data-market-board'
 
 const RENDER_MARK_RE = /data-rendered-host="([^"]*)"[^>]*?data-rendered-at="([^"]*)"/
 
@@ -181,8 +188,10 @@ async function checkCookie(options: {
   fetch: PathFetcher
   fetchAs: HostFetcher
   otherHosts: string[]
+  /** Runs with the captain's cookie, before the captain is removed: the ledger check. */
+  whileSignedOn: (jar: Record<string, string>) => Promise<void>
 }): Promise<{ check: LeakCheck, pages: Page[] }> {
-  const { host, port, fetch, fetchAs, otherHosts } = options
+  const { host, port, fetch, fetchAs, otherHosts, whileSignedOn } = options
   const pages: Page[] = []
   const pass = (detail: string) => ({ check: { id: 'cookie', status: 'pass', detail } satisfies LeakCheck, pages })
   const fail = (detail: string) => ({ check: { id: 'cookie', status: 'fail', detail } satisfies LeakCheck, pages })
@@ -209,6 +218,7 @@ async function checkCookie(options: {
   let result: { check: LeakCheck, pages: Page[] }
   try {
     result = await probeSession()
+    await whileSignedOn(jar)
   }
   finally {
     const signOff = await fetch('/api/captain', { method: 'DELETE', headers: jar })
@@ -247,6 +257,57 @@ async function checkCookie(options: {
   }
 }
 
+/**
+ * The ledger holds this port's trades only. A stranger is told no prices: the
+ * market API refuses one, and the market page shows one no market. The
+ * captain signed on for the cookie check, whose ship is docked here, reads the
+ * ledger, and every trade in it must have been made in this port. With no
+ * trade made here yet, there is nothing to check. The apex has no market, so
+ * no ledger either.
+ */
+async function checkLedger(options: {
+  port: string | null
+  fetch: PathFetcher
+  /** The cookie of a captain docked at this port. */
+  jar: Record<string, string> | null
+}): Promise<{ check: LeakCheck, pages: Page[] }> {
+  const { port, fetch, jar } = options
+  const pages: Page[] = []
+  const result = (status: LeakCheck['status'], detail: string) => ({ check: { id: 'ledger', status, detail } satisfies LeakCheck, pages })
+
+  const stranger = await fetch('/api/market')
+  pages.push({ path: '/api/market', body: await stranger.text() })
+  if (port === null) {
+    return stranger.status === 404
+      ? result('pass', 'The apex has no market, so no ledger: /api/market answers 404 here.')
+      : result('fail', `/api/market answered ${stranger.status} on the apex, which has no market.`)
+  }
+  if (stranger.status !== 401)
+    return result('fail', `/api/market answered ${stranger.status} to a stranger, where 401 was expected.`)
+  const page = await (await fetch('/market')).text()
+  if (page.includes(MARKET_BOARD_MARK))
+    return result('fail', 'The market page shows a stranger the market.')
+  if (!jar)
+    return result('fail', 'The check needs a captain of its own, and none could be signed on.')
+
+  const own = await fetch('/api/market', { headers: jar })
+  const body = await own.text()
+  pages.push({ path: '/api/market', body })
+  if (own.status !== 200)
+    return result('fail', `/api/market answered ${own.status} to a captain docked here.`)
+  const market = JSON.parse(body) as Partial<MarketResponse>
+  if (!Array.isArray(market.ledger))
+    return result('fail', '/api/market answered without a ledger.')
+
+  const foreign = [...new Set(market.ledger.map(entry => entry.port).filter(other => other !== port))]
+  if (foreign.length)
+    return result('fail', `The ledger of ${port} holds trades made in ${formatList(foreign, 'and')}.`)
+  if (!market.ledger.length)
+    return result('pending', 'No trade has been made in this port yet, so the ledger is empty. A stranger is told no prices.')
+  const count = market.ledger.length
+  return result('pass', `The ledger's ${count === 1 ? 'one latest trade was' : `${count} latest trades were all`} made in this port, and a stranger is told no prices.`)
+}
+
 /** Runs the leak report for one host, with `fetch` requesting paths as that host. */
 export async function checkHost(options: {
   host: string
@@ -272,16 +333,31 @@ export async function checkHost(options: {
     cache = { id: 'cache', status: 'fail', detail: errorDetail(error) }
   }
 
-  // Before the payload check, so the captain's own response is searched too.
+  // Before the payload check, so the captain's own responses are searched too.
+  // The ledger is read as the captain the cookie check signs on, whose ship is
+  // docked here; on the apex, which has no ledger, it is read as a stranger.
   let cookie: LeakCheck
+  let ledger = null as LeakCheck | null
+  const readLedger = async (jar: Record<string, string> | null) => {
+    try {
+      const result = await checkLedger({ port, fetch, jar })
+      ledger = result.check
+      pages.push(...result.pages)
+    }
+    catch (error) {
+      ledger = { id: 'ledger', status: 'fail', detail: errorDetail(error) }
+    }
+  }
   try {
-    const result = await checkCookie(options)
+    const result = await checkCookie({ ...options, whileSignedOn: readLedger })
     cookie = result.check
     pages.push(...result.pages)
   }
   catch (error) {
     cookie = { id: 'cookie', status: 'fail', detail: errorDetail(error) }
   }
+  if (port === null)
+    await readLedger(null)
 
   let payload: LeakCheck
   try {
@@ -295,6 +371,10 @@ export async function checkHost(options: {
     payload = { id: 'payload', status: 'fail', detail: errorDetail(error) }
   }
 
-  const ledger: LeakCheck = { id: 'ledger', status: 'pending', detail: 'No trades have been made yet, so there is no ledger to check.' }
-  return { host, port, checkedAt: now().toISOString(), checks: [cache, payload, cookie, ledger] }
+  const ledgerCheck: LeakCheck = ledger ?? {
+    id: 'ledger',
+    status: 'fail',
+    detail: 'The check needs a captain of its own, and none could be signed on.',
+  }
+  return { host, port, checkedAt: now().toISOString(), checks: [cache, payload, cookie, ledgerCheck] }
 }

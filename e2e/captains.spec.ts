@@ -70,7 +70,7 @@ test('passes the cookie check on every host while a captain is signed on', async
 test('shows the cookie check passing on every host on /leaks', async ({ page }) => {
   await page.goto(`${apex}/leaks`)
   const cells = page.locator('td[data-check="cookie"]')
-  await expect(cells).toHaveCount(5)
+  await expect(cells).toHaveCount(8)
   for (const cell of await cells.all())
     await expect(cell).toHaveAttribute('data-status', 'pass')
 })
