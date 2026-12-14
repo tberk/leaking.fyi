@@ -7,7 +7,7 @@ import { createStorage, prefixStorage } from 'unstorage'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import type { SeaDatabase } from '../../server/database/open'
 import { openDatabase } from '../../server/database/open'
-import { databaseDriver, tenantStorageKey, writeStorageRow } from '../../server/database/storage'
+import { databaseDriver, writeStorageRow } from '../../server/database/storage'
 import { withStockLock } from '../../server/utils/stock-lock'
 
 const migrations = readMigrationFiles({
@@ -121,11 +121,12 @@ describe('the ports\' storage in the database', () => {
     await Promise.all(Array.from({ length: 40 }, (_, i) => trade(i % 2 ? 'fish' : 'tea')))
     expect(await storage.getItem(key)).toEqual({ fish: 80, tea: 80 })
   })
+
   it('reads a row written in a transaction as the item a port\'s tenant storage keeps', async () => {
     const db = open()
     const storage = portStorage(db)
-    const key = tenantStorageKey('market', 'saltwick', 'stock:2026-12-14')
-    expect(key).toBe('market:saltwick:stock:2026-12-14')
+    // The key the module's `tenantStorageKey(event, 'market', 'stock:2026-12-14')` gives Saltwick.
+    const key = 'market:saltwick:stock:2026-12-14'
     db.transaction(tx => writeStorageRow(tx, key, JSON.stringify({ fish: 79 })))
     expect(await prefixStorage(storage, 'market:saltwick').getItem('stock:2026-12-14')).toEqual({ fish: 79 })
     expect(() => db.transaction((tx) => {
@@ -133,10 +134,5 @@ describe('the ports\' storage in the database', () => {
       throw new Error('the server stops')
     })).toThrow('the server stops')
     expect(await storage.getItem(key)).toEqual({ fish: 79 })
-  })
-
-  it('refuses a tenant id the module would encode in the key', () => {
-    expect(() => tenantStorageKey('market', 'Salt Wick', 'stock')).toThrow('would be encoded')
-    expect(tenantStorageKey('tavern', 'kelp-ford.2', 'rumour:2026-12-14')).toBe('tavern:kelp-ford.2:rumour:2026-12-14')
   })
 })

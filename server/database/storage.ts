@@ -3,28 +3,13 @@ import { defineDriver } from 'unstorage'
 import type { SeaDatabase, SeaQueries } from './open'
 import { storage } from './schema'
 
-/** Tenant ids the module writes into a storage key as they are: lowercase letters, digits, `.`, `_` and `-`. */
-const PLAIN_TENANT_ID = /^[a-z0-9._-]+$/
-
-/**
- * The key of Nitro's storage under which `useTenantStorage(event, base)` of
- * the module keeps `key` for a tenant: `<base>:<tenant id>:<key>`, as its
- * documentation gives it. It is also the key of the item's row in the
- * `storage` table, for a base mounted with `databaseDriver`. Throws for a
- * tenant id the module would encode, which the sea's ports never have.
- */
-export function tenantStorageKey(base: string, tenantId: string, key: string): string {
-  if (!PLAIN_TENANT_ID.test(tenantId))
-    throw new Error(`[leaking.fyi] The tenant id "${tenantId}" would be encoded in a storage key.`)
-  return `${base}:${tenantId}:${key}`
-}
-
 /**
  * Writes the row of a storage key, the key with its mount first, as one
  * statement. The driver writes every item with it; a trade writes the port's
  * stock with it inside the transaction that writes the trade, so both land
  * or neither does. `value` is as Nitro's storage serialises it: JSON for an
- * object.
+ * object. A tenant's key comes from the module's `tenantStorageKey()`, which
+ * is the key of the row for a base mounted with `databaseDriver`.
  */
 export function writeStorageRow(db: SeaQueries, key: string, value: string): void {
   db.insert(storage).values({ key, value })
