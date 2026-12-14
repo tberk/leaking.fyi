@@ -2,3 +2,6 @@ allowBuilds:
   esbuild: true
   # Its postinstall only picks a Vue 2 or 3 build, and Vue 3 is the default.
   vue-demi: false
+minimumReleaseAgeExclude:
+  # The module this app showcases, taken as soon as it is released.
+  - nuxt-tenancy@0.5.1
