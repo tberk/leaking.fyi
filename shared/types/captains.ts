@@ -43,12 +43,13 @@ export interface VoyageResponse {
 /**
  * Why `/dock` turned a ticket away: it is no ticket of this server, it is for
  * another host, it has expired, it docked already (or a newer ticket replaced
- * it), or its captain has left the sea.
+ * it), its captain has left the sea, or the harbour cannot check tickets at
+ * the moment.
  */
-export type DockingRefusal = 'invalid' | 'elsewhere' | 'expired' | 'used' | 'no-captain'
+export type DockingRefusal = 'invalid' | 'elsewhere' | 'expired' | 'used' | 'no-captain' | 'closed'
 
-/** The `data` of the error `/dock` answers a refused ticket with. */
-export interface DockingErrorData {
+/** A ticket `/dock` turned away, as the page it sends the browser to tells it. */
+export interface DockingRefusalNotice {
   docking: DockingRefusal
   /** The port the ticket was issued in, where an expired ticket is issued again. */
   from?: string

@@ -1,8 +1,8 @@
 <script setup lang="ts">
-import type { DockingErrorData, DockingRefusal } from '#shared/types/captains'
+import type { DockingRefusal, DockingRefusalNotice } from '#shared/types/captains'
 
 /** What `/dock` says when it turns a docking ticket away, and the way back. */
-const props = defineProps<{ refusal: DockingErrorData }>()
+const props = defineProps<{ refusal: DockingRefusalNotice }>()
 
 const { data: ports } = await useFetch('/api/ports', { key: 'ports', default: () => [] })
 const { portUrl, chartUrl } = useSeaLinks()
@@ -19,6 +19,7 @@ const REASONS: Record<DockingRefusal, string> = {
   'expired': 'A docking ticket holds for a minute, and this one ran out. The port the ship left hands out another, and the voyage counts once.',
   'used': 'This ticket has docked already, and a ticket docks once.',
   'no-captain': 'The captain this ticket was for has left the sea.',
+  'closed': 'The harbour takes no ships at the moment. The ship stays at sea, and the port it left hands out another ticket later.',
 }
 </script>
 

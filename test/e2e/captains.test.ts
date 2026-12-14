@@ -11,6 +11,7 @@ import { deriveSessionKey, signCaptainToken } from '../../server/utils/captain-s
 import type { HostResponse } from '../utils'
 import { fetchWithHost } from '../utils'
 import { setupApp, TEST_SEA_SECRET } from './setup'
+import { refusalOf } from './sea'
 
 const migrations = readMigrationFiles({
   migrationsFolder: fileURLToPath(new URL('../../server/database/migrations', import.meta.url)),
@@ -242,7 +243,7 @@ describe('signing on, when the server has no secret', async () => {
   it('hands out no docking ticket, and docks none', async () => {
     const voyage = await fetchWithHost('/api/voyage', saltwick, json, { method: 'POST', body: JSON.stringify({ to: 'gullhaven' }) })
     expect(voyage.status).toBe(503)
-    expect((await fetchWithHost('/dock?ticket=t1.a.b', gullhaven)).status).toBe(503)
+    expect(refusalOf(await fetchWithHost('/dock?ticket=t1.a.b', gullhaven)).reason).toBe('closed')
   })
 
   it('still shows the quay', async () => {

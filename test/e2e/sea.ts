@@ -58,6 +58,20 @@ export function dock(host: string, ticket: string, headers: Record<string, strin
   return fetchWithHost(`/dock?ticket=${encodeURIComponent(ticket)}`, host, headers)
 }
 
+/**
+ * The refusal of a ticket that `/dock` turned away: it sends the browser on to
+ * the page that says why, without the ticket, and sets no cookie.
+ */
+export function refusalOf(res: HostResponse): { reason: string | null, from: string | null, location: string } {
+  expect(res.status).toBe(303)
+  expect(setCookies(res)).toEqual([])
+  const location = String(res.headers.location)
+  const url = new URL(location, 'http://port.invalid')
+  expect(url.pathname).toBe('/turned-away')
+  expect(url.searchParams.has('ticket')).toBe(false)
+  return { reason: url.searchParams.get('reason'), from: url.searchParams.get('from'), location }
+}
+
 export async function captainAt(host: string, cookie: string) {
   const res = await fetchWithHost('/api/captain', host, { cookie })
   return (JSON.parse(res.body) as CaptainResponse).captain
