@@ -151,7 +151,7 @@ describe('the market', async () => {
     const market = await openMarket(saltwick, second)
     const stale = quote(market, 'fish', 'buy', 5)
 
-    const bought = await trade(saltwick, first, 'fish', 'buy', 15)
+    const bought = await trade(saltwick, first, 'fish', 'buy', 10)
     const fish = bought.market.goods.find(good => good.good === 'fish')!
     expect(fish.buy).toBeGreaterThan(market.goods.find(good => good.good === 'fish')!.buy!)
 
@@ -228,7 +228,7 @@ describe('the market', async () => {
     const sea = JSON.parse((await fetchWithHost('/api/leaks/sea', 'leaking.fyi')).body) as SeaLeakSummary
     expect(sea.latest?.passed).toBe(true)
     for (const report of sea.latest!.hosts) {
-      expect(statuses(report), report.host).toMatchObject({ payload: 'pass', ledger: expect.stringMatching(/^(pass|pending)$/) })
+      expect(statuses(report), report.host).toMatchObject({ payload: 'pass', ledger: 'pass' })
       if (['saltwick', 'gullhaven', 'tidemoor', null].includes(report.port))
         expect(statuses(report).ledger, report.host).toBe('pass')
     }

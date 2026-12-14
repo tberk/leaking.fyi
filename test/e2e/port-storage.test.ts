@@ -2,11 +2,12 @@ import { mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { startServer } from '@nuxt/test-utils/e2e'
+import Database from 'better-sqlite3'
 import { afterAll, describe, expect, it } from 'vitest'
 import type { SeaLeakSummary } from '../../shared/types/leaks'
 import type { MarketResponse, TavernRumour } from '../../shared/types/market'
 import { fetchWithHost } from '../utils'
-import { hostOf, signOn, trade } from './sea'
+import { hostOf, json, signOn, trade } from './sea'
 import { setupApp } from './setup'
 
 async function openMarket(port: string, cookie: string): Promise<MarketResponse> {
@@ -62,6 +63,45 @@ describe('the sea, after a restart', async () => {
 
     const after = stockOf(await openMarket(port, first))
     expect(after).toEqual({ ...stockOf(before), [a!]: stockOf(before)[a!]! - 3, [b!]: stockOf(before)[b!]! - 2 })
+  })
+
+  // A trade writes its ledger row first and its move of the stock after it,
+  // in one transaction. A trigger in the database makes the second write fail,
+  // as a full disk or a crash would, so the transaction must undo the first.
+  it('keeps neither the trade nor the move of the stock when the write between them fails', async () => {
+    const port = 'gullhaven'
+    const cookie = await signOn(hostOf(port))
+    const before = await openMarket(port, cookie)
+    const entry = before.goods.find(good => good.buy !== null)!
+
+    const db = new Database(join(dir, 'leaking.db'))
+    try {
+      for (const when of ['INSERT', 'UPDATE']) {
+        db.exec(`CREATE TRIGGER fail_stock_${when.toLowerCase()} BEFORE ${when} ON storage
+          WHEN NEW.key LIKE 'market:${port}:stock:%'
+          BEGIN SELECT RAISE(ABORT, 'the stock cannot be written'); END`)
+      }
+      const res = await fetchWithHost('/api/market/trade', hostOf(port), { ...json, cookie }, {
+        method: 'POST',
+        body: JSON.stringify({ good: entry.good, side: 'buy', units: 2, total: entry.buyTotals[1] }),
+      })
+      expect(res.status).toBe(500)
+
+      const failed = await openMarket(port, cookie)
+      expect(failed.ledger).toEqual(before.ledger)
+      expect(stockOf(failed)).toEqual(stockOf(before))
+      expect(failed.captain).toMatchObject({ coins: before.captain.coins, hold: before.captain.hold })
+      expect(db.prepare('SELECT count(*) AS count FROM trades WHERE port = ?').get(port)).toEqual({ count: 0 })
+    }
+    finally {
+      db.exec('DROP TRIGGER IF EXISTS fail_stock_insert; DROP TRIGGER IF EXISTS fail_stock_update')
+      db.close()
+    }
+
+    // With the database whole again, the same trade lands with its move of the stock.
+    const { market: traded } = await trade(hostOf(port), cookie, entry.good, 'buy', 2)
+    expect(traded.ledger).toHaveLength(1)
+    expect(stockOf(traded)[entry.good]).toBe(stockOf(before)[entry.good]! - 2)
   })
 
   it('leaves the leak report passing on every host', async () => {

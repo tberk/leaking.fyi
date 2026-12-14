@@ -174,13 +174,13 @@ describe('prices', () => {
 
   it('quotes the day price at normal stock, and less to a seller', () => {
     expect(buyPrice(good, 40)).toBe(10)
-    expect(sellPrice(good, 40)).toBe(8)
+    expect(sellPrice(good, 40)).toBe(7)
   })
 
   it('gets dearer as the stock runs down, and cheaper as it fills, within limits', () => {
-    expect(buyPrice(good, 30)).toBe(11)
-    expect(buyPrice(good, 50)).toBe(9)
-    expect(buyPrice(good, 0)).toBe(14)
+    expect(buyPrice(good, 30)).toBe(13)
+    expect(buyPrice(good, 50)).toBe(7)
+    expect(buyPrice(good, 0)).toBe(22)
     expect(buyPrice(good, 500)).toBe(3)
     expect(buyPrice({ ...good, price: 1 }, 500)).toBe(1)
     expect(sellPrice({ ...good, price: 1 }, 500)).toBe(1)
@@ -198,15 +198,15 @@ describe('prices', () => {
 
   it('adds up a trade unit by unit, each moving the stock', () => {
     const dear: DayGood = { role: 'wanted', price: 100, normalStock: 40 }
-    expect(tradeTotals(dear, 40, 'buy', 3)).toEqual([100, 201, 303])
-    expect(tradeTotals(dear, 40, 'sell', 3)).toEqual([89, 177, 264])
-    expect(tradeTotals(good, 2, 'buy', 5)).toEqual([14, 28])
+    expect(tradeTotals(dear, 40, 'buy', 3)).toEqual([100, 203, 309])
+    expect(tradeTotals(dear, 40, 'sell', 3)).toEqual([75, 148, 218])
+    expect(tradeTotals(good, 2, 'buy', 5)).toEqual([21, 43])
     expect(tradeTotals(good, 40, 'sell', 0)).toEqual([])
   })
 
   it('quotes a trade and the stock after it, or nothing when the stock runs out', () => {
-    expect(quoteTrade(good, 40, 'buy', 3)).toEqual({ total: 30, stock: 37 })
-    expect(quoteTrade(good, 40, 'sell', 3)).toEqual({ total: 24, stock: 43 })
+    expect(quoteTrade(good, 40, 'buy', 3)).toEqual({ total: 31, stock: 37 })
+    expect(quoteTrade(good, 40, 'sell', 3)).toEqual({ total: 21, stock: 43 })
     expect(quoteTrade(good, 2, 'buy', 3)).toBeNull()
   })
 })

@@ -262,9 +262,9 @@ async function checkCookie(options: {
  * The ledger holds this port's trades only. A stranger is told no prices: the
  * market API refuses one, and the market page shows one no market. The
  * captain signed on for the cookie check, whose ship is docked here, reads the
- * ledger, and every trade in it must have been made in this port. With no
- * trade made here yet, there is nothing to check. The apex has no market, so
- * no ledger either.
+ * ledger: the market must be this port's, and every trade in it must have been
+ * made in this port. A port with no trade yet is checked the same way, and its
+ * ledger is empty. The apex has no market, so no ledger either.
  */
 async function checkLedger(options: {
   port: string | null
@@ -297,6 +297,8 @@ async function checkLedger(options: {
   if (own.status !== 200)
     return result('fail', `/api/market answered ${own.status} to a captain docked here.`)
   const market = JSON.parse(body) as Partial<MarketResponse>
+  if (market.port !== port)
+    return result('fail', `/api/market answered with the market of ${market.port || 'no port'}.`)
   if (!Array.isArray(market.ledger))
     return result('fail', '/api/market answered without a ledger.')
 
@@ -304,7 +306,7 @@ async function checkLedger(options: {
   if (foreign.length)
     return result('fail', `The ledger of ${port} holds trades made in ${formatList(foreign, 'and')}.`)
   if (!market.ledger.length)
-    return result('pending', 'No trade has been made in this port yet, so the ledger is empty. A stranger is told no prices.')
+    return result('pass', 'The ledger answers for this port only and has no trades yet, and a stranger is told no prices.')
   const count = market.ledger.length
   return result('pass', `The ledger's ${count === 1 ? 'one latest trade was' : `${count} latest trades were all`} made in this port, and a stranger is told no prices.`)
 }

@@ -2,6 +2,7 @@ import type { H3Event } from 'h3'
 import type { Tenant, TenantStorage } from '#tenancy'
 import type { MarketGood, MarketResponse, Rumour, SeaEvent } from '../../shared/types/market'
 import { HOLD_SIZE } from '../../shared/utils/captains'
+import type { SeaQueries } from '../database/open'
 import type { CaptainRow } from '../database/schema'
 import { toCaptain } from './captains'
 import type { DayMarket, Stock } from './economy'
@@ -138,6 +139,12 @@ export interface PortMarket {
   port: Readonly<Tenant>
   ledger: PortLedger
   stock: TenantStorage<Stock>
+  /**
+   * Writes the port's stock of `day` in a transaction of the sea's database,
+   * under the key `stock` reads it from, so a trade moves it in the
+   * transaction that writes the trade.
+   */
+  writeStock: (tx: SeaQueries, day: string, stock: Stock) => void
   /** The port's tavern, which keeps the day's rumour. */
   tavern: TenantStorage<Rumour>
   /** The day's price table, loaded once per request and day. */
