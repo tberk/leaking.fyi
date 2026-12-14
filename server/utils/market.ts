@@ -1,11 +1,12 @@
 import type { H3Event } from 'h3'
 import type { Tenant, TenantStorage } from '#tenancy'
-import type { MarketGood, MarketResponse, SeaEvent } from '../../shared/types/market'
+import type { MarketGood, MarketResponse, Rumour, SeaEvent } from '../../shared/types/market'
 import { HOLD_SIZE } from '../../shared/utils/captains'
 import type { CaptainRow } from '../database/schema'
 import { toCaptain } from './captains'
 import type { DayMarket, Stock } from './economy'
 import { buyPrice, dayEvent, dayMarket, GOOD_IDS, harbourFeeOn, normalStock, parseSeaEvent, sellPrice, tradeTotals } from './economy'
+import { hearRumour, tellRumour } from './tavern'
 import type { PortLedger } from './trades'
 import { toLedgerEntry } from './trades'
 
@@ -71,12 +72,13 @@ export async function readStock(storage: TenantStorage<Stock>, day: string, mark
 /**
  * What the market tells a ship docked at the port: each good's stock, its
  * prices and the totals of a trade of any size the hold allows, today's fee,
- * and the latest trades in the ledger.
+ * the latest trades in the ledger, and the tavern's rumour of the day.
  */
 export async function buildMarket(options: {
   port: Readonly<Tenant>
   ledger: PortLedger
   stock: TenantStorage<Stock>
+  tavern: TenantStorage<Rumour>
   market: DayMarket
   row: CaptainRow
   day: string
@@ -84,6 +86,8 @@ export async function buildMarket(options: {
   const { port, ledger, market, row, day } = options
   const stock = await readStock(options.stock, day, market)
   const event = seaEventOn(day)
+  const now = new Date()
+  const rumour = await hearRumour(options.tavern, port.id, day, now)
   const unitsAboard = Object.values(row.hold).reduce((sum, units) => sum + (units ?? 0), 0)
   const room = Math.max(0, HOLD_SIZE - unitsAboard)
 
@@ -110,6 +114,7 @@ export async function buildMarket(options: {
     captain: toCaptain(row),
     goods,
     ledger: ledger.recent().map(toLedgerEntry),
+    rumour: rumour && tellRumour(rumour, now),
   }
 }
 
@@ -123,6 +128,8 @@ export interface PortMarket {
   port: Readonly<Tenant>
   ledger: PortLedger
   stock: TenantStorage<Stock>
+  /** The port's tavern, which keeps the day's rumour. */
+  tavern: TenantStorage<Rumour>
   /** The day's price table, loaded once per request and day. */
   day: (day: string) => Promise<DayMarket | null>
 }

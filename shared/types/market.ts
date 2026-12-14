@@ -73,6 +73,32 @@ export interface MarketResponse {
   goods: MarketGood[]
   /** The latest trades in this port, newest first. */
   ledger: LedgerEntry[]
+  /** Today's rumour in this port's tavern, or `null` when the sea has none to tell. */
+  rumour: TavernRumour | null
+}
+
+/**
+ * A rumour as a port's tavern keeps it for the day: another port's price for
+ * one good, as that port's market stood when the rumour was first heard.
+ * `buy` is what a ship pays there for the next unit, `sell` what the port pays
+ * for one more; `price` is `null` when the port had none left to sell.
+ */
+export interface Rumour {
+  /** The id of the port the rumour is about. */
+  port: string
+  good: GoodId
+  side: TradeSide
+  price: number | null
+  /** When the price was read, as an ISO time. */
+  heardAt: string
+}
+
+/** A rumour as the tavern tells it: with the name of its port and its age. */
+export interface TavernRumour extends Rumour {
+  /** The public name of the port the rumour is about. */
+  name: string
+  /** Whole minutes since the price was read. */
+  ageMinutes: number
 }
 
 /**

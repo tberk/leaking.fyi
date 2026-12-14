@@ -5,8 +5,9 @@ import type { GoodId } from '#shared/utils/goods'
 
 /**
  * A port's market, as a ship docked there sees it: the captain's coins and
- * hold, each good's prices and stock, and the port's latest trades. A trade
- * answers with the market after it, which replaces this one.
+ * hold, the tavern's rumour, each good's prices and stock, and the port's
+ * latest trades. A trade answers with the market after it, which replaces
+ * this one.
  */
 const props = defineProps<{
   market: MarketResponse
@@ -159,6 +160,11 @@ function formatTime(iso: string): string {
       :icon="SEA_EVENTS[eventHere.kind].icon"
       :title="`${SEA_EVENTS[eventHere.kind].describe(port.public.name)}.`"
       :description="eventHere.kind === 'storm' ? 'Ships pay twice the harbour fee to dock here today.' : eventHere.kind === 'festival' ? 'The town pays more than usual for what it wants.' : 'Ships docked here may still trade and leave.'"
+    />
+
+    <TavernRumour
+      class="mt-4"
+      :rumour="market.rumour"
     />
 
     <div

@@ -94,6 +94,29 @@ export function seaRandom(seed: Buffer, ...labels: string[]): number {
   return digest.readUIntBE(0, 6) / 2 ** 48
 }
 
+/** What a port's tavern hears about on a day: one good at another port, and which price of it. */
+export interface RumourSubject {
+  port: string
+  good: GoodId
+  side: TradeSide
+}
+
+/**
+ * What the tavern of `port` hears about on `day`: another port of `ports`,
+ * one good and one side of its price, each drawn evenly from the seed. `null`
+ * when there is no other port to hear of.
+ */
+export function rumourSubject(seed: Buffer, day: string, port: string, ports: readonly string[]): RumourSubject | null {
+  const others = ports.filter(other => other !== port)
+  if (!others.length)
+    return null
+  return {
+    port: others[Math.floor(seaRandom(seed, day, 'rumour', port, 'port') * others.length)]!,
+    good: GOOD_IDS[Math.floor(seaRandom(seed, day, 'rumour', port, 'good') * GOOD_IDS.length)]!,
+    side: seaRandom(seed, day, 'rumour', port, 'side') < 0.5 ? 'buy' : 'sell',
+  }
+}
+
 /** The day's event: one port of `ports`, and one kind, drawn from the seed. */
 export function dayEvent(seed: Buffer, day: string, ports: readonly string[]): SeaEvent | null {
   if (!ports.length)
