@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { beforeAll, describe, expect, it, vi } from 'vitest'
 import { seededPorts } from '../../server/data/sea'
 import { GOOD_IDS, rumourSubject } from '../../server/utils/economy'
 import { deriveSeaKey } from '../../server/utils/sea-secret'
@@ -69,6 +69,12 @@ describe('how the tavern tells a rumour', () => {
 })
 
 describe('the age of a rumour', () => {
+  // The module's `getTenants()`, which the server auto-imports, names the port.
+  beforeAll(() => {
+    vi.stubGlobal('getTenants', () => seededPorts)
+    return () => vi.unstubAllGlobals()
+  })
+
   const rumour = { port: 'kelpford', good: 'fish', side: 'buy', price: 6, heardAt: '2027-03-01T09:15:30.000Z' } as const
 
   it('counts whole minutes since it was heard, and names its port', () => {
