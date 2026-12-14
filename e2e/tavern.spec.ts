@@ -1,9 +1,10 @@
 import type { Page } from '@playwright/test'
-import { expect, test } from '@playwright/test'
+import { expect, test } from './fixtures'
 import { seededPorts } from '../server/data/sea'
+import type { RumourSubject } from '../server/utils/economy'
 import { rumourSubject } from '../server/utils/economy'
 import { deriveSeaKey } from '../server/utils/sea-secret'
-import { port, seaEvent, seaSecret } from '../playwright.config'
+import { port, seaEvent, seaSecret, seaSeedDay } from '../playwright.config'
 
 const quay = (id: string) => `http://${id}.localhost:${port}`
 const ports = seededPorts.map(entry => entry.id)
@@ -19,24 +20,24 @@ async function signOn(page: Page, at: string): Promise<void> {
 }
 
 /**
- * A port whose tavern tells today of a port a ship can sail to and whose
- * price no other test moves: not the blockaded Foamwell, and not the wool
- * that the market test trades in Kelpford and Brinmouth.
+ * A port whose tavern tells of a port a ship can sail to and whose price no
+ * other test moves: not the blockaded Foamwell, and not the wool that the
+ * market test trades in Kelpford and Brinmouth. The server draws every day's
+ * rumours from the pinned seed day, so this is the same port on any date.
  */
-function startingPort(): string {
+function startingPort(): { start: string, subject: RumourSubject } {
   expect(seaEvent).toBe('blockade:foamwell')
   const seed = deriveSeaKey(seaSecret, 'day-seed')
-  const day = new Date().toISOString().slice(0, 10)
-  const start = ports.find((id) => {
-    const subject = rumourSubject(seed, day, id, ports)!
-    return subject.port !== 'foamwell' && !(subject.good === 'wool' && ['kelpford', 'brinmouth'].includes(subject.port))
-  })
-  expect(start, `no tavern on ${day} tells of a port this test can sail to`).toBeDefined()
-  return start!
+  for (const start of ports) {
+    const subject = rumourSubject(seed, seaSeedDay, start, ports)!
+    if (subject.port !== 'foamwell' && !(subject.good === 'wool' && ['kelpford', 'brinmouth'].includes(subject.port)))
+      return { start, subject }
+  }
+  throw new Error(`No tavern tells of a port this test can sail to on the seed day ${seaSeedDay}: pin another.`)
 }
 
 test('hears a rumour in one port\'s tavern, and finds the price it told of in the other', async ({ page }) => {
-  const start = startingPort()
+  const { start, subject } = startingPort()
   await signOn(page, quay(start))
   await page.getByTestId('captain-market').click()
   await expect(page).toHaveURL(`${quay(start)}/market`)
@@ -50,6 +51,8 @@ test('hears a rumour in one port\'s tavern, and finds the price it told of in th
   const side = (await rumour.getAttribute('data-rumour-side'))!
   const price = (await rumour.getAttribute('data-rumour-price'))!
   expect(about).not.toBe(start)
+  // The server drew the rumour from the pinned seed day, not from the date.
+  expect({ port: about, good, side }).toEqual(subject)
   await expect(rumour).toContainText(`At ${nameOf(about)}, `)
   await expect(tavern.getByRole('link', { name: 'How it works' })).toHaveAttribute('href', /\/guide\/tenant-context/)
 

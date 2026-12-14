@@ -1,5 +1,5 @@
 import type { Locator, Page } from '@playwright/test'
-import { expect, test } from '@playwright/test'
+import { expect, test } from './fixtures'
 import { port, seaEvent } from '../playwright.config'
 
 const apex = `http://localhost:${port}`

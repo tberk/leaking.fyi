@@ -13,6 +13,7 @@ import {
   NORMAL_STOCK,
   normalStock,
   parseSeaEvent,
+  parseSeedDay,
   PRICE_BANDS,
   quoteTrade,
   restock,
@@ -109,6 +110,24 @@ describe('parseSeaEvent', () => {
   it('refuses a kind or a port that does not exist', () => {
     for (const value of ['flood:tidemoor', 'storm:atlantis', 'storm', 'storm:tidemoor:x'])
       expect(() => parseSeaEvent(value, ports), value).toThrow(/NUXT_SEA_EVENT/)
+  })
+})
+
+describe('parseSeedDay', () => {
+  it('leaves each day to its own date when unset', () => {
+    expect(parseSeedDay('')).toBeUndefined()
+    expect(parseSeedDay(' ')).toBeUndefined()
+    expect(parseSeedDay(undefined)).toBeUndefined()
+  })
+
+  it('pins a date', () => {
+    expect(parseSeedDay('2026-01-01')).toBe('2026-01-01')
+    expect(parseSeedDay(' 2028-02-29 ')).toBe('2028-02-29')
+  })
+
+  it('refuses anything that is not a date as YYYY-MM-DD', () => {
+    for (const value of ['2026-1-1', '2026-02-30', '2027-02-29', '2026-13-01', '01/01/2026', '2026-01-01T00:00:00Z', 'today', '1'])
+      expect(() => parseSeedDay(value), value).toThrow(/NUXT_SEA_SEED_DAY/)
   })
 })
 

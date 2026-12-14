@@ -33,6 +33,10 @@ export default defineNuxtConfig({
     // NUXT_SEA_EVENT, for tests: pins the event of every day, as
     // `<festival|storm|blockade>:<port>` or `none`. Empty: drawn from the seed.
     seaEvent: '',
+    // NUXT_SEA_SEED_DAY, for tests: pins the date, as `YYYY-MM-DD`, that the
+    // seed draws every day's prices, event and rumours from, so tests that
+    // depend on them pass on any date. Empty: each day draws from its own.
+    seaSeedDay: '',
   },
 
   routeRules: {

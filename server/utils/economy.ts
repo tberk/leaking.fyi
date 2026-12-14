@@ -257,3 +257,18 @@ export function parseSeaEvent(value: unknown, ports: readonly string[]): SeaEven
     throw new Error(`[leaking.fyi] NUXT_SEA_EVENT must be "none" or "<festival|storm|blockade>:<port>", not "${text}".`)
   return { kind: kind as SeaEventKind, port }
 }
+
+/**
+ * Reads `NUXT_SEA_SEED_DAY`, which pins for tests the date the seed draws
+ * every day's prices, event and rumours from, as `YYYY-MM-DD`. `undefined`
+ * when it is not set, and each day draws from its own date.
+ */
+export function parseSeedDay(value: unknown): string | undefined {
+  const text = String(value ?? '').trim()
+  if (!text)
+    return undefined
+  const date = /^\d{4}-\d{2}-\d{2}$/.test(text) ? new Date(`${text}T00:00:00Z`) : null
+  if (!date || Number.isNaN(date.getTime()) || date.toISOString().slice(0, 10) !== text)
+    throw new Error(`[leaking.fyi] NUXT_SEA_SEED_DAY must be a date as "YYYY-MM-DD", not "${text}".`)
+  return text
+}

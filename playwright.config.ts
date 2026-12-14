@@ -11,6 +11,11 @@ const seaSecret = 'test-secret-of-the-sea-for-the-browser-tests'
 // on the day they run: a blockade of a port no other test sails to.
 const seaEvent = 'blockade:foamwell'
 
+// Every day draws its prices and rumours from this date, so a test that
+// depends on them, such as which tavern tells of which port, passes on any
+// date. Days still turn at midnight UTC.
+const seaSeedDay = '2026-01-01'
+
 export default defineConfig({
   testDir: 'e2e',
   forbidOnly: !!process.env.CI,
@@ -36,9 +41,10 @@ export default defineConfig({
       NUXT_LEAK_RUNS_DIR: ':memory:',
       NUXT_SEA_SECRET: seaSecret,
       NUXT_SEA_EVENT: seaEvent,
+      NUXT_SEA_SEED_DAY: seaSeedDay,
     },
     reuseExistingServer: false,
   },
 })
 
-export { port, seaEvent, seaSecret }
+export { port, seaEvent, seaSecret, seaSeedDay }

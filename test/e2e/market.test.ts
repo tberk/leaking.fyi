@@ -1,16 +1,18 @@
 import { describe, expect, it } from 'vitest'
 import { seededPorts } from '../../server/data/sea'
+import { buyPrice, dayMarket, sellPrice } from '../../server/utils/economy'
+import { deriveSeaKey } from '../../server/utils/sea-secret'
 import type { HostLeakReport, SeaLeakSummary } from '../../shared/types/leaks'
 import type { MarketResponse, TodayResponse, TradeResponse, TradeSide } from '../../shared/types/market'
 import type { GoodId } from '../../shared/utils/goods'
 import { fetchWithHost } from '../utils'
 import { captainAt, hostOf, html, json, requestTicket, signOn, voyage } from './sea'
-import { setupApp } from './setup'
+import { setupApp, TEST_SEA_SECRET, TEST_SEED_DAY } from './setup'
 
 const saltwick = hostOf('saltwick')
 const gullhaven = hostOf('gullhaven')
 const tidemoor = hostOf('tidemoor')
-const today = new Date().toISOString().slice(0, 10)
+const today = () => new Date().toISOString().slice(0, 10)
 
 function statuses(report: HostLeakReport) {
   return Object.fromEntries(report.checks.map(check => [check.id, check.status]))
@@ -54,7 +56,7 @@ describe('the market', async () => {
   it('tells every host today\'s event and its port, in the cached chart and quay too', async () => {
     for (const host of ['leaking.fyi', saltwick, gullhaven]) {
       const res = await fetchWithHost('/api/today', host)
-      expect(JSON.parse(res.body) as TodayResponse).toEqual({ day: today, event: { kind: 'storm', port: 'gullhaven', name: 'Gullhaven' } })
+      expect(JSON.parse(res.body) as TodayResponse).toEqual({ day: today(), event: { kind: 'storm', port: 'gullhaven', name: 'Gullhaven' } })
     }
     for (const host of ['leaking.fyi', tidemoor])
       expect((await fetchWithHost('/', host, html)).body).toContain('a storm over Gullhaven')
@@ -82,7 +84,7 @@ describe('the market', async () => {
   it('tells a ship docked here the day\'s prices, stock and fee, rendered on the server', async () => {
     const cookie = await signOn(saltwick)
     const market = await openMarket(saltwick, cookie)
-    expect(market).toMatchObject({ port: 'saltwick', day: today, fee: 4, event: { kind: 'storm', port: 'gullhaven' }, ledger: [] })
+    expect(market).toMatchObject({ port: 'saltwick', day: today(), fee: 4, event: { kind: 'storm', port: 'gullhaven' }, ledger: [] })
     expect(market.captain).toMatchObject({ coins: 100, hold: {}, port: 'saltwick' })
     expect(market.goods.map(good => good.good)).toEqual(['salt', 'fish', 'timber', 'wool', 'tea', 'iron'])
 
@@ -252,5 +254,20 @@ describe('a blockade', async () => {
 
   it('names the blockade on the chart', async () => {
     expect((await fetchWithHost('/', 'leaking.fyi', html)).body).toContain('a blockade of Tidemoor: no ship may sail there today')
+  })
+})
+
+describe('a sea without a pinned seed day, as in production', async () => {
+  await setupApp({ runtimeConfig: { seaSeedDay: '' } })
+
+  it('draws each day\'s prices from that day\'s own date', async () => {
+    const market = await openMarket(saltwick, await signOn(saltwick))
+    const seed = deriveSeaKey(TEST_SEA_SECRET, 'day-seed')
+    const port = seededPorts.find(entry => entry.id === 'saltwick')!
+    const drawn = (day: string) => dayMarket(seed, day, { id: port.id, produces: port.public.produces, wants: port.wants }, null)
+    const prices = (day: string) => market.goods.map(({ good, stock }) => [good, buyPrice(drawn(day)[good], stock), sellPrice(drawn(day)[good], stock)])
+
+    expect(market.goods.map(({ good, buy, sell }) => [good, buy, sell])).toEqual(prices(market.day))
+    expect(prices(market.day)).not.toEqual(prices(TEST_SEED_DAY))
   })
 })

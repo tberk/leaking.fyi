@@ -5,7 +5,7 @@ import { HOLD_SIZE } from '../../shared/utils/captains'
 import type { CaptainRow } from '../database/schema'
 import { toCaptain } from './captains'
 import type { DayMarket, Stock } from './economy'
-import { buyPrice, dayEvent, dayMarket, GOOD_IDS, harbourFeeOn, normalStock, parseSeaEvent, sellPrice, tradeTotals } from './economy'
+import { buyPrice, dayEvent, dayMarket, GOOD_IDS, harbourFeeOn, normalStock, parseSeaEvent, parseSeedDay, sellPrice, tradeTotals } from './economy'
 import { hearRumour, tellRumour } from './tavern'
 import type { PortLedger } from './trades'
 import { toLedgerEntry } from './trades'
@@ -20,6 +20,16 @@ export function useDaySeed(): Buffer | null {
   return useSeaKey('day-seed')
 }
 
+/**
+ * The date the seed draws the prices, event and rumours of `day` from: `day`
+ * itself, unless `NUXT_SEA_SEED_DAY` pins one date for every day, for tests.
+ * Only the draw is pinned: days still turn at midnight UTC, with fresh stock,
+ * rumours and captains' days.
+ */
+export function seedDayOf(day: string): string {
+  return parseSeedDay(useRuntimeConfig().seaSeedDay) ?? day
+}
+
 /** The event at sea on `day`, or `null` when there is none, or no seed to draw it from. */
 export function seaEventOn(day: string): SeaEvent | null {
   const ports = listPorts().map(port => port.id)
@@ -27,7 +37,7 @@ export function seaEventOn(day: string): SeaEvent | null {
   if (pinned !== undefined)
     return pinned
   const seed = useDaySeed()
-  return seed ? dayEvent(seed, day, ports) : null
+  return seed ? dayEvent(seed, seedDayOf(day), ports) : null
 }
 
 /** A request event, of h3 or of `nuxt/server`, as the module's helpers take it. */
@@ -41,7 +51,7 @@ type MarketEvent = NonNullable<Parameters<typeof requireTenant>[0]>
 const cachedDayMarket = defineTenantCachedFunction(
   (event: MarketEvent | undefined, day: string): DayMarket => {
     const port = event ? requireTenant(event) : requireTenant()
-    return dayMarket(useDaySeed()!, day, { id: port.id, produces: port.public.produces, wants: port.wants }, seaEventOn(day))
+    return dayMarket(useDaySeed()!, seedDayOf(day), { id: port.id, produces: port.public.produces, wants: port.wants }, seaEventOn(day))
   },
   {
     name: 'day-market',

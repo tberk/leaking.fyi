@@ -10,7 +10,7 @@ import type { MarketResponse, TradeResponse, TradeSide } from '../../shared/type
 import { utcDay } from '../../shared/utils/captains'
 import { fetchWithHost } from '../utils'
 import { captainAt, hostOf, json, signOn, voyage } from './sea'
-import { setupApp, TEST_SEA_SECRET } from './setup'
+import { setupApp, TEST_SEA_SECRET, TEST_SEED_DAY } from './setup'
 
 const root = fileURLToPath(new URL('../..', import.meta.url))
 const run = promisify(execFile)
@@ -80,7 +80,8 @@ describe('a simulated day, played on the server', async () => {
   it('quotes every trade and fee the simulation played, and ends the day with its score', async () => {
     await clearOfRestock()
     const day = utcDay(new Date())
-    const sea = new SeaDay(deriveSeaKey(TEST_SEA_SECRET, 'day-seed'), day, seededPorts.map(port => ({
+    // The server draws every day from the pinned seed day, so the simulation plays that one.
+    const sea = new SeaDay(deriveSeaKey(TEST_SEA_SECRET, 'day-seed'), TEST_SEED_DAY, seededPorts.map(port => ({
       id: port.id,
       produces: port.public.produces,
       wants: port.wants,

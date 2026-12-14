@@ -8,10 +8,9 @@ import type { GoodId } from '../../shared/utils/goods'
 import { rumourAge, rumourText } from '../../shared/utils/tavern'
 import { fetchWithHost } from '../utils'
 import { hostOf, html, json, signOn } from './sea'
-import { setupApp, TEST_SEA_SECRET } from './setup'
+import { setupApp, TEST_SEA_SECRET, TEST_SEED_DAY } from './setup'
 
 const ports = seededPorts.map(port => port.id)
-const today = () => new Date().toISOString().slice(0, 10)
 
 async function openMarket(port: string, cookie: string): Promise<MarketResponse> {
   const res = await fetchWithHost('/api/market', hostOf(port), { cookie })
@@ -55,7 +54,7 @@ describe('the tavern', async () => {
     // Trades in the port the first tavern hears of move its price before the
     // rumour is heard: the rumour reads the market as it stands, not the day's
     // prices at normal stock.
-    const first = rumourSubject(seed, today(), ports[0]!, ports)!
+    const first = rumourSubject(seed, TEST_SEED_DAY, ports[0]!, ports)!
     await buyOut(first.port, first.good)
 
     const start = Date.now()
@@ -65,8 +64,8 @@ describe('the tavern', async () => {
     const end = Date.now()
 
     for (const [port, rumour] of rumours) {
-      // The day's seed says what each tavern hears of: another port.
-      const subject = rumourSubject(seed, today(), port, ports)!
+      // The seed says what each tavern hears of: another port.
+      const subject = rumourSubject(seed, TEST_SEED_DAY, port, ports)!
       expect(rumour).toMatchObject({ ...subject, name: seededPorts.find(other => other.id === rumour.port)!.public.name })
       expect(rumour.port).not.toBe(port)
 

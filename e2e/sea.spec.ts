@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test'
+import { expect, test } from './fixtures'
 import { port } from '../playwright.config'
 
 // Chromium resolves `*.localhost` to the loopback address, so every port has a

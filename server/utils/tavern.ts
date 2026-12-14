@@ -54,7 +54,7 @@ export async function hearRumour(tavern: TenantStorage<Rumour>, port: string, da
   if (!heard) {
     heard = (async () => {
       const seed = useDaySeed()
-      const subject = seed && rumourSubject(seed, day, port, listPorts().map(other => other.id))
+      const subject = seed && rumourSubject(seed, seedDayOf(day), port, listPorts().map(other => other.id))
       if (!subject)
         return null
       const rumour: Rumour = { ...subject, price: await readPriceAt(subject, day), heardAt: now.toISOString() }

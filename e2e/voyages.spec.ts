@@ -1,5 +1,5 @@
 import type { APIRequestContext, Page } from '@playwright/test'
-import { expect, test } from '@playwright/test'
+import { expect, test } from './fixtures'
 import type { TicketClaims } from '../server/utils/docking-tickets'
 import { deriveTicketKey, signTicket } from '../server/utils/docking-tickets'
 import { port, seaSecret } from '../playwright.config'
