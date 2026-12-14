@@ -94,3 +94,16 @@ export const scores = sqliteTable('scores', {
 ])
 
 export type ScoreRow = typeof scores.$inferSelect
+
+/**
+ * What the ports keep in their tenant storage, such as the day's stock and
+ * the tavern's rumour: one row per storage key. Nitro's `market` and `tavern`
+ * storage are mounted on this table (see `server/plugins/port-storage.ts`),
+ * so they are kept in the database on the volume and outlast a restart. Keys
+ * are Nitro's, with the mount first, such as `market:saltwick:stock:2026-12-14`.
+ */
+export const storage = sqliteTable('storage', {
+  key: text('key').primaryKey(),
+  /** The value as Nitro's storage serialises it. */
+  value: text('value').notNull(),
+})

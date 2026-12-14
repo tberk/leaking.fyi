@@ -75,7 +75,7 @@ pnpm simulate --json
 | Variable | What it is |
 | --- | --- |
 | `NUXT_SEA_SECRET` | At least 32 characters. The keys that sign session cookies and docking tickets, and the seed of each day's prices and event, are derived from it, one for each. Without it, captains cannot sign on, sail or trade. Development has one of its own. |
-| `NUXT_DATABASE_PATH` | The SQLite database. Defaults to `data/leaking.db`, which is `/app/data/leaking.db` in the Docker image, a persistent volume. `:memory:` keeps it as long as the server runs. |
+| `NUXT_DATABASE_PATH` | The SQLite database, which also keeps each port's stock and tavern rumour of the day, so they outlast a restart. Defaults to `data/leaking.db`, which is `/app/data/leaking.db` in the Docker image, a persistent volume. `:memory:` keeps it as long as the server runs. |
 | `NUXT_SEA_EVENT` | For tests: pins the event of every day, as `<festival\|storm\|blockade>:<port>`, or `none` for days without one. Unset, each day's event is drawn from the secret seed. |
 | `NUXT_LEAK_RUNS_DIR` | Where the runs of the leak report across the sea are kept. Defaults to `data/leaks`; `:memory:` keeps them as long as the server runs. A run made by an earlier build is never shown as the latest. |
 

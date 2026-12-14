@@ -20,7 +20,8 @@ export default defineNuxtConfig({
   css: ['~/assets/css/main.css'],
 
   runtimeConfig: {
-    // NUXT_DATABASE_PATH. In the image, `/app/data` is a persistent volume.
+    // NUXT_DATABASE_PATH. In the image, `/app/data` is a persistent volume. The
+    // ports' stock and rumours are kept in it too (`server/plugins/port-storage.ts`).
     database: { path: 'data/leaking.db' },
     // NUXT_LEAK_RUNS_DIR. Where the leak report's runs across the sea are kept;
     // `:memory:` keeps them as long as the server runs.
