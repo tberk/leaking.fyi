@@ -33,8 +33,13 @@ export const PRICE_BANDS: Record<GoodRole, readonly [number, number]> = {
   other: [0.85, 1.15],
 }
 
-/** How much dearer a port's wanted goods are on the day of its festival. */
-export const FESTIVAL_MARKUP = 1.25
+/**
+ * How much dearer a port's wanted goods are on the day of its festival. The
+ * chart names the festival, so a larger markup makes it the obvious place to
+ * sell: at 1.25 the day's best route sailed there on nine festival days in
+ * ten, at 1.08 on about two in five (`pnpm simulate`).
+ */
+export const FESTIVAL_MARKUP = 1.08
 
 /** How many times the harbour fee a ship pays to dock during a storm. */
 export const STORM_FEE_FACTOR = 2

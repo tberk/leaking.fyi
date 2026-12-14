@@ -59,6 +59,13 @@ export default defineNuxtConfig({
   compatibilityDate: '2026-12-01',
 
   nitro: {
+    typescript: {
+      // The simulation script plays the server's economy, so it is checked
+      // with the server's code.
+      tsConfig: {
+        include: ['../scripts/**/*'],
+      },
+    },
     experimental: {
       tasks: true,
     },
