@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import type { PublicTenant } from '#tenancy'
 import type { CaptainResponse, VoyageResponse } from '#shared/types/captains'
+import type { TodayResponse } from '#shared/types/market'
 import type { GoodId } from '#shared/utils/goods'
 
 // The captain comes from this host's session cookie, so it is fetched in the
@@ -14,6 +15,7 @@ const { data, status, refresh } = useFetch<CaptainResponse>('/api/captain', {
 })
 const captain = computed(() => data.value?.captain ?? null)
 const { data: ports } = useFetch('/api/ports', { key: 'ports', server: false, default: () => [] })
+const { data: today } = useFetch<TodayResponse>('/api/today', { key: 'today' })
 const { portUrl } = useSeaLinks()
 
 const name = ref(generateCaptainName())
@@ -60,6 +62,7 @@ function statusOf(error: unknown): number | undefined {
 const SAIL_FAILURES: Record<number, string> = {
   403: 'No voyages are left today. They come back at midnight UTC.',
   409: 'Your ship is no longer where this page says it is.',
+  423: 'That port is blockaded today. No ship may sail there until midnight UTC.',
   429: 'The harbour hands out 30 tickets a minute. Wait a moment, and try again.',
 }
 
@@ -102,7 +105,9 @@ const whereabouts = computed(() => {
   return null
 })
 
-const destinations = computed(() => ports.value.filter(port => port.id !== props.port.id))
+const destinations = computed(() => ports.value
+  .filter(port => port.id !== props.port.id)
+  .map(port => ({ ...port, blockaded: today.value?.event?.kind === 'blockade' && today.value.event.port === port.id })))
 const voyagesLeft = computed(() => captain.value ? Math.max(0, captain.value.voyagesPerDay - captain.value.voyages) : 0)
 
 const cargo = computed(() => Object.entries(captain.value?.hold ?? {})
@@ -222,6 +227,22 @@ const unitsAboard = computed(() => cargo.value.reduce((sum, item) => sum + item.
         </div>
       </dl>
 
+      <div
+        v-if="whereabouts?.kind === 'here'"
+        class="mt-6 flex flex-wrap items-center gap-x-4 gap-y-2 rounded-lg bg-elevated/60 p-4"
+      >
+        <UButton
+          to="/market"
+          external
+          icon="i-lucide-store"
+          label="Open the market"
+          data-testid="captain-market"
+        />
+        <p class="text-sm text-muted">
+          Your ship is docked here, so {{ props.port.public.name }}'s market tells you its prices.
+        </p>
+      </div>
+
       <section
         class="mt-8"
         aria-labelledby="captain-ship"
@@ -260,10 +281,12 @@ const unitsAboard = computed(() => cargo.value.reduce((sum, item) => sum + item.
               :key="destination.id"
             >
               <UButton
-                icon="i-lucide-sailboat"
-                :label="`Sail to ${destination.public.name}`"
-                :disabled="busy || !voyagesLeft"
-                :loading="busy"
+                :icon="destination.blockaded ? 'i-lucide-ban' : 'i-lucide-sailboat'"
+                :label="destination.blockaded ? `${destination.public.name} is blockaded` : `Sail to ${destination.public.name}`"
+                :color="destination.blockaded ? 'neutral' : 'primary'"
+                :variant="destination.blockaded ? 'outline' : 'solid'"
+                :disabled="busy || !voyagesLeft || destination.blockaded"
+                :loading="busy && !destination.blockaded"
                 @click="sail(destination.id)"
               />
             </li>

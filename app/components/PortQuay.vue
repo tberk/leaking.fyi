@@ -71,9 +71,10 @@ useSeoMeta({
           The market
         </h2>
         <p class="mt-2 text-muted">
-          Prices, stock and the harbour fee are told only to a ship docked here.
-          The market has not opened yet.
+          Prices, stock and the harbour fee are told only to a ship docked here, at the market.
+          A captain whose ship lies here finds the way in above.
         </p>
+        <SeaToday class="mt-4" />
       </section>
 
       <p

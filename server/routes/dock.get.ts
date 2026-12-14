@@ -1,4 +1,5 @@
 import type { DockingErrorData, DockingRefusal } from '../../shared/types/captains'
+import { utcDay } from '../../shared/utils/captains'
 
 const REFUSALS: Record<DockingRefusal, { status: number, statusText: string }> = {
   'invalid': { status: 400, statusText: 'The docking ticket is not valid' },
@@ -44,7 +45,8 @@ export default defineEventHandler((event) => {
     ticket: claims.id,
     from: claims.from,
     to: port,
-    fee: requireTenant(event).harbourFee,
+    // Doubled while a storm is over the port.
+    fee: harbourFeeOn(requireTenant(event).harbourFee, port, seaEventOn(utcDay(now))),
     now,
   })
   if (!result.ok)

@@ -9,7 +9,7 @@ import { createHmac, hkdfSync, timingSafeEqual } from 'node:crypto'
  */
 
 /** What a key derived from the sea's secret is for. */
-export type SeaKeyPurpose = 'captain-session' | 'docking-ticket'
+export type SeaKeyPurpose = 'captain-session' | 'docking-ticket' | 'day-seed'
 
 /** The shortest secret the server accepts. */
 export const SEA_SECRET_MIN_LENGTH = 32

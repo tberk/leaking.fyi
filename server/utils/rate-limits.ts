@@ -59,8 +59,12 @@ export const SIGN_ON_LIMIT = { limit: 10, windowMs: 60 * 60 * 1000 }
 /** Docking tickets: 30 per captain a minute, reissued tickets included. */
 export const TICKET_LIMIT = { limit: 30, windowMs: 60 * 1000 }
 
+/** Trades: 60 per captain a minute. */
+export const TRADE_LIMIT = { limit: 60, windowMs: 60 * 1000 }
+
 const signOns = createRateLimiter(SIGN_ON_LIMIT)
 const tickets = createRateLimiter(TICKET_LIMIT)
+const trades = createRateLimiter(TRADE_LIMIT)
 
 /**
  * The visitor's address, as Cloudflare names it in `CF-Connecting-IP`, or
@@ -97,4 +101,11 @@ export function limitTickets(event: H3Event, captain: string): void {
   const result = tickets.take(captain)
   if (!result.allowed)
     refuse(event, result.retryAfter, 'Too many docking tickets')
+}
+
+/** Counts a trade against the captain, or answers 429. */
+export function limitTrades(event: H3Event, captain: string): void {
+  const result = trades.take(captain)
+  if (!result.allowed)
+    refuse(event, result.retryAfter, 'Too many trades')
 }

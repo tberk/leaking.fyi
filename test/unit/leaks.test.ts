@@ -48,6 +48,7 @@ function captainRoutes(options: { cookie?: string[] } = {}) {
   const signedIn = (init: PathInit) => !!name && init.headers?.cookie === '__Host-captain=v1.token.signature'
   return {
     removed,
+    signedIn,
     routes: {
       'POST /api/captain': (init: PathInit) => {
         name = (JSON.parse(init.body!) as { name: string }).name
@@ -92,8 +93,12 @@ describe('variesByHost', () => {
   })
 })
 
-/** The routes of a port that leaks nothing, with a fresh captain desk. */
-function cleanPort() {
+/**
+ * The routes of a port that leaks nothing, with a fresh captain desk, and a
+ * market that answers only the captain it signed on, with `ledger` as its
+ * latest trades.
+ */
+function cleanPort(options: { ledger?: { port: string }[] } = {}) {
   const captains = captainRoutes()
   return {
     removed: captains.removed,
@@ -101,6 +106,11 @@ function cleanPort() {
       '/': html(page(host)),
       '/__tenancy': json({ tenant: { id: 'saltwick', public: {} } }),
       '/api/ports': json([{ id: 'saltwick', public: {} }]),
+      '/api/today': json({ day: '2026-12-13', event: null }),
+      '/market': html('<html><div data-testid="market-closed"></div></html>'),
+      'GET /api/market': (init: PathInit) => captains.signedIn(init)
+        ? Response.json({ port: 'saltwick', goods: [], ledger: options.ledger ?? [] })
+        : Response.json({ statusCode: 401 }, { status: 401 }),
       ...captains.routes,
     } as Record<string, Route[] | Route>,
   }
@@ -208,9 +218,10 @@ describe('checkHost', () => {
       ['cache', 'fail'],
       ['payload', 'fail'],
       ['cookie', 'fail'],
-      ['ledger', 'pending'],
+      ['ledger', 'fail'],
     ])
     expect(report.checks[0]!.detail).toBe('The check could not run: connection refused.')
+    expect(report.checks[3]!.detail).toBe('The check needs a captain of its own, and none could be signed on.')
   })
 })
 
@@ -290,6 +301,62 @@ describe('the cookie check', () => {
   it('fails when the captain it signed on cannot be removed', async () => {
     const { cookie } = await check({ ...cleanPort().routes, 'DELETE /api/captain': () => new Response(null, { status: 500 }) })
     expect(cookie).toMatchObject({ status: 'fail', detail: 'The captain signed on for the check could not be removed: signing off answered 500.' })
+  })
+})
+
+describe('the ledger check', () => {
+  it('waits for a trade while the ledger is empty', async () => {
+    const { ledger } = await check(cleanPort().routes)
+    expect(ledger).toMatchObject({ status: 'pending', detail: 'No trade has been made in this port yet, so the ledger is empty. A stranger is told no prices.' })
+  })
+
+  it('passes a ledger of this port\'s own trades, read before the captain is removed', async () => {
+    const { routes, removed } = cleanPort({ ledger: [{ port: 'saltwick' }, { port: 'saltwick' }] })
+    const { ledger } = await check(routes)
+    expect(ledger).toMatchObject({ status: 'pass', detail: 'The ledger\'s 2 latest trades were all made in this port, and a stranger is told no prices.' })
+    expect(removed).toHaveLength(1)
+  })
+
+  it('fails a ledger that holds the trades of other ports, naming them', async () => {
+    const { ledger } = await check(cleanPort({ ledger: [{ port: 'saltwick' }, { port: 'gullhaven' }, { port: 'tidemoor' }, { port: 'gullhaven' }] }).routes)
+    expect(ledger).toMatchObject({ status: 'fail', detail: 'The ledger of saltwick holds trades made in gullhaven and tidemoor.' })
+  })
+
+  it('fails a market that answers a stranger', async () => {
+    const { ledger } = await check({ ...cleanPort().routes, 'GET /api/market': json({ goods: [], ledger: [] }) })
+    expect(ledger).toMatchObject({ status: 'fail', detail: '/api/market answered 200 to a stranger, where 401 was expected.' })
+  })
+
+  it('fails a market page that shows a stranger the market', async () => {
+    const { ledger } = await check({ ...cleanPort().routes, '/market': html('<html><div data-market-board></div></html>') })
+    expect(ledger).toMatchObject({ status: 'fail', detail: 'The market page shows a stranger the market.' })
+  })
+
+  it('fails a market that does not answer the captain docked here', async () => {
+    const { routes } = cleanPort()
+    const { ledger } = await check({ ...routes, 'GET /api/market': () => new Response(null, { status: 401 }) })
+    expect(ledger).toMatchObject({ status: 'fail', detail: '/api/market answered 401 to a captain docked here.' })
+  })
+
+  it('searches the market\'s answer to the captain for canaries', async () => {
+    const { routes } = cleanPort()
+    const { payload } = await check({
+      ...routes,
+      'GET /api/market': init => init.headers?.cookie
+        ? Response.json({ ledger: [], fee: 'canary-gullhaven' })
+        : new Response(null, { status: 401 }),
+    })
+    expect(payload).toMatchObject({ status: 'fail', detail: 'Found the canary of gullhaven in /api/market.' })
+  })
+
+  it('passes the apex, which has no market', async () => {
+    const { ledger } = await check({ '/': html(page('leaking.fyi')) }, { host: 'leaking.fyi', port: null })
+    expect(ledger).toMatchObject({ status: 'pass', detail: 'The apex has no market, so no ledger: /api/market answers 404 here.' })
+  })
+
+  it('fails an apex that answers for a market', async () => {
+    const { ledger } = await check({ '/': html(page('leaking.fyi')), '/api/market': json({ ledger: [] }) }, { host: 'leaking.fyi', port: null })
+    expect(ledger).toMatchObject({ status: 'fail', detail: '/api/market answered 200 on the apex, which has no market.' })
   })
 })
 

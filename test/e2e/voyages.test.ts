@@ -3,77 +3,17 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import Database from 'better-sqlite3'
 import { afterAll, describe, expect, it } from 'vitest'
-import type { CaptainResponse, VoyageResponse } from '../../shared/types/captains'
+import type { VoyageResponse } from '../../shared/types/captains'
 import type { SeaLeakSummary } from '../../shared/types/leaks'
 import type { TicketClaims } from '../../server/utils/docking-tickets'
 import { deriveTicketKey, signTicket } from '../../server/utils/docking-tickets'
-import type { HostResponse } from '../utils'
 import { fetchWithHost } from '../utils'
+import { captainAt, cookieOf, dock, hostOf, html, json, requestTicket, setCookies, signOn, ticketFor, voyage } from './sea'
 import { setupApp, TEST_SEA_SECRET } from './setup'
 
 const saltwick = 'saltwick.leaking.fyi'
 const gullhaven = 'gullhaven.leaking.fyi'
 const tidemoor = 'tidemoor.leaking.fyi'
-const hostOf = (port: string) => `${port}.leaking.fyi`
-const json = { 'content-type': 'application/json' }
-const html = { accept: 'text/html' }
-
-function setCookies(res: HostResponse): string[] {
-  const header = res.headers['set-cookie']
-  return header === undefined ? [] : Array.isArray(header) ? header : [header]
-}
-
-/** The `Cookie` header a browser would send back for the session cookie a response set. */
-function cookieOf(res: HostResponse): string {
-  const [cookie] = setCookies(res)
-  expect(cookie).toBeDefined()
-  return cookie!.split(';')[0]!
-}
-
-let names = 0
-const NAMES = ['Salty Gull', 'Wily Otter', 'Mossy Walrus', 'Steady Tern', 'Gusty Puffin', 'Keen Eel', 'Lucky Mast', 'Tidy Sprat']
-
-/** Signs a new captain on at `host`, and returns the cookie of that host. */
-async function signOn(host = saltwick, headers: Record<string, string> = {}): Promise<string> {
-  const res = await fetchWithHost('/api/captain', host, { ...json, ...headers }, {
-    method: 'POST',
-    body: JSON.stringify({ name: NAMES[names++ % NAMES.length] }),
-  })
-  expect(res.status).toBe(201)
-  return cookieOf(res)
-}
-
-function requestTicket(host: string, cookie: string | null, to: string, headers: Record<string, string> = {}) {
-  return fetchWithHost('/api/voyage', host, { ...json, ...(cookie && { cookie }), ...headers }, {
-    method: 'POST',
-    body: JSON.stringify({ to }),
-  })
-}
-
-/** Asks `host` for a ticket to `to`, and returns the ticket. */
-async function ticketFor(host: string, cookie: string, to: string): Promise<string> {
-  const res = await requestTicket(host, cookie, to)
-  expect(res.status).toBe(201)
-  const { url } = JSON.parse(res.body) as VoyageResponse
-  return new URL(url).searchParams.get('ticket')!
-}
-
-function dock(host: string, ticket: string, headers: Record<string, string> = {}) {
-  return fetchWithHost(`/dock?ticket=${encodeURIComponent(ticket)}`, host, headers)
-}
-
-async function captainAt(host: string, cookie: string) {
-  const res = await fetchWithHost('/api/captain', host, { cookie })
-  return (JSON.parse(res.body) as CaptainResponse).captain
-}
-
-/** Sails a captain from `from` to `to`, and returns the cookie the destination set. */
-async function voyage(fromCookie: string, from: string, to: string): Promise<string> {
-  const res = await dock(hostOf(to), await ticketFor(hostOf(from), fromCookie, to))
-  expect(res.status).toBe(303)
-  return cookieOf(res)
-}
-
 function claimsOf(ticket: string): TicketClaims {
   return JSON.parse(Buffer.from(ticket.split('.')[1]!, 'base64url').toString('utf8')) as TicketClaims
 }

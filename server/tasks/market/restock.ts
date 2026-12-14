@@ -1,0 +1,40 @@
+import type { Stock } from '../../utils/economy'
+import { utcDay } from '../../../shared/utils/captains'
+
+/**
+ * Moves every port's stock a share of the way back to the day's normal
+ * stock, so the prices that trades moved drift back, and removes the stock of
+ * earlier days. There is no request, so each port's work runs inside
+ * `runWithTenant()`, which scopes its tenant storage and cached functions.
+ */
+export default defineTask({
+  meta: {
+    name: 'market:restock',
+    description: 'Moves every port\'s stock back towards normal',
+  },
+  async run() {
+    const day = utcDay(new Date())
+    const restocked: string[] = []
+    for (const { id } of listPorts()) {
+      await runWithTenant(id, async () => {
+        const prices = await getDayMarket(undefined, day)
+        if (!prices)
+          return
+        const storage = useTenantStorage<Stock>('market')
+        await withStockLock(id, async () => {
+          const stock = await readStock(storage, day, prices)
+          const next = { ...stock }
+          for (const good of GOOD_IDS)
+            next[good] = restock(stock[good], prices[good].normalStock)
+          await storage.setItem(stockKey(day), next)
+        })
+        for (const key of await storage.getKeys('stock')) {
+          if (key !== stockKey(day))
+            await storage.removeItem(key)
+        }
+        restocked.push(id)
+      })
+    }
+    return { result: { day, restocked } }
+  },
+})

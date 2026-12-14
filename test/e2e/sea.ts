@@ -1,0 +1,69 @@
+import { expect } from 'vitest'
+import type { CaptainResponse, VoyageResponse } from '../../shared/types/captains'
+import type { HostResponse } from '../utils'
+import { fetchWithHost } from '../utils'
+
+/**
+ * Captains and voyages over HTTP, as a browser makes them, for the suites
+ * that need a captain somewhere on the sea.
+ */
+
+export const hostOf = (port: string) => `${port}.leaking.fyi`
+export const json = { 'content-type': 'application/json' }
+export const html = { accept: 'text/html' }
+
+export function setCookies(res: HostResponse): string[] {
+  const header = res.headers['set-cookie']
+  return header === undefined ? [] : Array.isArray(header) ? header : [header]
+}
+
+/** The `Cookie` header a browser would send back for the session cookie a response set. */
+export function cookieOf(res: HostResponse): string {
+  const [cookie] = setCookies(res)
+  expect(cookie).toBeDefined()
+  return cookie!.split(';')[0]!
+}
+
+let names = 0
+const NAMES = ['Salty Gull', 'Wily Otter', 'Mossy Walrus', 'Steady Tern', 'Gusty Puffin', 'Keen Eel', 'Lucky Mast', 'Tidy Sprat']
+
+/** Signs a new captain on at `host`, and returns the cookie of that host. */
+export async function signOn(host = 'saltwick.leaking.fyi', headers: Record<string, string> = {}): Promise<string> {
+  const res = await fetchWithHost('/api/captain', host, { ...json, ...headers }, {
+    method: 'POST',
+    body: JSON.stringify({ name: NAMES[names++ % NAMES.length] }),
+  })
+  expect(res.status).toBe(201)
+  return cookieOf(res)
+}
+
+export function requestTicket(host: string, cookie: string | null, to: string, headers: Record<string, string> = {}) {
+  return fetchWithHost('/api/voyage', host, { ...json, ...(cookie && { cookie }), ...headers }, {
+    method: 'POST',
+    body: JSON.stringify({ to }),
+  })
+}
+
+/** Asks `host` for a ticket to `to`, and returns the ticket. */
+export async function ticketFor(host: string, cookie: string, to: string): Promise<string> {
+  const res = await requestTicket(host, cookie, to)
+  expect(res.status).toBe(201)
+  const { url } = JSON.parse(res.body) as VoyageResponse
+  return new URL(url).searchParams.get('ticket')!
+}
+
+export function dock(host: string, ticket: string, headers: Record<string, string> = {}) {
+  return fetchWithHost(`/dock?ticket=${encodeURIComponent(ticket)}`, host, headers)
+}
+
+export async function captainAt(host: string, cookie: string) {
+  const res = await fetchWithHost('/api/captain', host, { cookie })
+  return (JSON.parse(res.body) as CaptainResponse).captain
+}
+
+/** Sails a captain from `from` to `to`, and returns the cookie the destination set. */
+export async function voyage(fromCookie: string, from: string, to: string): Promise<string> {
+  const res = await dock(hostOf(to), await ticketFor(hostOf(from), fromCookie, to))
+  expect(res.status).toBe(303)
+  return cookieOf(res)
+}

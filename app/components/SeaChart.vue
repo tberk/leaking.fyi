@@ -25,7 +25,9 @@ useSeoMeta({
       </p>
     </div>
 
-    <figure class="mt-10">
+    <SeaToday class="mt-6" />
+
+    <figure class="mt-6">
       <SeaMap
         :ports="ports"
         title="The sea chart"
