@@ -43,7 +43,7 @@ describe('openDatabase', () => {
     expect(existsSync(path)).toBe(true)
     expect(db.$client.pragma('journal_mode', { simple: true })).toBe('wal')
     const tables = db.all<{ name: string }>(sql`select name from sqlite_master where type = 'table' order by name`)
-    expect(tables.map(table => table.name)).toEqual(['__drizzle_migrations', 'captains', 'sqlite_sequence', 'trades'])
+    expect(tables.map(table => table.name)).toEqual(['__drizzle_migrations', 'captains', 'scores', 'sqlite_sequence', 'trades'])
     expect(db.all(sql`select hash from __drizzle_migrations`)).toHaveLength(migrations.length)
   })
 
@@ -91,7 +91,7 @@ describe('openDatabase', () => {
     const db = open(path)
     expect(db.all(sql`select hash from __drizzle_migrations`)).toHaveLength(migrations.length)
     const row = findCaptain(db, 'a1')!
-    expect(row).toMatchObject({ name: 'Salty Gull', port: 'saltwick', voyages: 0, departedFrom: null, boundFor: null, ticket: null })
+    expect(row).toMatchObject({ name: 'Salty Gull', port: 'saltwick', voyages: 0, departedFrom: null, boundFor: null, ticket: null, scoredAt: null })
     expect(toCaptain(row)).toMatchObject({ port: 'saltwick', voyage: null, voyages: 0 })
   })
 

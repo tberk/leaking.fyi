@@ -7,6 +7,7 @@ import type { SeaDatabase, SeaQueries } from '../database/open'
 import type { CaptainRow, TradeRow } from '../database/schema'
 import { captains, trades } from '../database/schema'
 import { findCaptain, turnCaptainDay } from './captains'
+import { nextScoredAt } from './scores'
 
 /**
  * A port's ledger: the trades made in it, and no other port's. Every query
@@ -97,7 +98,7 @@ export function makeTrade(
     const left = aboard + (side === 'buy' ? units : -units)
     const hold = Object.fromEntries(Object.entries({ ...row.hold, [good]: left }).filter(([, count]) => count)) as Hold
     const updated = tx.update(captains)
-      .set({ coins, hold, lastSeenAt: now })
+      .set({ coins, hold, scoredAt: nextScoredAt(row, coins, now), lastSeenAt: now })
       .where(eq(captains.id, row.id))
       .returning()
       .get()

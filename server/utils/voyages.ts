@@ -5,6 +5,7 @@ import type { CaptainRow } from '../database/schema'
 import { captains } from '../database/schema'
 import { VOYAGES_PER_DAY } from '../../shared/utils/captains'
 import { findCaptain, turnCaptainDay } from './captains'
+import { nextScoredAt } from './scores'
 
 /**
  * Voyages between ports, as the database keeps them.
@@ -67,7 +68,7 @@ export function setSail(
       return { ok: false, reason: 'no-voyages', row }
 
     const updated = tx.update(captains)
-      .set({ port: null, departedFrom: from, boundFor: to, ticket, voyages: row.voyages + 1, lastSeenAt: now })
+      .set({ port: null, departedFrom: from, boundFor: to, ticket, voyages: row.voyages + 1, scoredAt: nextScoredAt(row, row.coins, now), lastSeenAt: now })
       .where(eq(captains.id, row.id))
       .returning()
       .get()
@@ -106,8 +107,9 @@ export function dockShip(
       return { ok: false, reason: 'used' }
 
     const fee = Math.min(Math.max(0, options.fee), row.coins)
+    const coins = row.coins - fee
     const updated = tx.update(captains)
-      .set({ port: to, departedFrom: null, boundFor: null, ticket: null, coins: row.coins - fee, lastSeenAt: now })
+      .set({ port: to, departedFrom: null, boundFor: null, ticket: null, coins, scoredAt: nextScoredAt(row, coins, now), lastSeenAt: now })
       .where(eq(captains.id, row.id))
       .returning()
       .get()
