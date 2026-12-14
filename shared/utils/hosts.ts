@@ -1,18 +1,22 @@
+/** How a host resolved, as far as links between the hosts of the sea need it. */
+export type SeaTenancy
+  = | { state: 'apex' | 'tenant', rootDomain?: string }
+    | { state: 'unknown', host: string | null }
+
 /**
  * The root domain a host sits under, for links between the apex and the ports.
  *
- * On the apex the resolution names its root domain. A port from the
- * `subdomain` resolver, and an uncharted subdomain, is one label under it, so
- * the root domain is the host without its first label. A host that is a bare
- * domain, such as `example.com`, has none.
+ * The apex and a port take it from their resolution, which names the root
+ * domain the host is or is below; a port on a custom domain would have none.
+ * An unknown host's resolution names no root domain, so for an uncharted
+ * subdomain, one label under it, it is the host without its first label. A
+ * host that is a bare domain, such as `example.com`, has none.
  */
-export function rootDomainOf(
-  tenancy: { state: 'apex', rootDomain: string } | { state: 'tenant' | 'unknown', host: string | null } | null,
-): string | null {
+export function rootDomainOf(tenancy: SeaTenancy | null): string | null {
   if (!tenancy)
     return null
-  if (tenancy.state === 'apex')
-    return tenancy.rootDomain
+  if (tenancy.state !== 'unknown')
+    return tenancy.rootDomain ?? null
   const rest = tenancy.host?.slice(tenancy.host.indexOf('.') + 1)
   if (!tenancy.host?.includes('.') || !rest || (!rest.includes('.') && rest !== 'localhost'))
     return null

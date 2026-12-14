@@ -6,13 +6,18 @@ describe('rootDomainOf', () => {
     expect(rootDomainOf({ state: 'apex', rootDomain: 'leaking.fyi' })).toBe('leaking.fyi')
   })
 
-  it('drops the first label of a port', () => {
-    expect(rootDomainOf({ state: 'tenant', host: 'saltwick.leaking.fyi' })).toBe('leaking.fyi')
-    expect(rootDomainOf({ state: 'tenant', host: 'saltwick.localhost' })).toBe('localhost')
+  it('takes the root domain of a port from its resolution', () => {
+    expect(rootDomainOf({ state: 'tenant', rootDomain: 'leaking.fyi' })).toBe('leaking.fyi')
+    expect(rootDomainOf({ state: 'tenant', rootDomain: 'localhost' })).toBe('localhost')
   })
 
-  it('drops the first label of an uncharted subdomain', () => {
+  it('finds none for a port outside the root domains, such as on a custom domain', () => {
+    expect(rootDomainOf({ state: 'tenant' })).toBeNull()
+  })
+
+  it('drops the first label of an uncharted subdomain, whose resolution names no root domain', () => {
     expect(rootDomainOf({ state: 'unknown', host: 'nowhere.leaking.fyi' })).toBe('leaking.fyi')
+    expect(rootDomainOf({ state: 'unknown', host: 'nowhere.localhost' })).toBe('localhost')
   })
 
   it('finds none for a bare domain or a missing host', () => {
