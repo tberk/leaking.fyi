@@ -2,7 +2,7 @@ import { useServerHooks } from 'nuxt/server'
 import type { MarketResponse, MarketView, Rumour } from '../../shared/types/market'
 import { closedMarketView } from '../../shared/utils/market'
 import type { DayMarket, Stock } from '../utils/economy'
-import { tenantStorageKey, writeStorageRow } from '../database/storage'
+import { writeStorageRow } from '../database/storage'
 import type { PortMarket } from '../utils/market'
 
 /**
@@ -10,8 +10,8 @@ import type { PortMarket } from '../utils/market'
  * resolved the port: the day's price table from a tenant cached function, the
  * stock and the tavern's rumour in tenant storage, and the ledger scoped to
  * the port. A trade moves the stock in its own transaction, through the row
- * that the port's tenant storage reads. Routes take it from `event.context.market` and never choose a
- * port themselves. Nothing is read until a route asks for it, so requests
+ * that the port's tenant storage reads. Routes take it from
+ * `event.context.market` and never choose a port themselves. Nothing is read until a route asks for it, so requests
  * that never trade cost nothing.
  */
 export default defineNitroPlugin(() => {
@@ -28,8 +28,9 @@ export default defineNitroPlugin(() => {
         return portLedger(useDatabase(), tenant.id)
       },
       stock: useTenantStorage<Stock>(event, 'market'),
-      // The row `stock` reads, written as Nitro's storage would write it.
-      writeStock: (tx, day, stock) => writeStorageRow(tx, tenantStorageKey('market', tenant.id, stockKey(day)), JSON.stringify(stock)),
+      // The row `stock` reads, under the key the module gives the item, written
+      // as Nitro's storage would write it.
+      writeStock: (tx, day, stock) => writeStorageRow(tx, tenantStorageKey(event, 'market', stockKey(day)), JSON.stringify(stock)),
       tavern: useTenantStorage<Rumour>(event, 'tavern'),
       day: (day) => {
         let loaded = days.get(day)
