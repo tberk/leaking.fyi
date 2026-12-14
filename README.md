@@ -62,6 +62,14 @@ pnpm exec playwright install chromium
 pnpm test:e2e
 ```
 
+Every number of the economy, from base prices to the festival's markup, is in `server/utils/economy.ts`. The simulation plays greedy and random captains through a year of days with that code and a fixed seed, and reports the spread of their scores and the best route of each day. CI runs it with the Vitest suites (`test/e2e/simulation.test.ts`), and it fails when random captains keep up with greedy ones, when one route is the best on half the days or more, or when the best route sails to the festival on half its days or more. Run it after changing a number:
+
+```bash
+pnpm simulate
+pnpm simulate --days 30 --from 2027-06-01 --seed another-seed
+pnpm simulate --json
+```
+
 ## Configuration
 
 | Variable | What it is |
