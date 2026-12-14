@@ -1,17 +1,17 @@
-import type { PublicTenant } from '#tenancy'
-import { seededPorts } from '../data/sea'
+import type { PublicTenant, Tenant } from '#tenancy'
 import type { Canary } from './leaks'
 
-/**
- * The public part of every port, for the sea chart. The module resolves one
- * tenant per request and has no list of them, so this reads the seed that
- * `nuxt.config.ts` passes to the `tenants` option.
- */
+/** Every port, with its server-only fields: the tenants of the module's `tenants` option. */
+function seaPorts(): readonly Readonly<Tenant>[] {
+  return getTenants() ?? []
+}
+
+/** The public part of every port, for the sea chart and anything else a visitor may see. */
 export function listPorts(): PublicTenant[] {
-  return seededPorts.map(port => ({ id: port.id, public: port.public }))
+  return seaPorts().map(port => ({ id: port.id, public: port.public }))
 }
 
 /** The canary of every port, which the leak report searches responses for. */
 export function listCanaries(): Canary[] {
-  return seededPorts.map(port => ({ port: port.id, value: port.canary }))
+  return seaPorts().map(port => ({ port: port.id, value: port.canary }))
 }

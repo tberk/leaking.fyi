@@ -1,5 +1,5 @@
 import type { SeaLeakRun, SeaLeakSummary } from '../../shared/types/leaks'
-import { ROOT_DOMAIN, seededPorts } from '../data/sea'
+import { ROOT_DOMAIN } from '../data/sea'
 import type { PathInit } from './leaks'
 
 const LATEST_KEY = 'latest'
@@ -15,7 +15,7 @@ export function listSeaHosts(rootDomain: string = ROOT_DOMAIN): { host: string, 
   return [
     { host: rootDomain, port: null },
     { host: `www.${rootDomain}`, port: null },
-    ...seededPorts.map(port => ({ host: `${port.id}.${rootDomain}`, port: port.id })),
+    ...listPorts().map(port => ({ host: `${port.id}.${rootDomain}`, port: port.id })),
   ]
 }
 

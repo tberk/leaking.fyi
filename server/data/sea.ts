@@ -7,10 +7,10 @@ export const ROOT_DOMAIN = 'leaking.fyi'
  * A port seeded from config: a tenant of the `subdomain` resolver, served at
  * `<id>.leaking.fyi`.
  *
- * `nuxt.config.ts` passes these to the `tenants` option, and server code reads
- * them for what the module does not hand out per request, such as the list of
- * ports on the sea chart. App code never imports this file: fields outside
- * `public` are server-only.
+ * `nuxt.config.ts` passes these to the `tenants` option, and the server reads
+ * them back from the module with `getTenants()`, so the running app has one
+ * list of ports. App code never imports this file: fields outside `public` are
+ * server-only.
  */
 export interface SeededPort {
   id: string
