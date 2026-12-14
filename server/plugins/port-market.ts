@@ -1,5 +1,5 @@
 import { useServerHooks } from 'nuxt/server'
-import type { MarketResponse, MarketView } from '../../shared/types/market'
+import type { MarketResponse, MarketView, Rumour } from '../../shared/types/market'
 import { closedMarketView } from '../../shared/utils/market'
 import type { DayMarket, Stock } from '../utils/economy'
 import type { PortMarket } from '../utils/market'
@@ -7,9 +7,10 @@ import type { PortMarket } from '../utils/market'
 /**
  * Sets up a port's market once per request, as soon as the module has
  * resolved the port: the day's price table from a tenant cached function, the
- * stock in tenant storage, and the ledger scoped to the port. Routes take it
- * from `event.context.market` and never choose a port themselves. Nothing is
- * read until a route asks for it, so requests that never trade cost nothing.
+ * stock and the tavern's rumour in tenant storage, and the ledger scoped to
+ * the port. Routes take it from `event.context.market` and never choose a
+ * port themselves. Nothing is read until a route asks for it, so requests
+ * that never trade cost nothing.
  */
 export default defineNitroPlugin(() => {
   useServerHooks().hook('tenancy:resolved', ({ event, tenant }) => {
@@ -25,6 +26,7 @@ export default defineNitroPlugin(() => {
         return portLedger(useDatabase(), tenant.id)
       },
       stock: useTenantStorage<Stock>(event, 'market'),
+      tavern: useTenantStorage<Rumour>(event, 'tavern'),
       day: (day) => {
         let loaded = days.get(day)
         if (!loaded) {
