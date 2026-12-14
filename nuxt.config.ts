@@ -57,8 +57,12 @@ export default defineNuxtConfig({
     '/api/market': { tenancy: 'tenant', headers: { 'cache-control': 'no-store' } },
     '/api/market/**': { tenancy: 'tenant', headers: { 'cache-control': 'no-store' } },
     '/market': { headers: { 'cache-control': 'no-store' } },
-    // Where a docking ticket is swapped for this host's session cookie.
-    '/dock': { tenancy: 'tenant' },
+    // Where a docking ticket is swapped for this host's session cookie. The
+    // ticket is in the address, which no answer passes on as a referrer, and
+    // no cache keeps.
+    '/dock': { tenancy: 'tenant', headers: { 'cache-control': 'no-store', 'referrer-policy': 'no-referrer' } },
+    // Why a ticket was turned away, for the captain it belonged to.
+    '/turned-away': { headers: { 'cache-control': 'no-store' } },
   },
 
   compatibilityDate: '2026-12-01',

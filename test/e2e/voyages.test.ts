@@ -8,7 +8,7 @@ import type { SeaLeakSummary } from '../../shared/types/leaks'
 import type { TicketClaims } from '../../server/utils/docking-tickets'
 import { deriveTicketKey, signTicket } from '../../server/utils/docking-tickets'
 import { fetchWithHost } from '../utils'
-import { captainAt, cookieOf, dock, hostOf, html, json, requestTicket, setCookies, signOn, ticketFor, voyage } from './sea'
+import { captainAt, cookieOf, dock, hostOf, html, json, refusalOf, requestTicket, setCookies, signOn, ticketFor, voyage } from './sea'
 import { setupApp, TEST_SEA_SECRET } from './setup'
 
 const saltwick = 'saltwick.leaking.fyi'
@@ -102,10 +102,9 @@ describe('docking tickets that are refused', async () => {
     const first = await dock(gullhaven, ticket)
     expect(first.status).toBe(303)
     const replay = await dock(gullhaven, ticket)
-    expect(replay.status).toBe(409)
+    expect(refusalOf(replay)).toMatchObject({ reason: 'used', from: null })
     expect(replay.headers['referrer-policy']).toBe('no-referrer')
     expect(replay.headers['cache-control']).toBe('no-store')
-    expect(setCookies(replay)).toEqual([])
     expect(await captainAt(gullhaven, cookieOf(first))).toMatchObject({ port: 'gullhaven', coins: 94 })
   })
 
@@ -115,58 +114,56 @@ describe('docking tickets that are refused', async () => {
     const expired = signTicket({ ...claimsOf(ticket), expiresAt: Math.floor(Date.now() / 1000) - 1 }, key)
 
     const res = await dock(gullhaven, expired)
-    expect(res.status).toBe(410)
+    expect(refusalOf(res)).toMatchObject({ reason: 'expired', from: 'saltwick' })
     expect(res.headers['referrer-policy']).toBe('no-referrer')
-    expect(setCookies(res)).toEqual([])
     expect(await captainAt(saltwick, cookie)).toMatchObject({ port: null, voyages: 1 })
 
     const again = await ticketFor(saltwick, cookie, 'gullhaven')
     expect(claimsOf(again).id).not.toBe(claimsOf(ticket).id)
     expect(await captainAt(saltwick, cookie)).toMatchObject({ voyages: 1 })
     // The new ticket replaces the old one, which no longer docks.
-    expect((await dock(gullhaven, ticket)).status).toBe(409)
+    expect(refusalOf(await dock(gullhaven, ticket)).reason).toBe('used')
     expect((await dock(gullhaven, again)).status).toBe(303)
   })
 
-  it('says on the page why an expired ticket was refused, and leads back to the port it left', async () => {
+  it('says on a page without the ticket why an expired ticket was refused, and leads back to the port it left', async () => {
     const ticket = await ticketFor(saltwick, await signOn(), 'gullhaven')
     const expired = signTicket({ ...claimsOf(ticket), expiresAt: Math.floor(Date.now() / 1000) - 1 }, key)
-    const res = await dock(gullhaven, expired, html)
+    const { location } = refusalOf(await dock(gullhaven, expired, html))
+
+    const res = await fetchWithHost(location, gullhaven, html)
     expect(res.status).toBe(410)
-    expect(res.headers['referrer-policy']).toBe('no-referrer')
+    expect(res.headers['cache-control']).toBe('no-store')
     expect(res.body).toContain('The harbour turned the ticket away')
     expect(res.body).toContain('data-reason="expired"')
     expect(res.body).toContain('Back to Saltwick')
+    expect(res.body).not.toContain(expired)
   })
 
-  it('refuses a ticket that was tampered with', async () => {
+  it('refuses a ticket that was tampered with, and names no port from it', async () => {
     const cookie = await signOn()
     const ticket = await ticketFor(saltwick, cookie, 'gullhaven')
     const [prefix, , signature] = ticket.split('.')
     const changed = Buffer.from(JSON.stringify({ ...claimsOf(ticket), host: tidemoor })).toString('base64url')
-    const res = await dock(tidemoor, `${prefix}.${changed}.${signature}`, html)
-    expect(res.status).toBe(400)
-    expect(res.body).toContain('data-reason="invalid"')
-    expect(setCookies(res)).toEqual([])
+    expect(refusalOf(await dock(tidemoor, `${prefix}.${changed}.${signature}`, html))).toMatchObject({ reason: 'invalid', from: null })
     expect(await captainAt(saltwick, cookie)).toMatchObject({ port: null, voyage: { to: 'gullhaven' } })
   })
 
   it('refuses a ticket signed with another secret', async () => {
     const ticket = await ticketFor(saltwick, await signOn(), 'gullhaven')
     const forged = signTicket(claimsOf(ticket), deriveTicketKey('another-secret-of-the-sea-for-a-forger'))
-    expect((await dock(gullhaven, forged)).status).toBe(400)
+    expect(refusalOf(await dock(gullhaven, forged)).reason).toBe('invalid')
   })
 
   it('refuses a ticket used on another host than the one it names', async () => {
     const cookie = await signOn()
     const ticket = await ticketFor(saltwick, cookie, 'gullhaven')
-    for (const host of [tidemoor, saltwick]) {
-      const res = await dock(host, ticket)
-      expect(res.status).toBe(403)
-      expect(setCookies(res)).toEqual([])
-    }
+    for (const host of [tidemoor, saltwick])
+      expect(refusalOf(await dock(host, ticket))).toMatchObject({ reason: 'elsewhere', from: 'saltwick' })
     // The apex has no /dock at all.
-    expect((await dock('leaking.fyi', ticket)).status).toBe(404)
+    const apex = await dock('leaking.fyi', ticket)
+    expect(apex.status).toBe(404)
+    expect(apex.headers['referrer-policy']).toBe('no-referrer')
     // The ticket still docks where it was meant to.
     expect((await dock(gullhaven, ticket)).status).toBe(303)
   })
@@ -177,17 +174,47 @@ describe('docking tickets that are refused', async () => {
     ['a ticket of markup', `/dock?ticket=${encodeURIComponent('<script>alert(1)</script>')}`],
     ['two tickets', '/dock?ticket=a&ticket=b'],
   ])('refuses %s', async (_, path) => {
-    const res = await fetchWithHost(path, gullhaven, html)
-    expect(res.status).toBe(400)
-    expect(res.body).toContain('data-reason="invalid"')
-    expect(res.body).not.toContain('<script>alert(1)</script>')
+    expect(refusalOf(await fetchWithHost(path, gullhaven, html))).toMatchObject({ reason: 'invalid', from: null })
   })
 
   it('refuses the ticket of a captain who has left the sea', async () => {
     const cookie = await signOn()
     const ticket = await ticketFor(saltwick, cookie, 'gullhaven')
     expect((await fetchWithHost('/api/captain', saltwick, { cookie }, { method: 'DELETE' })).status).toBe(204)
-    expect((await dock(gullhaven, ticket)).status).toBe(410)
+    expect(refusalOf(await dock(gullhaven, ticket)).reason).toBe('no-captain')
+  })
+
+  it.each([
+    ['used', 409, 'This ticket has docked already'],
+    ['invalid', 400, 'This is no docking ticket of the harbour'],
+    ['no-captain', 410, 'has left the sea'],
+    ['closed', 503, 'The harbour takes no ships at the moment'],
+  ])('tells a ticket refused as %s with its status', async (reason, status, text) => {
+    const res = await fetchWithHost(`/turned-away?reason=${reason}`, gullhaven, html)
+    expect(res.status).toBe(status)
+    expect(res.body).toContain(`data-reason="${reason}"`)
+    expect(res.body).toContain(text)
+  })
+
+  it('names only a port of the sea, and only for a refusal that tells one', async () => {
+    const at = (query: string) => fetchWithHost(`/turned-away?${query}`, gullhaven, html)
+    expect((await at('reason=elsewhere&from=saltwick')).body).toContain('Back to Saltwick')
+    expect((await at('reason=used&from=saltwick')).body).not.toContain('Back to Saltwick')
+    const unknown = await at(`reason=expired&from=${encodeURIComponent('<b>nowhere</b>')}`)
+    expect(unknown.status).toBe(410)
+    expect(unknown.body).not.toContain('<b>nowhere</b>')
+    expect(unknown.body).not.toContain('Back to')
+  })
+
+  it.each([
+    ['no reason', '/turned-away'],
+    ['an unknown reason', '/turned-away?reason=lost'],
+  ])('has no page for %s', async (_, path) => {
+    expect((await fetchWithHost(path, gullhaven, html)).status).toBe(404)
+  })
+
+  it('has no such page on the apex', async () => {
+    expect((await fetchWithHost('/turned-away?reason=used', 'leaking.fyi', html)).status).toBe(404)
   })
 })
 
@@ -222,7 +249,9 @@ describe('one ship, one place', async () => {
   it('docks once when one ticket is presented twice at the same moment', async () => {
     const ticket = await ticketFor(saltwick, await signOn(), 'gullhaven')
     const results = await Promise.all([dock(gullhaven, ticket), dock(gullhaven, ticket)])
-    expect(results.map(res => res.status).sort()).toEqual([303, 409])
+    const [docked, refused] = results.sort((a, b) => String(a.headers.location).length - String(b.headers.location).length)
+    expect(docked!.headers.location).toBe('/')
+    expect(refusalOf(refused!).reason).toBe('used')
   })
 })
 

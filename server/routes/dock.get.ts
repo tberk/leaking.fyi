@@ -1,18 +1,15 @@
-import type { DockingErrorData, DockingRefusal } from '../../shared/types/captains'
+import type { H3Event } from 'h3'
+import type { DockingRefusal } from '../../shared/types/captains'
 import { utcDay } from '../../shared/utils/captains'
+import { turnedAwayPath } from '../../shared/utils/docking'
 
-const REFUSALS: Record<DockingRefusal, { status: number, statusText: string }> = {
-  'invalid': { status: 400, statusText: 'The docking ticket is not valid' },
-  'elsewhere': { status: 403, statusText: 'The docking ticket is for another port' },
-  'expired': { status: 410, statusText: 'The docking ticket has expired' },
-  'used': { status: 409, statusText: 'The docking ticket was used already' },
-  'no-captain': { status: 410, statusText: 'The captain has left the sea' },
-}
-
-/** Answers a ticket that cannot dock, with what the error page needs to say why. */
-function refuse(reason: DockingRefusal, from?: string): never {
-  const data: DockingErrorData = from ? { docking: reason, from } : { docking: reason }
-  throw createError({ ...REFUSALS[reason], data })
+/**
+ * Sends the browser on to the page that says why the ticket was turned away.
+ * A redirect, not an error: Nuxt's error page holds the full address of the
+ * request, and this one holds the ticket.
+ */
+function refuse(event: H3Event, reason: DockingRefusal, from?: string) {
+  return sendRedirect(event, turnedAwayPath(from ? { docking: reason, from } : { docking: reason }), 303)
 }
 
 /**
@@ -20,24 +17,23 @@ function refuse(reason: DockingRefusal, from?: string): never {
  * the ship here, charges this port's harbour fee, sets this host's session
  * cookie for the captain, and sends the browser on to the quay.
  *
- * The ticket is in the address, so no response of this route names a
- * referrer, and none is kept by a cache.
+ * The ticket is in the address, so every answer is a redirect to an address
+ * without it, and the route rule of `/dock` keeps the referrer and caches out.
  */
 export default defineEventHandler((event) => {
-  setResponseHeaders(event, { 'referrer-policy': 'no-referrer', 'cache-control': 'no-store' })
   const { host, port } = requirePortHost(event)
 
   const { ticket } = getQuery(event)
   if (typeof ticket !== 'string' || !ticket)
-    refuse('invalid')
+    return refuse(event, 'invalid')
   const key = useTicketKey()
   if (!key)
-    throw createError({ status: 503, statusText: 'Ships cannot dock at the moment' })
+    return refuse(event, 'closed')
 
   const now = new Date()
   const check = verifyTicket(ticket, key, { host, now })
   if (!check.ok)
-    refuse(check.reason, check.reason === 'invalid' ? undefined : check.claims.from)
+    return refuse(event, check.reason, check.reason === 'invalid' ? undefined : check.claims.from)
 
   const { claims } = check
   const result = dockShip(useDatabase(), {
@@ -50,7 +46,7 @@ export default defineEventHandler((event) => {
     now,
   })
   if (!result.ok)
-    refuse(result.reason)
+    return refuse(event, result.reason)
 
   startCaptainSession(event, claims.captain)
   return sendRedirect(event, '/', 303)

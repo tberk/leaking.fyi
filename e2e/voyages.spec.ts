@@ -97,6 +97,8 @@ test('turns away a ticket that is replayed, tampered with or taken to another ho
   elsewhere.host = new URL(tidemoor).host
   let res = await page.goto(elsewhere.href)
   expect(res?.status()).toBe(403)
+  // On to a page whose address holds the reason, and not the ticket.
+  await expect(page).toHaveURL(`${tidemoor}/turned-away?reason=elsewhere&from=saltwick`)
   await expect(page.getByTestId('error-title')).toHaveText('The harbour turned the ticket away')
   await expect(page.getByText('This ticket is for another port')).toBeVisible()
 
@@ -107,6 +109,7 @@ test('turns away a ticket that is replayed, tampered with or taken to another ho
   tampered.searchParams.set('ticket', `${prefix}.${Buffer.from(JSON.stringify({ ...claims, expiresAt: claims.expiresAt + 3600 })).toString('base64url')}.${signature}`)
   res = await page.goto(tampered.href)
   expect(res?.status()).toBe(400)
+  await expect(page).toHaveURL(`${gullhaven}/turned-away?reason=invalid`)
   await expect(page.getByText('This is no docking ticket of the harbour')).toBeVisible()
 
   // The ticket itself docks once.
@@ -115,8 +118,10 @@ test('turns away a ticket that is replayed, tampered with or taken to another ho
   await expect(page.getByTestId('captain-whereabouts')).toHaveText('Docked at Gullhaven')
   res = await page.goto(url)
   expect(res?.status()).toBe(409)
+  await expect(page).toHaveURL(`${gullhaven}/turned-away?reason=used`)
   await expect(page.getByText('This ticket has docked already')).toBeVisible()
-  expect(res?.headers()['referrer-policy']).toBe('no-referrer')
+  expect(res?.request().redirectedFrom()?.url()).toBe(url)
+  expect((await res?.request().redirectedFrom()?.response())?.headers()['referrer-policy']).toBe('no-referrer')
 })
 
 test('turns away an expired ticket, and the port the ship left hands out another', async ({ page }) => {
@@ -128,6 +133,7 @@ test('turns away an expired ticket, and the port the ship left hands out another
 
   const res = await page.goto(expired.href)
   expect(res?.status()).toBe(410)
+  await expect(page).toHaveURL(`${gullhaven}/turned-away?reason=expired&from=saltwick`)
   await expect(page.getByText('A docking ticket holds for a minute, and this one ran out.')).toBeVisible()
   await page.getByRole('link', { name: 'Back to Saltwick' }).click()
 
