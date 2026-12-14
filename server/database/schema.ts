@@ -1,4 +1,4 @@
-import { index, integer, sqliteTable, text } from 'drizzle-orm/sqlite-core'
+import { index, integer, primaryKey, sqliteTable, text } from 'drizzle-orm/sqlite-core'
 import type { Hold } from '../../shared/types/captains'
 import type { GoodId } from '../../shared/utils/goods'
 
@@ -28,11 +28,20 @@ export const captains = sqliteTable('captains', {
   voyages: integer('voyages').notNull().default(0),
   /** The UTC day, as `YYYY-MM-DD`, that the coins, the hold and the voyages belong to. */
   day: text('day').notNull(),
+  /**
+   * When the coins became what they are on `day`: set by the captain's first
+   * voyage or trade of the day, and again whenever the coins change. `null`
+   * while the captain has neither sailed nor traded on `day`, which keeps them
+   * off the captains' table. Of two captains with as many coins, the one who
+   * reached the amount first ranks higher.
+   */
+  scoredAt: integer('scored_at', { mode: 'timestamp_ms' }),
   createdAt: integer('created_at', { mode: 'timestamp_ms' }).notNull(),
   /** When the captain was last seen, for removing long-idle captains at rollover. */
   lastSeenAt: integer('last_seen_at', { mode: 'timestamp_ms' }).notNull(),
 }, table => [
   index('captains_last_seen_at_idx').on(table.lastSeenAt),
+  index('captains_day_coins_idx').on(table.day, table.coins),
 ])
 
 export type CaptainRow = typeof captains.$inferSelect
@@ -62,3 +71,26 @@ export const trades = sqliteTable('trades', {
 ])
 
 export type TradeRow = typeof trades.$inferSelect
+
+/**
+ * The day's scores, kept when a captain's day turns: the coins a captain who
+ * sailed or traded that day ended it with. Yesterday's captains' table is read
+ * from here. A score goes with its captain when they leave the sea.
+ */
+export const scores = sqliteTable('scores', {
+  /** The UTC day of the score, as `YYYY-MM-DD`. */
+  day: text('day').notNull(),
+  captainId: text('captain_id').notNull().references(() => captains.id, { onDelete: 'cascade' }),
+  /** The captain's generated name, as the table shows it. */
+  name: text('name').notNull(),
+  /** The coins at the end of the day: the day's score. */
+  coins: integer('coins').notNull(),
+  /** When the captain reached those coins, which settles a tie. */
+  scoredAt: integer('scored_at', { mode: 'timestamp_ms' }).notNull(),
+}, table => [
+  primaryKey({ columns: [table.day, table.captainId] }),
+  index('scores_day_coins_idx').on(table.day, table.coins),
+  index('scores_captain_id_idx').on(table.captainId),
+])
+
+export type ScoreRow = typeof scores.$inferSelect

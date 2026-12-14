@@ -1,5 +1,7 @@
 import { expect } from 'vitest'
 import type { CaptainResponse, VoyageResponse } from '../../shared/types/captains'
+import type { MarketResponse, TradeResponse, TradeSide } from '../../shared/types/market'
+import type { GoodId } from '../../shared/utils/goods'
 import type { HostResponse } from '../utils'
 import { fetchWithHost } from '../utils'
 
@@ -66,4 +68,17 @@ export async function voyage(fromCookie: string, from: string, to: string): Prom
   const res = await dock(hostOf(to), await ticketFor(hostOf(from), fromCookie, to))
   expect(res.status).toBe(303)
   return cookieOf(res)
+}
+
+/** Trades at the total the market of `host` quotes now, and returns the answer. */
+export async function trade(host: string, cookie: string, good: GoodId, side: TradeSide, units: number): Promise<TradeResponse> {
+  const market = JSON.parse((await fetchWithHost('/api/market', host, { cookie })).body) as MarketResponse
+  const entry = market.goods.find(item => item.good === good)!
+  const total = (side === 'buy' ? entry.buyTotals : entry.sellTotals)[units - 1]
+  const res = await fetchWithHost('/api/market/trade', host, { ...json, cookie }, {
+    method: 'POST',
+    body: JSON.stringify({ good, side, units, total }),
+  })
+  expect(res.status).toBe(201)
+  return JSON.parse(res.body) as TradeResponse
 }

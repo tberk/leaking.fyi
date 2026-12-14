@@ -6,6 +6,7 @@ import type { CaptainRow } from '../database/schema'
 import { captains } from '../database/schema'
 import { HOLD_SIZE, STARTING_COINS, utcDay, VOYAGES_PER_DAY } from '../../shared/utils/captains'
 import type { SeaDatabase, SeaQueries } from '../database/open'
+import { freshDay, keepScore } from './scores'
 
 /**
  * What a captain is shown of themselves: everything but the id, which stays
@@ -55,19 +56,23 @@ export function deleteCaptain(db: SeaDatabase, id: string): boolean {
 
 /**
  * Starts a new day for a captain whose coins, hold and voyages belong to an
- * earlier one: the day's coins, an empty hold and every voyage again. The ship
- * stays where it is, at sea included. Days turn at midnight UTC, and a captain
- * is turned when next seen, so no task has to visit every captain at midnight.
+ * earlier one: keeps the score of that day, then gives the day's coins, an
+ * empty hold and every voyage again. The ship stays where it is, at sea
+ * included. Days turn at midnight UTC: for a captain when next seen, and for
+ * every captain in the rollover task, whichever comes first.
  */
 export function turnCaptainDay(db: SeaQueries, row: CaptainRow, now: Date): CaptainRow {
   const day = utcDay(now)
   if (row.day === day)
     return row
-  return db.update(captains)
-    .set({ day, coins: STARTING_COINS, hold: {}, voyages: 0 })
-    .where(eq(captains.id, row.id))
-    .returning()
-    .get()
+  return db.transaction((tx) => {
+    keepScore(tx, row)
+    return tx.update(captains)
+      .set(freshDay(day))
+      .where(eq(captains.id, row.id))
+      .returning()
+      .get()
+  })
 }
 
 /**

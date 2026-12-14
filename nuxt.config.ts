@@ -41,6 +41,9 @@ export default defineNuxtConfig({
     // Live checks, never kept by a cache.
     '/api/leaks/**': { headers: { 'cache-control': 'no-store' } },
     '/api/leaks/sea': { tenancy: 'apex' },
+    // The captains' table, on the apex only. It moves with every trade.
+    '/api/captains': { tenancy: 'apex', headers: { 'cache-control': 'no-store' } },
+    '/captains': { headers: { 'cache-control': 'no-store' } },
     // A captain's own data: on a port only, and never cached, as route caches
     // vary by host, not by cookie.
     '/api/captain': { tenancy: 'tenant', headers: { 'cache-control': 'no-store' } },
@@ -61,6 +64,9 @@ export default defineNuxtConfig({
     },
     scheduledTasks: {
       '*/10 * * * *': ['leaks:check', 'market:restock'],
+      // Days turn at midnight UTC. Every hour, so the schedule does not hang
+      // on the server's time zone, and a missed midnight is caught up.
+      '0 * * * *': ['captains:rollover'],
     },
     virtual: {
       // The committed migrations, read with Drizzle when the server is built,
