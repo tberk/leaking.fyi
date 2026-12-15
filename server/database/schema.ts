@@ -20,6 +20,12 @@ export const captains = sqliteTable('captains', {
   /** While at sea: the port the ship is bound for. */
   boundFor: text('bound_for'),
   /**
+   * The port the ship last sailed from, set when it docks. The captain holds
+   * that host's cookie, so a ship moved off a port that is removed is moved
+   * there, where its captain can reach it.
+   */
+  sailedFrom: text('sailed_from'),
+  /**
    * While at sea: the id of the one docking ticket that may still be used.
    * Docking clears it, so a ticket is used once; issuing another replaces it.
    */
@@ -148,9 +154,10 @@ export type PortRow = typeof ports.$inferSelect
 
 /**
  * The names of founded ports that are gone, closed by their harbour master or
- * abandoned. A name is never used again, so a host that was a port and is
- * uncharted waters now never becomes another port, and a cookie or ticket of
- * the old port can never be taken for one of a new port.
+ * abandoned. A name rests for `RETIRED_NAME_REST_MS` (30 days) before a port
+ * of that name is founded again: by then every cookie and ticket of the old
+ * port has expired, so none can be taken for one of the new port. The
+ * abandonment task forgets names that have rested.
  */
 export const retiredPortNames = sqliteTable('retired_port_names', {
   /** The port's name, as it was its id. */

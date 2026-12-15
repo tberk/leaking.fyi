@@ -36,6 +36,8 @@ test('runs a founded port from its dashboard: fee and flag, fees and ledger, and
   await expect(page.getByRole('heading', { level: 1 })).toHaveText(name)
   await expect(page.getByTestId('dashboard-fees')).toHaveText('0 coins')
   await expect(page.getByTestId('dashboard-charter')).toHaveText('None')
+  // With no trade yet, the port is abandoned 24 hours after its founding.
+  await expect(page.getByTestId('dashboard-abandoned-at')).toHaveText(/^\d{4}-\d{2}-\d{2} \d{2}:\d{2} UTC$/)
   await expect(page.getByTestId('dashboard-ledger-empty')).toBeVisible()
   expect(await flagOf(page)).toBe('#0f766e')
 
@@ -101,7 +103,9 @@ test('runs a founded port from its dashboard: fee and flag, fees and ledger, and
   await page.getByTestId('dashboard-close-confirm').click()
   const closed = page.getByTestId('dashboard-closed')
   await expect(closed).toContainText(`${name} is closed`)
-  await expect(closed).toContainText('One ship lying here moved to')
+  // The captain's ship goes back to Saltwick, where it sailed from.
+  await expect(page.getByTestId('dashboard-closed-ships')).toContainText('Ships lying here moved, each to the port it last sailed from')
+  await expect(page.getByTestId('dashboard-closed-ships')).toContainText(': one ship to Saltwick.')
 
   const gone = await page.goto(`${quay(id)}/`)
   expect(gone?.status()).toBe(404)
@@ -110,8 +114,8 @@ test('runs a founded port from its dashboard: fee and flag, fees and ledger, and
   await expect(page.locator('[data-chart-port]').first()).toBeVisible()
   await expect(page.locator(`[data-chart-port="${id}"]`)).toHaveCount(0)
 
-  // The captain's ship lies at a seeded port now, and Saltwick's quay says where.
+  // The captain's ship lies at Saltwick, where its captain's cookie finds it.
   await captain.goto(`${saltwick}/`)
-  await expect(captain.getByTestId('captain-whereabouts')).toHaveText(/^Docked at (Saltwick|Gullhaven|Tidemoor|Brinmouth|Kelpford|Foamwell)$/)
+  await expect(captain.getByTestId('captain-whereabouts')).toHaveText('Docked at Saltwick')
   await captain.context().close()
 })

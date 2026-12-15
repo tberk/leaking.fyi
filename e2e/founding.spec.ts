@@ -20,6 +20,7 @@ test('founds a port on the apex, takes office on its host, and a captain sails t
   await page.getByRole('link', { name: 'Found a port' }).click()
   await expect(page).toHaveURL(`${apex}/found`)
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('The harbour office')
+  await expect(page.getByTestId('found-abandonment')).toContainText('A port where no ship trades for 24 hours is abandoned')
   await hydrated(page)
 
   // Every pick is offered; the founder changes some of them.

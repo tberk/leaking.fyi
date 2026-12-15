@@ -84,6 +84,14 @@ async function close() {
 
 const portName = (id: string) => displayPortName(id)
 const foundedOn = computed(() => dashboard.value?.port.foundedAt.slice(0, 10))
+/** A time as the server sent it, in UTC, the same on the server and in the browser. */
+const utcTime = (iso: string) => `${iso.slice(0, 10)} ${iso.slice(11, 16)} UTC`
+const ships = (count: number) => count === 1 ? 'one ship' : `${count} ships`
+/** Where the ships lying here went, such as "2 ships to Saltwick and one ship to Gullhaven". */
+const movedTo = computed(() => {
+  const parts = (closed.value?.movedTo ?? []).map(entry => `${ships(entry.ships)} to ${portName(entry.port)}`)
+  return parts.length > 1 ? `${parts.slice(0, -1).join(', ')} and ${parts.at(-1)}` : parts[0] ?? ''
+})
 const coins = (count: number) => `${count} ${count === 1 ? 'coin' : 'coins'}`
 </script>
 
@@ -154,12 +162,16 @@ const coins = (count: number) => `${count} ${count === 1 ? 'coin' : 'coins'}`
         <div class="space-y-3 text-muted">
           <p>
             The port is gone, with its ledger and its stock, and it is off the chart. Its host,
-            <span class="font-mono">{{ tenancy?.host }}</span>, is uncharted waters from the next request on, and its
-            name is never founded again.
+            <span class="font-mono">{{ tenancy?.host }}</span>, is uncharted waters from the next request on, and no
+            port of its name is founded for 30 days.
           </p>
-          <p v-if="closed.moved || closed.turnedBack">
+          <p
+            v-if="closed.moved || closed.turnedBack"
+            data-testid="dashboard-closed-ships"
+          >
             <template v-if="closed.moved">
-              {{ closed.moved === 1 ? 'One ship' : `${closed.moved} ships` }} lying here moved to {{ portName(closed.movedTo) }}.
+              Ships lying here moved, each to the port it last sailed from, where its captain is known, or to the
+              nearest seeded port if it signed on here: {{ movedTo }}.
             </template>
             <template v-if="closed.turnedBack">
               {{ closed.turnedBack === 1 ? 'One ship' : `${closed.turnedBack} ships` }} bound here turned back, with no fee and no voyage spent.
@@ -194,7 +206,7 @@ const coins = (count: number) => `${count} ${count === 1 ? 'coin' : 'coins'}`
           data-testid="dashboard-saved"
         />
 
-        <dl class="mt-10 grid gap-4 sm:grid-cols-3">
+        <dl class="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           <div class="rounded-lg border border-default p-4">
             <dt class="text-sm text-muted">
               Fees earned
@@ -236,6 +248,21 @@ const coins = (count: number) => `${count} ${count === 1 ? 'coin' : 'coins'}`
             </dd>
             <dd class="mt-1 text-sm text-muted">
               Seeded ports hold the sea's charter and its full market. A founded port trades half the stock.
+            </dd>
+          </div>
+          <div class="rounded-lg border border-default p-4">
+            <dt class="text-sm text-muted">
+              Abandoned at
+            </dt>
+            <dd
+              class="mt-1 text-2xl font-semibold text-highlighted tabular-nums"
+              data-testid="dashboard-abandoned-at"
+            >
+              {{ utcTime(dashboard.abandonedAt) }}
+            </dd>
+            <dd class="mt-1 text-sm text-muted">
+              unless a ship trades here first. A port with no trade for 24 hours is abandoned, and every trade starts
+              the 24 hours again.
             </dd>
           </div>
         </dl>
@@ -353,8 +380,9 @@ const coins = (count: number) => `${count} ${count === 1 ? 'coin' : 'coins'}`
             Close the port
           </h2>
           <p class="mt-2 text-sm text-muted">
-            The port goes with its ledger and its stock, and its host turns into uncharted waters. Ships lying here move to
-            {{ portName(dashboard.movesTo) }}, and ships bound here turn back. Its name is never founded again.
+            The port goes with its ledger and its stock, and its host turns into uncharted waters. Ships lying here move
+            to the port each last sailed from, or to {{ portName(dashboard.movesTo) }} if it signed on here, and ships
+            bound here turn back. No port of its name is founded for 30 days. An abandoned port goes the same way.
           </p>
           <UModal
             v-model:open="confirmClose"
@@ -371,8 +399,8 @@ const coins = (count: number) => `${count} ${count === 1 ? 'coin' : 'coins'}`
             <template #body>
               <p class="text-muted">
                 {{ port.public.name }} and its ledger of {{ dashboard.ledger.count }}
-                {{ dashboard.ledger.count === 1 ? 'trade' : 'trades' }} are removed for good, and its name is never
-                founded again. You stop being its harbour master.
+                {{ dashboard.ledger.count === 1 ? 'trade' : 'trades' }} are removed for good, and no port of its name
+                is founded for 30 days. You stop being its harbour master.
               </p>
             </template>
             <template #footer>

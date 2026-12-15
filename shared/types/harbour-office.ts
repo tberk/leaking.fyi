@@ -38,7 +38,7 @@ export interface HarbourOfficeStatus {
   closed: 'closed' | 'full' | null
   founded: number
   limit: number
-  /** The names of ports that are gone, which are never founded again. */
+  /** The names of ports that are gone and still rest, which are not founded again for 30 days. */
   retired: string[]
 }
 
@@ -78,8 +78,13 @@ export interface DashboardResponse {
   fees: { earned: number, dockings: number }
   /** The trades made in this port and no other, the newest first, and how many there are in all. */
   ledger: { count: number, entries: LedgerEntry[] }
-  /** The seeded port that ships docked here are moved to if the port closes. */
+  /**
+   * The seeded port nearest to this one: if the port goes, a ship docked here
+   * moves to the port it last sailed from, or here when it signed on here.
+   */
   movesTo: string
+  /** When the port is abandoned unless a ship trades here first: 24 hours after the latest trade, or the founding. */
+  abandonedAt: string
 }
 
 /** Why the dashboard was refused: this browser holds no harbour master's cookie of this port. */
@@ -88,9 +93,9 @@ export type DashboardRefusal = 'not-harbour-master'
 /** What `DELETE /api/dashboard` answers once the port is closed. */
 export interface ClosedPortResponse {
   closed: string
-  /** How many ships lay docked there and were moved, and to which seeded port. */
+  /** How many ships lay docked there and were moved, and how many went to each port. */
   moved: number
-  movedTo: string
+  movedTo: { port: string, ships: number }[]
   /** How many ships were bound for it and were turned back. */
   turnedBack: number
 }

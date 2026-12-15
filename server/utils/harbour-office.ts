@@ -13,11 +13,12 @@ export function isHarbourOfficeClosed(): boolean {
 
 /**
  * Whether the harbour office founds ports, how many it has founded, and the
- * names of ports that are gone, which the office never offers again.
+ * names of ports that are gone and still rest, which the office does not
+ * offer yet.
  */
 export function harbourOfficeStatus(): HarbourOfficeStatus {
   const db = useDatabase()
   const founded = countFoundedPorts(db)
   const closed = isHarbourOfficeClosed() ? 'closed' : founded >= FOUNDED_PORTS_LIMIT ? 'full' : null
-  return { closed, founded, limit: FOUNDED_PORTS_LIMIT, retired: listRetiredPortNames(db) }
+  return { closed, founded, limit: FOUNDED_PORTS_LIMIT, retired: listRetiredPortNames(db, new Date()) }
 }

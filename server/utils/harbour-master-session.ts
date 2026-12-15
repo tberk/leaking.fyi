@@ -84,7 +84,8 @@ export function startHarbourMasterSession(event: H3Event): void {
 
 /**
  * The claims of the request's harbour master cookie on this port's host, or
- * `null`. A cookie that is not valid here is removed.
+ * `null`. A cookie that is not valid here, an earlier port's of the same name
+ * included, is removed.
  */
 export function readHarbourMasterSession(event: H3Event): HarbourMasterClaims | null {
   const { host, port } = requirePortHost(event)
@@ -93,7 +94,10 @@ export function readHarbourMasterSession(event: H3Event): HarbourMasterClaims | 
   if (!token)
     return null
   const key = useHarbourMasterKey()
-  const claims = key ? verifyHarbourMasterToken(token, key, { host, port, now: new Date() }) : null
+  let claims = key ? verifyHarbourMasterToken(token, key, { host, port, now: new Date() }) : null
+  const row = claims ? findFoundedPort(useDatabase(), port) : undefined
+  if (claims && row && !isOfPort(claims, row))
+    claims = null
   if (!claims && key)
     deleteCookie(event, cookie.name, cookieOptions(cookie.secure))
   return claims
@@ -121,4 +125,13 @@ export function requireHarbourMaster(event: H3Event): PortRow {
   if (!row)
     throw createError({ status: 404, statusText: 'There is no such port' })
   return row
+}
+
+/**
+ * Whether a harbour master's cookie was issued once the port `row` was
+ * founded, and not for an earlier port of its name, which is gone. The name
+ * rests until every such cookie has expired, so this only backs that up.
+ */
+export function isOfPort(claims: HarbourMasterClaims, row: PortRow): boolean {
+  return claims.port === row.id && claims.issuedAt >= Math.floor(row.foundedAt.getTime() / 1000)
 }

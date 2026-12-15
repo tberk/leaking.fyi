@@ -50,6 +50,13 @@
       "when": 1797293862781,
       "tag": "0006_harbour_masters",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "6",
+      "when": 1797296686503,
+      "tag": "0007_sailed_from",
+      "breakpoints": true
     }
   ]
 }

@@ -12,6 +12,22 @@ import { isPortName } from './port-names'
 /** How many founded ports the sea holds at once. */
 export const FOUNDED_PORTS_LIMIT = 200
 
+const HOUR_MS = 60 * 60 * 1000
+
+/**
+ * How long a founded port lasts without a trade: from its founding until the
+ * first trade, then from each trade to the next. A task removes it after.
+ */
+export const ABANDONED_AFTER_MS = 24 * HOUR_MS
+
+/**
+ * How long the name of a port that is gone rests before the office founds a
+ * port of that name again: as long as the old port's cookies live (see
+ * `SESSION_MAX_AGE`), so none of them, and none of its tickets, is left to
+ * be taken for one of the new port.
+ */
+export const RETIRED_NAME_REST_MS = 30 * 24 * HOUR_MS
+
 /** The flag colours a founder picks from, by name. */
 export const FLAG_COLOURS: Readonly<Record<string, string>> = {
   '#b91c1c': 'Red',

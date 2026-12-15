@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest'
 import type { FoundingTicketClaims } from '../../server/utils/founding-tickets'
 import { FOUNDING_TICKET_LIFETIME, signFoundingTicket, verifyFoundingTicket } from '../../server/utils/founding-tickets'
-import { harbourMasterCookie, signHarbourMasterToken, verifyHarbourMasterToken } from '../../server/utils/harbour-master-session'
+import { harbourMasterCookie, isOfPort, signHarbourMasterToken, verifyHarbourMasterToken } from '../../server/utils/harbour-master-session'
+import type { PortRow } from '../../server/database/schema'
+import { RETIRED_NAME_REST_MS } from '../../shared/utils/harbour-office'
 import { SESSION_MAX_AGE } from '../../server/utils/captain-session'
 import { deriveTicketKey, signTicket } from '../../server/utils/docking-tickets'
 import { deriveSeaKey } from '../../server/utils/sea-secret'
@@ -71,5 +73,26 @@ describe('the harbour master\'s cookie', () => {
     expect(verifyHarbourMasterToken(token, masterKey, { ...at, port: 'gullhaven' })).toBeNull()
     expect(verifyHarbourMasterToken(token, deriveSeaKey(secret, 'captain-session'), at)).toBeNull()
     expect(verifyHarbourMasterToken(signHarbourMasterToken(master, deriveSeaKey(secret, 'captain-session')), masterKey, at)).toBeNull()
+  })
+})
+
+describe('a name that rests', () => {
+  const masterKey = deriveSeaKey(secret, 'harbour-master')
+
+  it('rests as long as every cookie of the old port lives, and every ticket', () => {
+    expect(RETIRED_NAME_REST_MS).toBeGreaterThanOrEqual(SESSION_MAX_AGE * 1000)
+    expect(RETIRED_NAME_REST_MS).toBeGreaterThan(FOUNDING_TICKET_LIFETIME * 1000)
+    // A cookie issued as the old port went is refused once its name has rested.
+    const master = { port: 'mistholm', host: 'mistholm.leaking.fyi', issuedAt: nowSeconds }
+    const rested = new Date(now.getTime() + RETIRED_NAME_REST_MS)
+    expect(verifyHarbourMasterToken(signHarbourMasterToken(master, masterKey), masterKey, { ...at, now: rested })).toBeNull()
+  })
+
+  it('makes no harbour master of a new port of that name with a cookie of the old one', () => {
+    const row = { id: 'mistholm', foundedAt: new Date(now.getTime() + 1500) } as PortRow
+    expect(isOfPort({ port: 'mistholm', host: 'mistholm.leaking.fyi', issuedAt: nowSeconds }, row)).toBe(false)
+    expect(isOfPort({ port: 'mistholm', host: 'mistholm.leaking.fyi', issuedAt: nowSeconds + 1 }, row)).toBe(true)
+    expect(isOfPort({ port: 'mistholm', host: 'mistholm.leaking.fyi', issuedAt: nowSeconds + 2 }, row)).toBe(true)
+    expect(isOfPort({ port: 'gullhaven', host: 'mistholm.leaking.fyi', issuedAt: nowSeconds + 2 }, row)).toBe(false)
   })
 })

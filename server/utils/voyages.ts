@@ -90,6 +90,9 @@ export type DockResult = { ok: true, row: CaptainRow, fee: number } | { ok: fals
  * the harbour fee. The ticket must be the one the captain's row keeps, which
  * docking clears, so each ticket docks once.
  *
+ * The port it left is kept as the one it last sailed from, where the ship
+ * goes if `to` is removed while it lies there.
+ *
  * A captain who cannot pay the whole fee pays what they have: a ship is never
  * kept at sea for want of coins. A founded port counts the fee it was paid
  * and the docking, in the same transaction, for its harbour master's
@@ -111,7 +114,7 @@ export function dockShip(
     const fee = Math.min(Math.max(0, options.fee), row.coins)
     const coins = row.coins - fee
     const updated = tx.update(captains)
-      .set({ port: to, departedFrom: null, boundFor: null, ticket: null, coins, scoredAt: nextScoredAt(row, coins, now), lastSeenAt: now })
+      .set({ port: to, departedFrom: null, boundFor: null, ticket: null, sailedFrom: from, coins, scoredAt: nextScoredAt(row, coins, now), lastSeenAt: now })
       .where(eq(captains.id, row.id))
       .returning()
       .get()

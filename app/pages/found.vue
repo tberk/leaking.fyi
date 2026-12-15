@@ -19,8 +19,8 @@ const seeded = computed(() => ports.value.filter(port => !port.public.founded).m
 const founded = computed(() => ports.value.filter(port => port.public.founded).map(port => port.public.chart))
 const free = computed(() => freeAnchorages(seeded.value, founded.value))
 /**
- * Names known to be taken: every port on the chart, every port that is gone
- * (a name is never used again), and any the office said were taken.
+ * Names known to be taken: every port on the chart, every port gone in the
+ * last 30 days (a name rests that long), and any the office said were taken.
  */
 const takenNames = ref(new Set<string>())
 const taken = computed(() => new Set([...takenNames.value, ...ports.value.map(port => port.id), ...office.value?.retired ?? []]))
@@ -276,6 +276,13 @@ async function found() {
         <p class="text-sm text-muted">
           You become its harbour master on this browser, with a cookie of its host alone. Lose it, and the port stays, but
           no one runs it.
+        </p>
+        <p
+          class="text-sm text-muted"
+          data-testid="found-abandonment"
+        >
+          A port where no ship trades for 24 hours is abandoned: it goes from the chart, its host turns into uncharted
+          waters, and its name rests for 30 days.
         </p>
       </div>
     </form>
