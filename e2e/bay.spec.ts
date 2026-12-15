@@ -1,4 +1,4 @@
-import { expect, test } from './fixtures'
+import { expect, test, openShipsLog } from './fixtures'
 import { port } from '../playwright.config'
 
 /**
@@ -46,7 +46,9 @@ test('sails from a subdomain port into the bay and back, its cookie kept to the 
   expect((await (await chart).allHeaders()).cookie).toBeUndefined()
   await expect(page.getByTestId('sea-map-capital')).toBeVisible()
   await page.getByTestId('bay-port').getByRole('link').click()
-  await expect(page).toHaveURL(bay)
+  // The link has no trailing slash, as the canonical URL; the router, whose
+  // base is `/calmcove/`, may add it once the page is hydrated.
+  await expect(page).toHaveURL(new RegExp(`^${bay}/?$`))
   await expect(page.getByTestId('captain-whereabouts')).toHaveText('Docked at Calmcove')
 
   await page.getByRole('button', { name: 'Sail to Saltwick' }).click()
@@ -56,7 +58,7 @@ test('sails from a subdomain port into the bay and back, its cookie kept to the 
 
 test('shows in the ship\'s log that the path resolver found the bay, and that nothing leaks there', async ({ page }) => {
   await page.goto(`${bay}`)
-  await page.getByRole('button', { name: 'Ship\'s log' }).click()
+  await openShipsLog(page)
   await expect(page.getByTestId('resolution-host')).toHaveText('localhost')
   await expect(page.getByTestId('resolution-matched-by')).toHaveText('The path resolver')
   await expect(page.getByTestId('resolution-path-prefix')).toHaveText('/calmcove')
