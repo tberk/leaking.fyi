@@ -2,6 +2,7 @@ import { expect } from 'vitest'
 import type { CaptainResponse, VoyageResponse } from '../../shared/types/captains'
 import type { MarketResponse, TradeResponse, TradeSide } from '../../shared/types/market'
 import type { GoodId } from '../../shared/utils/goods'
+import { portHost, SEA_ROOT_DOMAIN } from '../../shared/utils/hosts'
 import type { HostResponse } from '../utils'
 import { fetchWithHost } from '../utils'
 
@@ -10,7 +11,8 @@ import { fetchWithHost } from '../utils'
  * that need a captain somewhere on the sea.
  */
 
-export const hostOf = (port: string) => `${port}.leaking.fyi`
+/** The host of a port under `leaking.fyi`, as the app names it: the far island's own domain. */
+export const hostOf = (port: string) => portHost(port, SEA_ROOT_DOMAIN)
 export const json = { 'content-type': 'application/json' }
 export const html = { accept: 'text/html' }
 

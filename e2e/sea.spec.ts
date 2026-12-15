@@ -55,8 +55,9 @@ test('shows the leak runs of the sea on /leaks', async ({ page }) => {
   await page.getByRole('link', { name: 'Leaks' }).click()
   await expect(page).toHaveURL(`${apex}/leaks`)
   await expect(page.getByTestId('leaks-verdict')).toContainText('Nothing leaks.')
-  // The apex, www, the operator host and the six seeded ports; ports founded by other tests come after them.
-  const hosts = ['', 'www.', 'harbourmaster.', 'saltwick.', 'gullhaven.', 'tidemoor.', 'brinmouth.', 'kelpford.', 'foamwell.'].map(label => `${label}leaking.fyi`)
+  // The apex, www, the operator host and the seven seeded ports, the far
+  // island on its own domain; ports founded by other tests come after them.
+  const hosts = [...['', 'www.', 'harbourmaster.', 'saltwick.', 'gullhaven.', 'tidemoor.', 'brinmouth.', 'kelpford.', 'foamwell.'].map(label => `${label}leaking.fyi`), 'farisle.tberk.com']
   for (const [index, host] of hosts.entries())
     await expect(page.locator('tbody tr').nth(index)).toHaveAttribute('data-host', host)
 })

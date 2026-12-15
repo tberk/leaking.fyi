@@ -98,6 +98,13 @@ describe('leakSiteOf', () => {
       .toEqual({ host: 'gullhaven.leaking.fyi', side: 'port', compareHost: 'leaking.fyi' })
   })
 
+  it('names the far island\'s own domain, its site URL, on every host it answers on', () => {
+    for (const host of ['farisle.tberk.com', 'farisle.leaking.fyi', 'farisle.localhost']) {
+      expect(leakSiteOf({ host, port: 'farisle' }, 'leaking.fyi', 'saltwick'))
+        .toEqual({ host: 'farisle.tberk.com', side: 'port', compareHost: 'leaking.fyi' })
+    }
+  })
+
   it('names the apex on the apex and www, and compares their image with a port\'s', () => {
     for (const host of ['leaking.fyi', 'www.leaking.fyi']) {
       expect(leakSiteOf({ host, port: null }, 'leaking.fyi', 'saltwick'))

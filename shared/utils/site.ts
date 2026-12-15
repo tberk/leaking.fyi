@@ -20,10 +20,15 @@ export const OPERATOR_SITE = {
   description: 'The operator\'s view of leaking.fyi: every port, and how the lookup resolver\'s cache is doing.',
 } as const
 
-/** The site config of a port, seeded or founded, apart from its URL. */
+/**
+ * The site config of a port, seeded or founded. Its URL is the origin it was
+ * requested on, unless the port has a domain of its own: then that domain's,
+ * so its canonical URLs, sitemap and social image name it on every host.
+ */
 export type PortSite = {
   name: string
   description: string
+  url?: string
   /** Founded ports are kept out of search engines. */
   indexable?: false
 }

@@ -7,10 +7,12 @@ const { portUrl } = useSeaLinks()
 // Not before hydration ends, when `useFetch` would answer from the payload.
 onNuxtReady(() => refresh())
 
-const seeded = computed(() => ports.value.filter(port => !port.public.founded))
+// The far island, on a domain of its own, is listed apart from the ports of the sea's subdomains.
+const seeded = computed(() => ports.value.filter(port => !port.public.founded && !portDomainOf(port.id)))
+const islands = computed(() => ports.value.filter(port => !port.public.founded && portDomainOf(port.id)))
 const founded = computed(() => ports.value.filter(port => port.public.founded))
 
-function portHost(id: string): string {
+function quayHost(id: string): string {
   const url = portUrl(id)
   return url ? new URL(url).host : id
 }
@@ -73,7 +75,7 @@ defineOgImage('Sea')
             />
             {{ port.public.name }}
           </span>
-          <span class="mt-1 block font-mono text-xs text-dimmed">{{ portHost(port.id) }}</span>
+          <span class="mt-1 block font-mono text-xs text-dimmed">{{ quayHost(port.id) }}</span>
           <span class="mt-3 flex flex-wrap gap-2">
             <UBadge
               v-for="good in port.public.produces"
@@ -87,6 +89,50 @@ defineOgImage('Sea')
         </a>
       </li>
     </ul>
+
+    <section
+      v-for="port in islands"
+      :key="port.id"
+      class="mt-10"
+      :aria-labelledby="`chart-island-${port.id}`"
+      data-testid="island-port"
+      :data-port="port.id"
+    >
+      <h2
+        :id="`chart-island-${port.id}`"
+        class="font-semibold text-highlighted"
+      >
+        The far island
+      </h2>
+      <p class="mt-1 max-w-2xl text-sm text-muted">
+        {{ port.public.name }} lies off the sea's root domain, on a domain of its own, and is found by the
+        <span class="font-mono">customDomain</span> resolver. Its subdomain here sends its pages there.
+      </p>
+      <a
+        :href="portUrl(port.id) ?? undefined"
+        class="mt-3 block rounded-lg border border-default p-4 transition-colors hover:bg-elevated sm:max-w-[calc((100%-2rem)/3)]"
+      >
+        <span class="flex items-center gap-2 font-semibold text-highlighted">
+          <span
+            class="size-3 rounded-sm"
+            :style="{ backgroundColor: port.public.flag }"
+            aria-hidden="true"
+          />
+          {{ port.public.name }}
+        </span>
+        <span class="mt-1 block font-mono text-xs text-dimmed">{{ quayHost(port.id) }}</span>
+        <span class="mt-3 flex flex-wrap gap-2">
+          <UBadge
+            v-for="good in port.public.produces"
+            :key="good"
+            :icon="GOODS[good].icon"
+            :label="$t(`goods.${good}`)"
+            color="neutral"
+            variant="soft"
+          />
+        </span>
+      </a>
+    </section>
 
     <section
       v-if="founded.length"

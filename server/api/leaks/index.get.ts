@@ -20,7 +20,7 @@ export default defineEventHandler((event) => {
     canaries: listCanaries(),
     fetch: (path, init) => tenantFetch(event, path, { ...init, forwardHeaders: false }),
     fetchAs: fetchAsHost,
-    otherHosts: rootDomain ? otherSeaHosts(listSeaHosts(rootDomain), tenancy.host) : [],
+    otherHosts: rootDomain ? otherSeaHosts(listSeaHosts(rootDomain), tenancy.host, cryptoRandomIndex, portAliasHosts(rootDomain)) : [],
     site: leakSiteOf({ host: tenancy.host, port }, rootDomain ?? ROOT_DOMAIN, listSeededPorts()[0]!.id),
   })
 })

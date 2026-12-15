@@ -11,7 +11,7 @@ import { deriveSessionKey, signCaptainToken } from '../../server/utils/captain-s
 import type { HostResponse } from '../utils'
 import { fetchWithHost } from '../utils'
 import { setupApp, TEST_SEA_SECRET } from './setup'
-import { refusalOf } from './sea'
+import { hostOf, refusalOf } from './sea'
 
 const migrations = readMigrationFiles({
   migrationsFolder: fileURLToPath(new URL('../../server/database/migrations', import.meta.url)),
@@ -85,7 +85,7 @@ describe('signing on', async () => {
 
     // A browser never sends the cookie elsewhere; a copied one is refused.
     for (const port of seededPorts.filter(port => port.id !== 'saltwick')) {
-      const { res, captain } = await captainAt(`${port.id}.leaking.fyi`, cookie)
+      const { res, captain } = await captainAt(hostOf(port.id), cookie)
       expect(captain).toBeNull()
       // The host removes a cookie it cannot use.
       expect(setCookies(res)).toEqual(['__Host-captain=; Max-Age=0; Path=/; HttpOnly; Secure; SameSite=Lax'])

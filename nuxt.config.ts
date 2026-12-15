@@ -1,7 +1,7 @@
 import { fileURLToPath } from 'node:url'
 import { readMigrationFiles } from 'drizzle-orm/migrator'
 import { ROOT_DOMAIN, seededPorts } from './server/data/sea'
-import { OPERATOR_SUBDOMAIN } from './shared/utils/hosts'
+import { customDomainsOf, OPERATOR_SUBDOMAIN } from './shared/utils/hosts'
 import { PORT_LANGUAGES, SEA_LANGUAGE } from './shared/utils/languages'
 import { SEA_SITE } from './shared/utils/site'
 
@@ -35,6 +35,14 @@ export default defineNuxtConfig({
       // has a secret that Nuxt generates.
       appSecret: '{{NUXT_SEA_SECRET}}',
       nitro: { envExpansion: true },
+    },
+    // Pages of a port on a domain of its own, requested on its subdomain,
+    // redirect to its domain, its site URL: `farisle.leaking.fyi` to
+    // `farisle.tberk.com`. Its API is answered on both. Production builds
+    // only: development serves the island at `farisle.localhost`, which its
+    // domain does not lead to.
+    tenancy: {
+      redirectToPrimaryHost: true,
     },
   },
 
@@ -182,9 +190,14 @@ export default defineNuxtConfig({
   tenancy: {
     // `localhost` serves the ports in development at `<port>.localhost:3000`.
     rootDomains: [ROOT_DOMAIN, 'localhost'],
+    // The far island, on a domain of its own: `farisle.tberk.com`.
+    customDomains: customDomainsOf(),
+    // A port's own domain first, then the seeded ports on their subdomains,
+    // then the founded ports, which only the lookup resolver in
+    // `server/tenancy.ts` knows. Any other subdomain is uncharted waters, a 404.
+    resolvers: ['customDomain', 'subdomain', 'lookup'],
     // The seeded ports. Ports founded at the harbour office are found by the
-    // lookup resolver in `server/tenancy.ts`; any other subdomain is
-    // uncharted waters, a 404.
+    // lookup resolver.
     tenants: seededPorts,
     // The operator host, `harbourmaster.leaking.fyi`: never a port, and never
     // served what is scoped to the apex or to a port.
