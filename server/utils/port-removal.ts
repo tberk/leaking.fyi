@@ -23,7 +23,7 @@ export async function retireFoundedPort(port: string, reason: RetiredPortNameRow
       await useTenantStorage('market').clear()
       await useTenantStorage('tavern').clear()
     })
-    await invalidateTenant({ id: port })
+    await invalidatePortLookup({ id: port })
     await dropCachedQuays()
     return removed
   })

@@ -30,3 +30,15 @@ export function rootDomainOf(tenancy: SeaTenancy | null): string | null {
 export function originFor(requestUrl: URL, host: string): string {
   return `${requestUrl.protocol}//${host}${requestUrl.port ? `:${requestUrl.port}` : ''}`
 }
+
+/**
+ * The label of the operator host, `harbourmaster.leaking.fyi`: a reserved
+ * subdomain, so it is never a port, and the module never asks a resolver
+ * about it. No founded port can take it, as names come from word lists.
+ */
+export const OPERATOR_SUBDOMAIN = 'harbourmaster'
+
+/** Whether a resolution is the operator host's: the apex state, on the reserved subdomain. */
+export function isOperatorHost(tenancy: { state: string, subdomain?: string, reserved?: true } | null | undefined): boolean {
+  return tenancy?.state === 'apex' && tenancy.reserved === true && tenancy.subdomain === OPERATOR_SUBDOMAIN
+}

@@ -30,9 +30,10 @@ export type HostFetcher = (host: string, path: string, init?: PathInit) => Promi
  * as a stranger: `/market` must render no market for one, and `/dashboard`
  * no port's server-only data. `/captains`, the captains' table of the whole
  * sea, is the apex's; a port answers it 404, and the apex `/market` and
- * `/dashboard`.
+ * `/dashboard`. `/api/operator`, which lists every port, is the operator
+ * host's; every other host answers it 404.
  */
-export const SCANNED_PATHS = ['/__tenancy', '/api/ports', '/api/today', '/market', '/captains', '/dashboard'] as const
+export const SCANNED_PATHS = ['/__tenancy', '/api/ports', '/api/today', '/market', '/captains', '/dashboard', '/api/operator'] as const
 
 /** What the market page carries only while it shows a market, never to a stranger. */
 export const MARKET_BOARD_MARK = 'data-market-board'

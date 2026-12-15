@@ -25,9 +25,11 @@ function matchedBy(value: Tenancy): string {
   if (value.state === 'tenant')
     return `The ${value.resolver} resolver`
   if (value.state === 'apex') {
-    return value.subdomain
-      ? `The root domain ${value.rootDomain}, with ${value.subdomain} as an apex subdomain`
-      : `The root domain ${value.rootDomain}`
+    if (!value.subdomain)
+      return `The root domain ${value.rootDomain}`
+    return value.reserved
+      ? `The root domain ${value.rootDomain}, with ${value.subdomain} as a reserved subdomain`
+      : `The root domain ${value.rootDomain}, with ${value.subdomain} as an apex subdomain`
   }
   return `Nothing (${value.reason})`
 }
@@ -41,8 +43,10 @@ function describeLookup(value: Tenancy): string {
     return 'Used: a founded port, read from the database and kept in memory for a minute'
   if (value.state === 'tenant')
     return `Not asked: the ${value.resolver} resolver found a seeded port first`
+  if (value.state === 'apex' && value.subdomain)
+    return `Not asked: ${value.reserved ? 'a reserved' : 'an apex'} subdomain never reaches a resolver`
   if (value.state === 'apex')
-    return 'Not asked for the apex'
+    return 'Asked, as for every host that is no seeded port, and no port has the root domain'
   return 'No port, seeded or founded, has this host'
 }
 
@@ -64,7 +68,9 @@ const rows = computed(() => {
     { label: 'Matched by', value: matchedBy(value), guide: '/guide/resolving-tenants#resolvers' },
     {
       label: 'Port',
-      value: tenant.value ? `${tenant.value.public.name} (${tenant.value.id})` : 'None: the apex is no port',
+      value: tenant.value
+        ? `${tenant.value.public.name} (${tenant.value.id})`
+        : isOperatorHost(value) ? 'None: the operator host is no port' : 'None: the apex is no port',
       guide: '/guide/tenant-data',
     },
     {

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { originFor, rootDomainOf } from '../../shared/utils/hosts'
+import { OPERATOR_SUBDOMAIN, isOperatorHost, originFor, rootDomainOf } from '../../shared/utils/hosts'
+import { PORT_NAME_HEADS, PORT_NAME_TAILS, isPortName } from '../../shared/utils/port-names'
 
 describe('rootDomainOf', () => {
   it('takes the root domain of the apex from its resolution', () => {
@@ -35,5 +36,24 @@ describe('originFor', () => {
 
   it('leaves out a default port', () => {
     expect(originFor(new URL('https://leaking.fyi/'), 'saltwick.leaking.fyi')).toBe('https://saltwick.leaking.fyi')
+  })
+})
+
+describe('isOperatorHost', () => {
+  it('is the reserved subdomain harbourmaster, in the apex state', () => {
+    expect(isOperatorHost({ state: 'apex', subdomain: OPERATOR_SUBDOMAIN, reserved: true })).toBe(true)
+  })
+
+  it('is not the apex, its www, a port or an unknown host', () => {
+    expect(isOperatorHost({ state: 'apex' })).toBe(false)
+    expect(isOperatorHost({ state: 'apex', subdomain: 'www' })).toBe(false)
+    expect(isOperatorHost({ state: 'tenant', subdomain: OPERATOR_SUBDOMAIN })).toBe(false)
+    expect(isOperatorHost({ state: 'unknown' })).toBe(false)
+    expect(isOperatorHost(null)).toBe(false)
+  })
+
+  it('is a name no port can be founded under', () => {
+    expect(isPortName(OPERATOR_SUBDOMAIN)).toBe(false)
+    expect(PORT_NAME_HEADS.flatMap(head => PORT_NAME_TAILS.map(tail => head + tail))).not.toContain(OPERATOR_SUBDOMAIN)
   })
 })
