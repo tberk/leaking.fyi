@@ -18,7 +18,7 @@ function statuses(report: HostLeakReport) {
  * port's trades, and a port's ledger is empty, checked the same way, and passes.
  */
 function clean() {
-  return { cache: 'pass', payload: 'pass', cookie: 'pass', ledger: 'pass' }
+  return { cache: 'pass', payload: 'pass', cookie: 'pass', ledger: 'pass', sitemap: 'pass', image: 'pass' }
 }
 
 describe('the leak report', async () => {
@@ -55,16 +55,25 @@ describe('the leak report', async () => {
 
 // The report is only worth its passes if it fails on a real leak. Without
 // `cache.varyByHost`, Nitro keys the cached / by path alone, so every host
-// after the first gets the first host's page.
+// after the first gets the first host's page. A `cacheKey` of its own makes
+// the social images' cache keep one image for every host likewise.
 describe('the leak report, when the cache is shared by every host', async () => {
-  await setupApp({ tenancy: { cache: { varyByHost: false } } })
+  await setupApp({
+    tenancy: { cache: { varyByHost: false } },
+    ogImage: { defaults: { cacheKey: 'one-image-for-every-host' } },
+  })
 
-  it('fails the cache check, and keeps the run as the last failure', async () => {
+  it('fails the cache and image checks, and keeps the run as the last failure', async () => {
     const res = await fetchWithHost('/api/leaks/sea', 'leaking.fyi')
     const summary = JSON.parse(res.body) as SeaLeakSummary
     expect(summary.latest?.passed).toBe(false)
     const failed = summary.latest!.hosts.filter(report => statuses(report).cache === 'fail')
     expect(failed.length).toBeGreaterThan(0)
+    // Each host's image is compared with another host's, which is served the
+    // image cached first; a host handed another's cached / names that host's image.
+    const images = summary.latest!.hosts.map(report => report.checks.find(check => check.id === 'image')!)
+    expect(images.map(image => image.status)).toEqual(summary.latest!.hosts.map(() => 'fail'))
+    expect(images.some(image => image.detail.endsWith(' was served the social image of this host.'))).toBe(true)
     expect(summary.lastFailure?.startedAt).toBe(summary.latest?.startedAt)
   })
 })

@@ -212,7 +212,7 @@ describe('founding a port', async () => {
 
   it('passes the leak report on the new port, and across the sea with it', async () => {
     const report = JSON.parse((await fetchWithHost('/api/leaks', host)).body) as HostLeakReport
-    expect(report.checks.map(check => [check.id, check.status])).toEqual([['cache', 'pass'], ['payload', 'pass'], ['cookie', 'pass'], ['ledger', 'pass']])
+    expect(report.checks.map(check => [check.id, check.status])).toEqual([['cache', 'pass'], ['payload', 'pass'], ['cookie', 'pass'], ['ledger', 'pass'], ['sitemap', 'pass'], ['image', 'pass']])
     expect(report.checks.find(check => check.id === 'payload')?.detail).toContain('No server-only value of any port')
 
     const summary = JSON.parse((await fetchWithHost('/api/leaks/sea', APEX)).body) as SeaLeakSummary

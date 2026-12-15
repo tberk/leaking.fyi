@@ -68,7 +68,7 @@ test('founds a port on the apex, takes office on its host, and a captain sails t
   await page.getByRole('button', { name: 'Ship\'s log' }).click()
   await expect(page.getByTestId('resolution-matched-by')).toHaveText('The lookup resolver')
   const report = page.getByTestId('leak-report')
-  for (const check of ['cache', 'payload', 'cookie', 'ledger'])
+  for (const check of ['cache', 'payload', 'cookie', 'ledger', 'sitemap', 'image'])
     await expect(report.locator(`[data-check="${check}"]`)).toHaveAttribute('data-status', 'pass')
   await page.keyboard.press('Escape')
 

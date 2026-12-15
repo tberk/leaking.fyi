@@ -34,6 +34,9 @@ export async function setupApp(nuxtConfig: NuxtConfig = {}) {
         database: { path: ':memory:' },
         leakRuns: { dir: ':memory:' },
         seaSecret: TEST_SEA_SECRET,
+        // Production builds take Nuxt's secret from NUXT_SEA_SECRET when the
+        // server starts, and test servers get theirs from the build instead.
+        appSecret: TEST_SEA_SECRET,
         // No event, so a blockade or a storm drawn for the day of the run
         // never moves a fee or turns a voyage away. Suites of events pin one.
         seaEvent: 'none',

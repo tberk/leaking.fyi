@@ -19,6 +19,7 @@ useSeoMeta({
   title: 'leaking.fyi',
   description: 'A trading game in which every port is a tenant. Every ship leaks, and no port does.',
 })
+defineOgImage('Sea')
 </script>
 
 <template>

@@ -73,7 +73,7 @@ describe('founding a port', () => {
     expect(countFoundedPorts(db)).toBe(1)
   })
 
-  it('serves it as a tenant with public data, and the rest server-only', () => {
+  it('serves it as a tenant with public data, site config out of search engines, and the rest server-only', () => {
     const result = found(request(0))
     if (!result.ok)
       throw new Error('not founded')
@@ -85,8 +85,15 @@ describe('founding a port', () => {
       wants: ['tea', 'iron'],
       charter: false,
       canary: result.row.canary,
+      site: {
+        name: 'Alderbay',
+        description: 'The port of Alderbay on leaking.fyi, a trading game in which every port is a tenant.',
+        indexable: false,
+      },
     })
     expect(JSON.stringify(tenant.public)).not.toContain(result.row.canary)
+    // Site config is sent to the browser with every page.
+    expect(JSON.stringify(tenant.site)).not.toContain(result.row.canary)
   })
 
   it('refuses a name a port has, seeded or founded', () => {

@@ -6,6 +6,8 @@ export const LEAK_CHECKS: Record<LeakCheckId, { title: string, guide: `/${string
   payload: { title: 'No server-only data reaches the browser', guide: '/guide/tenant-data#where-each-field-goes' },
   cookie: { title: 'The session cookie is scoped to this host', guide: '/recipes/authentication' },
   ledger: { title: 'The ledger holds this port\'s trades only', guide: '/recipes/data-isolation' },
+  sitemap: { title: 'The cached sitemap belongs to this host', guide: '/guide/site-config#caching-sitemaps' },
+  image: { title: 'The cached social image belongs to this host', guide: '/guide/site-config' },
 }
 
 export const LEAK_STATUS: Record<LeakCheckStatus, { label: string, icon: string, color: string }> = {

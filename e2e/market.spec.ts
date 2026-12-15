@@ -108,7 +108,7 @@ test('buys wool cheap in Kelpford and sells it dear in Brinmouth, for a profit',
   await page.goto(`${brinmouth}/market`)
   await page.getByRole('button', { name: 'Ship\'s log' }).click()
   const report = page.getByTestId('leak-report')
-  for (const check of ['cache', 'payload', 'cookie', 'ledger'])
+  for (const check of ['cache', 'payload', 'cookie', 'ledger', 'sitemap', 'image'])
     await expect(report.locator(`[data-check="${check}"]`)).toHaveAttribute('data-status', 'pass')
 })
 

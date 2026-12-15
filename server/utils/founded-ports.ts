@@ -6,6 +6,7 @@ import { utcDay } from '../../shared/utils/captains'
 import type { ChartPoint } from '../../shared/utils/harbour-office'
 import { ABANDONED_AFTER_MS, FOUNDED_PORTS_LIMIT, freeAnchorages, RETIRED_NAME_REST_MS } from '../../shared/utils/harbour-office'
 import { displayPortName } from '../../shared/utils/port-names'
+import { portSite } from '../../shared/utils/site'
 import type { SeaDatabase, SeaQueries } from '../database/open'
 import type { PortRow, RetiredPortNameRow } from '../database/schema'
 import { captains, ports, retiredPortNames, trades } from '../database/schema'
@@ -32,6 +33,8 @@ export function toFoundedTenant(row: PortRow): Tenant {
     // A founded port has no way to get the charter, and trades half the stock.
     charter: false,
     canary: row.canary,
+    // Out of search engines: a founded port is a visitor's, and may be gone within a day.
+    site: portSite(displayPortName(row.id), { founded: true }),
   }
 }
 

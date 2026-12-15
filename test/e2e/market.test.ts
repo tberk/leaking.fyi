@@ -223,7 +223,7 @@ describe('the market', async () => {
     for (const host of [saltwick, gullhaven]) {
       const res = await fetchWithHost('/api/leaks', host)
       const report = JSON.parse(res.body) as HostLeakReport
-      expect(statuses(report)).toEqual({ cache: 'pass', payload: 'pass', cookie: 'pass', ledger: 'pass' })
+      expect(statuses(report)).toEqual({ cache: 'pass', payload: 'pass', cookie: 'pass', ledger: 'pass', sitemap: 'pass', image: 'pass' })
       expect(report.checks.find(check => check.id === 'ledger')!.detail).toMatch(/made in this port, and a stranger is told no prices\.$/)
     }
 
