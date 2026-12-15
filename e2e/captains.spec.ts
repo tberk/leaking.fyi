@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test'
-import { expect, test } from './fixtures'
+import { expect, test, openShipsLog } from './fixtures'
 import { port } from '../playwright.config'
 
 const apex = `http://localhost:${port}`
@@ -16,7 +16,7 @@ async function signOn(page: Page): Promise<string> {
 }
 
 async function leakReport(page: Page) {
-  await page.getByRole('button', { name: 'Ship\'s log' }).click()
+  await openShipsLog(page)
   return page.getByTestId('leak-report')
 }
 

@@ -2,7 +2,7 @@ import type { Page } from '@playwright/test'
 import type { FoundingRequest, FoundingResponse } from '../shared/types/harbour-office'
 import { freeAnchorages } from '../shared/utils/harbour-office'
 import { PORT_NAME_HEADS, PORT_NAME_TAILS } from '../shared/utils/port-names'
-import { expect, test, translator } from './fixtures'
+import { expect, test, translator, hydrated, openShipsLog } from './fixtures'
 import { port } from '../playwright.config'
 
 const apex = `http://localhost:${port}`
@@ -51,14 +51,6 @@ async function recordTexts(page: Page): Promise<void> {
   })
 }
 
-/** Waits until Nuxt has hydrated the page. */
-async function hydrated(page: Page): Promise<void> {
-  await page.waitForFunction(() => {
-    const app = (document.querySelector('#__nuxt') as { __vue_app__?: { $nuxt?: { isHydrating?: boolean } } } | null)?.__vue_app__
-    return app?.$nuxt?.isHydrating === false
-  })
-}
-
 /** Asserts that no English text of the game was shown since the page started loading. */
 async function noEnglishShown(page: Page): Promise<void> {
   await hydrated(page)
@@ -96,7 +88,7 @@ test('speaks German on a German port from the first paint, and French once the s
   await noEnglishShown(page)
 
   // The ship's log stays English: it is for developers, and links to English guides.
-  await page.getByRole('button', { name: 'Ship\'s log' }).click()
+  await openShipsLog(page)
   await expect(page.getByTestId('leak-report').locator('[data-check="cache"]')).toHaveAttribute('data-status', 'pass')
   await page.keyboard.press('Escape')
 

@@ -1,4 +1,4 @@
-import { expect, test } from './fixtures'
+import { expect, test, openShipsLog } from './fixtures'
 import { port } from '../playwright.config'
 
 // Chromium resolves `*.localhost` to the loopback address, so every port has a
@@ -28,7 +28,7 @@ test('sails from the chart to a port on its own host', async ({ page }) => {
 
 test('shows in the ship\'s log how a port was resolved and that nothing leaks', async ({ page }) => {
   await page.goto(`${saltwick}/`)
-  await page.getByRole('button', { name: 'Ship\'s log' }).click()
+  await openShipsLog(page)
 
   await expect(page.getByTestId('resolution-host')).toHaveText('saltwick.localhost')
   await expect(page.getByTestId('resolution-state')).toHaveText('tenant')
@@ -46,7 +46,7 @@ test('shows in the ship\'s log how a port was resolved and that nothing leaks', 
 
 test('shows the scope of /leaks in the ship\'s log', async ({ page }) => {
   await page.goto(`${apex}/leaks`)
-  await page.getByRole('button', { name: 'Ship\'s log' }).click()
+  await openShipsLog(page)
   await expect(page.getByTestId('resolution-route-scope')).toHaveText('"apex" from definePageMeta')
 })
 
