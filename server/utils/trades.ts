@@ -1,4 +1,4 @@
-import { desc, eq } from 'drizzle-orm'
+import { count, desc, eq } from 'drizzle-orm'
 import type { Hold } from '../../shared/types/captains'
 import type { LedgerEntry, TradeSide } from '../../shared/types/market'
 import { HOLD_SIZE } from '../../shared/utils/captains'
@@ -19,6 +19,8 @@ export interface PortLedger {
   readonly port: string
   /** The latest trades in this port, newest first. */
   recent: (limit?: number) => TradeRow[]
+  /** How many trades were made in this port. */
+  count: () => number
   /** Writes a trade made in this port, in the transaction that makes it. */
   record: (tx: SeaQueries, trade: Omit<typeof trades.$inferInsert, 'id' | 'port'>) => TradeRow
 }
@@ -31,6 +33,7 @@ export function portLedger(db: SeaQueries, port: string): PortLedger {
       .orderBy(desc(trades.createdAt), desc(trades.id))
       .limit(limit)
       .all(),
+    count: () => db.select({ value: count() }).from(trades).where(eq(trades.port, port)).get()?.value ?? 0,
     record: (tx, trade) => tx.insert(trades).values({ ...trade, port }).returning().get(),
   }
 }

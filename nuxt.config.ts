@@ -74,6 +74,10 @@ export default defineNuxtConfig({
     '/harbour-master': { tenancy: 'tenant', headers: { 'cache-control': 'no-store', 'referrer-policy': 'no-referrer' } },
     // Whether this browser holds the harbour master's cookie, on a port only.
     '/api/harbour-master': { tenancy: 'tenant', headers: { 'cache-control': 'no-store' } },
+    // The harbour master's dashboard of a founded port, for its harbour master
+    // only: server-only data of the port, never kept by a cache.
+    '/api/dashboard': { tenancy: 'tenant', headers: { 'cache-control': 'no-store' } },
+    '/dashboard': { headers: { 'cache-control': 'no-store' } },
   },
 
   compatibilityDate: '2026-12-01',

@@ -19,6 +19,12 @@ declare module '#tenancy' {
     harbourFee: number
     wants: GoodId[]
     /**
+     * Whether the port holds the sea's charter, its plan: seeded ports do,
+     * and trade the full normal stock; a founded port has no way to get one,
+     * and trades half of it.
+     */
+    charter: boolean
+    /**
      * A value that exists only to be looked for. The leak report searches every
      * page, payload and API response for the canaries of all ports, so a
      * server-only field that reaches the browser shows up as a failed check.

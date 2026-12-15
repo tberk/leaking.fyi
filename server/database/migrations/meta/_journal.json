@@ -43,6 +43,13 @@
       "when": 1797291885431,
       "tag": "0005_founded_ports",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "6",
+      "when": 1797293862781,
+      "tag": "0006_harbour_masters",
+      "breakpoints": true
     }
   ]
 }

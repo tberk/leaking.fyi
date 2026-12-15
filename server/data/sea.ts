@@ -22,6 +22,8 @@ export interface SeededPort {
   }
   harbourFee: number
   wants: GoodId[]
+  /** Every seeded port holds the sea's charter, which gives it the full market. */
+  charter: true
   canary: string
 }
 
@@ -36,6 +38,7 @@ export const seededPorts: SeededPort[] = [
     },
     harbourFee: 4,
     wants: ['timber', 'tea'],
+    charter: true,
     canary: 'canary-saltwick-5e1f9a07c3d2',
   },
   {
@@ -48,6 +51,7 @@ export const seededPorts: SeededPort[] = [
     },
     harbourFee: 6,
     wants: ['salt', 'iron'],
+    charter: true,
     canary: 'canary-gullhaven-b84c21e06f9a',
   },
   {
@@ -60,6 +64,7 @@ export const seededPorts: SeededPort[] = [
     },
     harbourFee: 5,
     wants: ['fish', 'wool'],
+    charter: true,
     canary: 'canary-tidemoor-27d3e8b51a4c',
   },
   {
@@ -72,6 +77,7 @@ export const seededPorts: SeededPort[] = [
     },
     harbourFee: 5,
     wants: ['wool', 'tea'],
+    charter: true,
     canary: 'canary-brinmouth-9c06d4e2b17f',
   },
   {
@@ -84,6 +90,7 @@ export const seededPorts: SeededPort[] = [
     },
     harbourFee: 4,
     wants: ['iron', 'timber'],
+    charter: true,
     canary: 'canary-kelpford-41a7f3c80e5b',
   },
   {
@@ -96,6 +103,7 @@ export const seededPorts: SeededPort[] = [
     },
     harbourFee: 7,
     wants: ['salt', 'fish'],
+    charter: true,
     canary: 'canary-foamwell-e2b59a16d8c3',
   },
 ]

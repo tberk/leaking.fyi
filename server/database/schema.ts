@@ -136,8 +136,28 @@ export const ports = sqliteTable('ports', {
    */
   ticket: text('ticket'),
   foundedAt: integer('founded_at', { mode: 'timestamp_ms' }).notNull(),
+  /** The harbour fees ships have paid to dock here, in coins. They go to no captain. */
+  feesEarned: integer('fees_earned').notNull().default(0),
+  /** How many ships have docked here. */
+  dockings: integer('dockings').notNull().default(0),
 }, table => [
   uniqueIndex('ports_chart_idx').on(table.chartX, table.chartY),
 ])
 
 export type PortRow = typeof ports.$inferSelect
+
+/**
+ * The names of founded ports that are gone, closed by their harbour master or
+ * abandoned. A name is never used again, so a host that was a port and is
+ * uncharted waters now never becomes another port, and a cookie or ticket of
+ * the old port can never be taken for one of a new port.
+ */
+export const retiredPortNames = sqliteTable('retired_port_names', {
+  /** The port's name, as it was its id. */
+  name: text('name').primaryKey(),
+  /** Why the port is gone. */
+  reason: text('reason', { enum: ['closed', 'abandoned'] }).notNull(),
+  retiredAt: integer('retired_at', { mode: 'timestamp_ms' }).notNull(),
+})
+
+export type RetiredPortNameRow = typeof retiredPortNames.$inferSelect

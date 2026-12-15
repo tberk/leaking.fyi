@@ -1,4 +1,6 @@
 import type { H3Event } from 'h3'
+import type { DashboardRefusal } from '../../shared/types/harbour-office'
+import type { PortRow } from '../database/schema'
 import { isLoopbackHost, requirePortHost, SESSION_MAX_AGE } from './captain-session'
 import { openToken, signToken, useSeaKey } from './sea-secret'
 
@@ -95,4 +97,28 @@ export function readHarbourMasterSession(event: H3Event): HarbourMasterClaims | 
   if (!claims && key)
     deleteCookie(event, cookie.name, cookieOptions(cookie.secure))
   return claims
+}
+
+/** Removes this host's harbour master's cookie, as when the port is closed. */
+export function endHarbourMasterSession(event: H3Event): void {
+  const { host } = requirePortHost(event)
+  const cookie = harbourMasterCookie(host)
+  deleteCookie(event, cookie.name, cookieOptions(cookie.secure))
+}
+
+/**
+ * The founded port of this host, for its harbour master only: a 403 for
+ * anyone else, a captain or the harbour master of another port included, and
+ * a 404 once the port is gone. A seeded port has no harbour master.
+ */
+export function requireHarbourMaster(event: H3Event): PortRow {
+  const claims = readHarbourMasterSession(event)
+  if (!claims) {
+    const data: { reason: DashboardRefusal } = { reason: 'not-harbour-master' }
+    throw createError({ status: 403, statusText: 'Only the harbour master of this port may do that', data })
+  }
+  const row = findFoundedPort(useDatabase(), claims.port)
+  if (!row)
+    throw createError({ status: 404, statusText: 'There is no such port' })
+  return row
 }

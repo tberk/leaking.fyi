@@ -51,12 +51,13 @@ type MarketEvent = NonNullable<Parameters<typeof requireTenant>[0]>
 /**
  * The day's price table of the port, kept per port and day. The port is the
  * request's when an event is given, or else the one of `runWithTenant()`, as
- * in the restock task. Its server-only `wants` sets which goods are dear.
+ * in the restock task. Its server-only `wants` sets which goods are dear, and
+ * its `charter` how much stock it holds.
  */
 const cachedDayMarket = defineTenantCachedFunction(
   (event: MarketEvent | undefined, day: string): DayMarket => {
     const port = event ? requireTenant(event) : requireTenant()
-    return dayMarket(useDaySeed()!, seedDayOf(day), { id: port.id, produces: port.public.produces, wants: port.wants }, seaEventOn(day))
+    return dayMarket(useDaySeed()!, seedDayOf(day), { id: port.id, produces: port.public.produces, wants: port.wants, charter: port.charter }, seaEventOn(day))
   },
   {
     name: 'day-market',

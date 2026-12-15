@@ -1,8 +1,8 @@
 import { randomUUID } from 'node:crypto'
-import { eq } from 'drizzle-orm'
+import { eq, sql } from 'drizzle-orm'
 import type { SeaDatabase } from '../database/open'
 import type { CaptainRow } from '../database/schema'
-import { captains } from '../database/schema'
+import { captains, ports } from '../database/schema'
 import { VOYAGES_PER_DAY } from '../../shared/utils/captains'
 import { findCaptain, turnCaptainDay } from './captains'
 import { nextScoredAt } from './scores'
@@ -91,7 +91,9 @@ export type DockResult = { ok: true, row: CaptainRow, fee: number } | { ok: fals
  * docking clears, so each ticket docks once.
  *
  * A captain who cannot pay the whole fee pays what they have: a ship is never
- * kept at sea for want of coins.
+ * kept at sea for want of coins. A founded port counts the fee it was paid
+ * and the docking, in the same transaction, for its harbour master's
+ * dashboard; the fee goes to no captain.
  */
 export function dockShip(
   db: SeaDatabase,
@@ -113,6 +115,11 @@ export function dockShip(
       .where(eq(captains.id, row.id))
       .returning()
       .get()
+    // A seeded port has no row here, and counts nothing.
+    tx.update(ports)
+      .set({ feesEarned: sql`${ports.feesEarned} + ${fee}`, dockings: sql`${ports.dockings} + 1` })
+      .where(eq(ports.id, to))
+      .run()
     return { ok: true, row: updated, fee }
   })
 }

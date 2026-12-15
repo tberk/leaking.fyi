@@ -92,10 +92,6 @@ async function trade(good: MarketGood, side: TradeSide) {
     busy.value = null
   }
 }
-
-function formatTime(iso: string): string {
-  return `${iso.slice(11, 16)} UTC`
-}
 </script>
 
 <template>
@@ -322,29 +318,12 @@ function formatTime(iso: string): string {
       <p class="mt-1 text-sm text-muted">
         The latest trades made in {{ port.public.name }}, and in no other port.
       </p>
-      <ol
+      <LedgerList
         v-if="market.ledger.length"
-        class="mt-3 divide-y divide-default rounded-md border border-default text-sm"
+        class="mt-3"
+        :entries="market.ledger"
         data-testid="market-ledger"
-      >
-        <li
-          v-for="entry in market.ledger"
-          :key="entry.id"
-          class="flex items-center justify-between gap-4 px-3 py-2"
-          :data-ledger-port="entry.port"
-        >
-          <span class="flex items-center gap-2">
-            <UIcon
-              :name="GOODS[entry.good].icon"
-              class="size-4 text-muted"
-              aria-hidden="true"
-            />
-            {{ entry.side === 'buy' ? 'Bought' : 'Sold' }} {{ entry.units }} {{ GOODS[entry.good].name.toLowerCase() }}
-            for {{ entry.total }} coins
-          </span>
-          <span class="shrink-0 font-mono text-xs text-dimmed">{{ formatTime(entry.at) }}</span>
-        </li>
-      </ol>
+      />
       <p
         v-else
         class="mt-3 text-sm text-muted"
