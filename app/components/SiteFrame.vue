@@ -3,7 +3,10 @@ const tenant = useTenant()
 const tenancy = useTenancy()
 const { chartUrl } = useSeaLinks()
 
-const isApex = computed(() => tenancy.value?.state === 'apex')
+// The operator host resolves to the apex state too, but is a reserved
+// subdomain, which is not served the apex's pages.
+const isApex = computed(() => tenancy.value?.state === 'apex' && !tenancy.value.reserved)
+const isOperator = computed(() => isOperatorHost(tenancy.value))
 
 // A port's flag colours the page from the first paint: the server renders it
 // on <html>, so nothing changes on hydration. This frame wraps the error page
@@ -38,7 +41,14 @@ const rendered = useState('rendered', () => ({
             v-else
             class="font-semibold text-highlighted"
           >leaking.fyi</span>
-          <template v-if="tenant">
+          <template v-if="isOperator">
+            <span
+              class="text-dimmed"
+              aria-hidden="true"
+            >/</span>
+            <span class="truncate">Harbourmaster</span>
+          </template>
+          <template v-else-if="tenant">
             <span
               class="text-dimmed"
               aria-hidden="true"

@@ -1,6 +1,7 @@
 import type { SeaLeakRun, SeaLeakSummary } from '../../shared/types/leaks'
 import type { RandomIndex } from '../../shared/utils/captain-names'
 import { cryptoRandomIndex } from '../../shared/utils/captain-names'
+import { OPERATOR_SUBDOMAIN } from '../../shared/utils/hosts'
 import { ROOT_DOMAIN } from '../data/sea'
 import type { PathInit } from './leaks'
 
@@ -9,7 +10,7 @@ const LAST_FAILURE_KEY = 'last-failure'
 
 let running: Promise<SeaLeakRun> | null = null
 
-/** A host of the sea: the apex, its `www`, or a port's, seeded or founded. */
+/** A host of the sea: the apex, its `www`, the operator host, or a port's, seeded or founded. */
 export interface SeaHost {
   host: string
   port: string | null
@@ -17,13 +18,14 @@ export interface SeaHost {
 }
 
 /**
- * The hosts of the sea under a root domain: the apex, its `www` and every
- * port. A run checks them under `leaking.fyi`.
+ * The hosts of the sea under a root domain: the apex, its `www`, the
+ * operator host and every port. A run checks them under `leaking.fyi`.
  */
 export function listSeaHosts(rootDomain: string = ROOT_DOMAIN): SeaHost[] {
   return [
     { host: rootDomain, port: null, founded: false },
     { host: `www.${rootDomain}`, port: null, founded: false },
+    { host: `${OPERATOR_SUBDOMAIN}.${rootDomain}`, port: null, founded: false },
     ...listPorts().map(port => ({ host: `${port.id}.${rootDomain}`, port: port.id, founded: !!port.public.founded })),
   ]
 }
@@ -33,10 +35,10 @@ export const FOUNDED_HOSTS_SAMPLED = 3
 
 /**
  * The hosts that must refuse the session cookie of `host`: the apex, its
- * `www`, every seeded port and a random few founded ports. With up to 200
- * founded ports, sending every host's cookie to every other host would make
- * a run across the sea quadratic; founded ports are served by the same code,
- * and a different few are checked each time.
+ * `www`, the operator host, every seeded port and a random few founded
+ * ports. With up to 200 founded ports, sending every host's cookie to every
+ * other host would make a run across the sea quadratic; founded ports are
+ * served by the same code, and a different few are checked each time.
  */
 export function otherSeaHosts(seaHosts: readonly SeaHost[], host: string, random: RandomIndex = cryptoRandomIndex): string[] {
   const others = seaHosts.filter(other => other.host !== host)

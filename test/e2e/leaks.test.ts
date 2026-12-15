@@ -7,7 +7,7 @@ import { seededPorts } from '../../server/data/sea'
 import { fetchWithHost } from '../utils'
 import { setupApp } from './setup'
 
-const hosts = ['leaking.fyi', 'www.leaking.fyi', ...seededPorts.map(port => `${port.id}.leaking.fyi`)]
+const hosts = ['leaking.fyi', 'www.leaking.fyi', 'harbourmaster.leaking.fyi', ...seededPorts.map(port => `${port.id}.leaking.fyi`)]
 
 function statuses(report: HostLeakReport) {
   return Object.fromEntries(report.checks.map(check => [check.id, check.status]))

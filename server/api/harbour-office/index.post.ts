@@ -39,7 +39,7 @@ export default defineEventHandler(async (event): Promise<FoundingResponse> => {
 
   // The host may have been asked about before, and its "no port here" cached.
   const host = `${result.row.id}.${rootDomain}`
-  await invalidateTenant({ host })
+  await invalidatePortLookup({ host })
 
   const expiresAt = Math.floor(now.getTime() / 1000) + FOUNDING_TICKET_LIFETIME
   const ticket = signFoundingTicket({ id: result.ticket, port: result.row.id, host, expiresAt }, key)

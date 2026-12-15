@@ -1,6 +1,7 @@
 import { fileURLToPath } from 'node:url'
 import { readMigrationFiles } from 'drizzle-orm/migrator'
 import { ROOT_DOMAIN, seededPorts } from './server/data/sea'
+import { OPERATOR_SUBDOMAIN } from './shared/utils/hosts'
 
 // https://nuxt.com/docs/api/configuration/nuxt-config
 export default defineNuxtConfig({
@@ -78,6 +79,9 @@ export default defineNuxtConfig({
     // only: server-only data of the port, never kept by a cache.
     '/api/dashboard': { tenancy: 'tenant', headers: { 'cache-control': 'no-store' } },
     '/dashboard': { headers: { 'cache-control': 'no-store' } },
+    // The operator host's numbers. No scope: the operator host is neither the
+    // apex nor a port, so the route answers 404 on other hosts itself.
+    '/api/operator': { headers: { 'cache-control': 'no-store' } },
   },
 
   compatibilityDate: '2026-12-01',
@@ -121,6 +125,9 @@ export default defineNuxtConfig({
     // lookup resolver in `server/tenancy.ts`; any other subdomain is
     // uncharted waters, a 404.
     tenants: seededPorts,
+    // The operator host, `harbourmaster.leaking.fyi`: never a port, and never
+    // served what is scoped to the apex or to a port.
+    reservedSubdomains: [OPERATOR_SUBDOMAIN],
     // Coolify's health check calls the container by IP address, which is
     // neither a port nor the apex.
     ignorePaths: ['/healthz'],
