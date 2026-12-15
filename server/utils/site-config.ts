@@ -1,5 +1,5 @@
 import type { Tenancy } from '#tenancy'
-import { isOperatorHost } from '../../shared/utils/hosts'
+import { isOperatorHost, schemeFor } from '../../shared/utils/hosts'
 import { OPERATOR_SITE } from '../../shared/utils/site'
 
 /** The site config a host without a port gets on top of the apex's. */
@@ -50,7 +50,6 @@ const DEFAULT_PORTS = new Set(['80', '443'])
  */
 export function siteOrigin(options: { host: string, hostHeader: string | undefined, requestProtocol: string, production: boolean }): string {
   const { host, hostHeader, requestProtocol, production } = options
-  const local = host === 'localhost' || host.endsWith('.localhost')
   const port = hostHeader?.match(/:(\d+)$/)?.[1]
-  return `${production && !local ? 'https:' : requestProtocol}//${host}${port && !DEFAULT_PORTS.has(port) ? `:${port}` : ''}`
+  return `${schemeFor(host, requestProtocol, production)}//${host}${port && !DEFAULT_PORTS.has(port) ? `:${port}` : ''}`
 }

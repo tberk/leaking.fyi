@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { Canary, HostFetcher, PathFetcher, PathInit } from '../../server/utils/leaks'
-import { checkHost, parseSetCookie, readOgImage, readRenderMark, readRobotsSitemaps, readSitemapGeneratedAt, readSitemapLocs, sessionCookieProblem, variesByHost } from '../../server/utils/leaks'
+import { checkHost, parseSetCookie, readCanonical, readForeignSchemeLink, readOgImage, readRenderMark, readRobotsSitemaps, readSitemapGeneratedAt, readSitemapLocs, sessionCookieProblem, variesByHost } from '../../server/utils/leaks'
 
 const host = 'saltwick.leaking.fyi'
 const canaries: Canary[] = [
@@ -205,6 +205,18 @@ describe('checkHost', () => {
   it('fails when the page carries no render mark', async () => {
     const { cache } = await check({ ...cleanPort().routes, '/': html('<html></html>') })
     expect(cache).toMatchObject({ status: 'fail', detail: '/ carries no render mark.' })
+  })
+
+  it('fails when the cached page links to the sea with another scheme than its canonical URL', async () => {
+    const rendered = page(host, undefined, '<link rel="canonical" href="https://saltwick.leaking.fyi/"><a href="http://leaking.fyi/">Chart</a>')
+    const { cache } = await check({ ...cleanPort().routes, '/': html(rendered) })
+    expect(cache).toMatchObject({ status: 'fail', detail: '/ links to http://leaking.fyi/, with another scheme than its canonical URL.' })
+  })
+
+  it('passes a cached page whose links to the sea share its canonical URL\'s scheme', async () => {
+    const rendered = page(host, undefined, '<link rel="canonical" href="https://saltwick.leaking.fyi/"><a href="https://leaking.fyi/">Chart</a><a href="https://farisle.tberk.com/">Farisle</a>')
+    const { cache } = await check({ ...cleanPort().routes, '/': html(rendered) })
+    expect(cache).toMatchObject({ status: 'pass' })
   })
 
   it('fails when the page is not answered', async () => {
@@ -543,6 +555,37 @@ describe('readSitemapLocs', () => {
   it('reads when the sitemap was generated', () => {
     expect(readSitemapGeneratedAt(sitemap(['/']))).toBe('2026-12-13T09:58:00.000Z')
     expect(readSitemapGeneratedAt('<urlset></urlset>')).toBeNull()
+  })
+})
+
+describe('readCanonical', () => {
+  it('reads the canonical URL of a page', () => {
+    expect(readCanonical('<head><link rel="canonical" href="https://leaking.fyi/calmcove"></head>')).toBe('https://leaking.fyi/calmcove')
+    expect(readCanonical('<head></head>')).toBeNull()
+  })
+})
+
+describe('readForeignSchemeLink', () => {
+  const canonical = '<link rel="canonical" href="https://saltwick.leaking.fyi/">'
+
+  it('finds a link to the root domain, a host below it or a port\'s own domain with another scheme', () => {
+    expect(readForeignSchemeLink(`${canonical}<a href="http://leaking.fyi/">`, 'leaking.fyi')).toBe('http://leaking.fyi/')
+    expect(readForeignSchemeLink(`${canonical}<a href="http://gullhaven.leaking.fyi/market">`, 'leaking.fyi')).toBe('http://gullhaven.leaking.fyi/market')
+    expect(readForeignSchemeLink(`${canonical}<a href="http://farisle.tberk.com/">`, 'leaking.fyi')).toBe('http://farisle.tberk.com/')
+  })
+
+  it('leaves links off the sea alone, whatever their scheme', () => {
+    expect(readForeignSchemeLink(`${canonical}<a href="http://example.com/">`, 'leaking.fyi')).toBeNull()
+    expect(readForeignSchemeLink(`${canonical}<a href="http://notleaking.fyi/">`, 'leaking.fyi')).toBeNull()
+  })
+
+  it('takes the scheme from the canonical URL, so plain HTTP on localhost passes', () => {
+    expect(readForeignSchemeLink('<link rel="canonical" href="http://saltwick.localhost:3000/"><a href="http://localhost:3000/">', 'localhost')).toBeNull()
+    expect(readForeignSchemeLink('<link rel="canonical" href="http://saltwick.localhost:3000/"><a href="https://localhost:3000/">', 'localhost')).toBe('https://localhost:3000/')
+  })
+
+  it('checks nothing on a page that names no canonical URL', () => {
+    expect(readForeignSchemeLink('<a href="http://leaking.fyi/">', 'leaking.fyi')).toBeNull()
   })
 })
 

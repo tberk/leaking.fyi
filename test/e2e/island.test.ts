@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { VoyageResponse } from '../../shared/types/captains'
 import type { HostLeakReport, SeaLeakSummary } from '../../shared/types/leaks'
-import { readOgImage, readRobotsSitemaps, readSitemapLocs } from '../../server/utils/leaks'
+import { readCanonical, readOgImage, readRobotsSitemaps, readSitemapLocs } from '../../server/utils/leaks'
 import { fetchBytesWithHost, fetchWithHost } from '../utils'
 import { captainAt, cookieOf, dock, html, hostOf, json, setCookies, signOn, ticketFor } from './sea'
 import { setupApp } from './setup'
@@ -15,10 +15,6 @@ import { setupApp } from './setup'
 const ISLAND = 'farisle.tberk.com'
 const ISLAND_SUBDOMAIN = 'farisle.leaking.fyi'
 const SALTWICK = 'saltwick.leaking.fyi'
-
-function canonicalOf(page: string): string | null {
-  return /<link rel="canonical" href="([^"]*)"/.exec(page)?.[1] ?? null
-}
 
 describe('the far island', async () => {
   // Test builds do not take `$production` from `nuxt.config.ts`, where
@@ -44,12 +40,12 @@ describe('the far island', async () => {
     expect(res.body).toMatch(/<html[^>]* lang="en"/)
     expect(res.body).toMatch(/<html[^>]* data-port="farisle"/)
     expect(res.body).toContain(`data-rendered-host="${ISLAND}"`)
-    expect(res.body).toContain('href="http://leaking.fyi/"')
+    expect(res.body).toContain('href="https://leaking.fyi/"')
   })
 
   it('names its domain in its canonical URL, sitemap, robots.txt and social image', async () => {
     const page = await fetchWithHost('/', ISLAND, html)
-    expect(canonicalOf(page.body)).toBe(`https://${ISLAND}/`)
+    expect(readCanonical(page.body)).toBe(`https://${ISLAND}/`)
 
     const sitemap = await fetchWithHost('/sitemap.xml', ISLAND)
     expect(sitemap.status).toBe(200)

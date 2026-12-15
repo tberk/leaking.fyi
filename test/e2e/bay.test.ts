@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { VoyageResponse } from '../../shared/types/captains'
 import type { HostLeakReport, SeaLeakSummary } from '../../shared/types/leaks'
-import { readOgImage, readRenderMark, readRobotsSitemaps, readSitemapLocs } from '../../server/utils/leaks'
+import { readCanonical, readOgImage, readRenderMark, readRobotsSitemaps, readSitemapLocs } from '../../server/utils/leaks'
 import { fetchBytesWithHost, fetchWithHost } from '../utils'
 import { captainAt, cookieOf, dock, html, hostOf, json, setCookies, signOn, ticketFor } from './sea'
 import { setupApp } from './setup'
@@ -15,10 +15,6 @@ import { setupApp } from './setup'
 const APEX = 'leaking.fyi'
 const BAY = 'leaking.fyi/calmcove'
 const SALTWICK = 'saltwick.leaking.fyi'
-
-function canonicalOf(page: string): string | null {
-  return /<link rel="canonical" href="([^"]*)"/.exec(page)?.[1] ?? null
-}
 
 describe('the capital\'s bay', async () => {
   await setupApp()
@@ -44,15 +40,15 @@ describe('the capital\'s bay', async () => {
     expect(res.body).toMatch(/<html[^>]* lang="en"/)
     expect(res.body).toMatch(/<html[^>]* data-port="calmcove"/)
     expect(readRenderMark(res.body)?.host).toBe(BAY)
-    expect(res.body).toContain('href="http://leaking.fyi/"')
+    expect(res.body).toContain('href="https://leaking.fyi/"')
     // The page's payload and its own fetches are below the prefix; build assets are not.
     expect(res.body).toContain('/calmcove/_payload.json')
     expect(res.body).toMatch(/src="\/_nuxt\//)
     // As its sitemap lists it: no trailing slash below the root of the origin.
-    expect(canonicalOf(res.body)).toBe('https://leaking.fyi/calmcove')
+    expect(readCanonical(res.body)).toBe('https://leaking.fyi/calmcove')
     expect(res.body).toContain('<meta property="og:url" content="https://leaking.fyi/calmcove">')
     const market = await fetchWithHost('/market', BAY, html)
-    expect(canonicalOf(market.body)).toBe('https://leaking.fyi/calmcove/market')
+    expect(readCanonical(market.body)).toBe('https://leaking.fyi/calmcove/market')
   })
 
   it('keeps the apex\'s chart its own: the apex\'s pages are no port\'s', async () => {
@@ -60,7 +56,7 @@ describe('the capital\'s bay', async () => {
     expect(res.status).toBe(200)
     expect(readRenderMark(res.body)?.host).toBe(APEX)
     expect(res.body).not.toMatch(/<html[^>]* data-port=/)
-    expect(res.body).toContain('href="http://leaking.fyi/calmcove"')
+    expect(res.body).toContain('href="https://leaking.fyi/calmcove"')
     expect(res.body).toContain('data-testid="bay-port"')
     expect(res.body).toContain('data-testid="sea-map-capital"')
   })
@@ -84,8 +80,8 @@ describe('the capital\'s bay', async () => {
   describe('ports away from home', () => {
     it('sends a seeded port\'s pages named in the path to its own host, path and query kept', async () => {
       for (const [path, location] of [
-        ['/saltwick', 'http://saltwick.leaking.fyi/'],
-        ['/saltwick/market?from=chart', 'http://saltwick.leaking.fyi/market?from=chart'],
+        ['/saltwick', 'https://saltwick.leaking.fyi/'],
+        ['/saltwick/market?from=chart', 'https://saltwick.leaking.fyi/market?from=chart'],
         ['/farisle/', 'https://farisle.tberk.com/'],
       ]) {
         const res = await fetchWithHost(path!, APEX, html)
@@ -99,7 +95,7 @@ describe('the capital\'s bay', async () => {
       for (const [path, host] of [['/', 'calmcove.leaking.fyi'], ['/market?x=1', 'calmcove.leaking.fyi'], ['/calmcove/market', 'www.leaking.fyi']]) {
         const res = await fetchWithHost(path!, host!, html)
         expect(res.status, `${host}${path}`).toBe(302)
-        expect(res.headers.location).toBe(`http://leaking.fyi/calmcove${path!.replace('/calmcove', '')}`)
+        expect(res.headers.location).toBe(`https://leaking.fyi/calmcove${path!.replace('/calmcove', '')}`)
       }
     })
 
@@ -146,7 +142,7 @@ describe('the capital\'s bay', async () => {
     const voyage = await fetchWithHost('/api/voyage', SALTWICK, { ...json, cookie: atSaltwick }, { method: 'POST', body: JSON.stringify({ to: 'calmcove' }) })
     expect(voyage.status).toBe(201)
     const url = new URL((JSON.parse(voyage.body) as VoyageResponse).url)
-    expect(url.origin).toBe('http://leaking.fyi')
+    expect(url.origin).toBe('https://leaking.fyi')
     expect(url.pathname).toBe('/calmcove/dock')
     const ticket = url.searchParams.get('ticket')!
 
