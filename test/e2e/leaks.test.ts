@@ -59,10 +59,7 @@ describe('the leak report', async () => {
 // after the first gets the first host's page. A `cacheKey` of its own makes
 // the social images' cache keep one image for every host likewise.
 describe('the leak report, when the cache is shared by every host', async () => {
-  await setupApp({
-    tenancy: { cache: { varyByHost: false } },
-    ogImage: { defaults: { cacheKey: 'one-image-for-every-host' } },
-  })
+  await setupApp({ build: 'sharedCache' })
 
   it('fails the cache and image checks, and keeps the run as the last failure', async () => {
     const res = await fetchWithHost('/api/leaks/sea', 'leaking.fyi')

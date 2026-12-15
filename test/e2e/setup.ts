@@ -1,6 +1,8 @@
+import { existsSync, mkdirSync, writeFileSync } from 'node:fs'
+import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { setup } from '@nuxt/test-utils/e2e'
-import { beforeAll } from 'vitest'
+import { createTest, setup } from '@nuxt/test-utils/e2e'
+import { beforeAll, inject, vi } from 'vitest'
 import type { NuxtConfig } from 'nuxt/schema'
 import { clearOfMidnight } from '../midnight'
 
@@ -17,32 +19,77 @@ export const TEST_SEED_DAY = '2026-01-01'
 /** The longest a suite's tests take, the simulated day's included. */
 const SUITE_BUDGET_MS = 3 * 60 * 1000
 
-/**
- * Builds and starts the app for a suite, with `nuxtConfig` merged over the
- * project's. Leak report runs and the database are kept in memory, so a suite
- * never reads the data of another, or of a local server, from `data/`, days
- * have no event unless the suite pins one, and draw from `TEST_SEED_DAY`.
- * The suite's tests start when they can all finish before midnight UTC, or
- * once it has passed, as they share the day's captains and stock.
- */
-export async function setupApp(nuxtConfig: NuxtConfig = {}) {
+const rootDir = fileURLToPath(new URL('../..', import.meta.url))
+const builds = {
+  standard: {},
+  tasks: {
+    nitro: {
+      handlers: [{ route: '/__test/tasks/:name', handler: fileURLToPath(new URL('fixtures/run-task.ts', import.meta.url)) }],
+    },
+  },
+  redirect: { tenancy: { redirectToPrimaryHost: true } },
+  sharedCache: {
+    tenancy: { cache: { varyByHost: false } },
+    ogImage: { defaults: { cacheKey: 'one-image-for-every-host' } },
+  },
+} satisfies Record<string, NuxtConfig>
+
+type AppOptions = {
+  build?: keyof typeof builds
+  runtimeConfig?: {
+    database?: { path: string }
+    leakRuns?: { dir: string }
+    seaSecret?: string
+    seaEvent?: string
+    seaSeedDay?: string
+    harbourOfficeClosed?: boolean
+  }
+}
+
+async function ensureBuild(buildDir: string, nuxtConfig: NuxtConfig) {
+  const ready = join(buildDir, 'ready')
+  const failed = join(buildDir, 'failed')
+  // Only the worker that creates the directory builds. Pre-creating it also
+  // leaves cleanup to global teardown, after the last server has stopped.
+  if (mkdirSync(buildDir, { recursive: true })) {
+    const fixture = createTest({ rootDir, buildDir, nuxtConfig, server: false, build: true })
+    try {
+      await fixture.setup()
+      writeFileSync(ready, '')
+    }
+    catch (error) {
+      writeFileSync(failed, '')
+      throw error
+    }
+    finally {
+      await fixture.afterAll()
+    }
+  }
+  else {
+    await vi.waitUntil(() => {
+      if (existsSync(failed))
+        throw new Error(`Nuxt build failed in another worker: ${buildDir}`)
+      return existsSync(ready)
+    }, { timeout: 170_000, interval: 100 })
+  }
+}
+
+/** Share compiled code only. Each suite gets its own process, port and storage. */
+export async function setupApp({ build = 'standard', runtimeConfig = {} }: AppOptions = {}) {
+  const buildDir = join(inject('nuxtBuilds'), build)
+  beforeAll(() => ensureBuild(buildDir, builds[build]))
   await setup({
-    rootDir: fileURLToPath(new URL('../..', import.meta.url)),
-    nuxtConfig: {
-      ...nuxtConfig,
-      runtimeConfig: {
-        database: { path: ':memory:' },
-        leakRuns: { dir: ':memory:' },
-        seaSecret: TEST_SEA_SECRET,
-        // Production builds take Nuxt's secret from NUXT_SEA_SECRET when the
-        // server starts, and test servers get theirs from the build instead.
-        appSecret: TEST_SEA_SECRET,
-        // No event, so a blockade or a storm drawn for the day of the run
-        // never moves a fee or turns a voyage away. Suites of events pin one.
-        seaEvent: 'none',
-        seaSeedDay: TEST_SEED_DAY,
-        ...nuxtConfig.runtimeConfig,
-      },
+    rootDir,
+    buildDir,
+    build: false,
+    env: {
+      NUXT_DATABASE_PATH: runtimeConfig.database?.path ?? ':memory:',
+      NUXT_LEAK_RUNS_DIR: runtimeConfig.leakRuns?.dir ?? ':memory:',
+      NUXT_SEA_SECRET: runtimeConfig.seaSecret ?? TEST_SEA_SECRET,
+      NUXT_APP_SECRET: TEST_SEA_SECRET,
+      NUXT_SEA_EVENT: runtimeConfig.seaEvent ?? 'none',
+      NUXT_SEA_SEED_DAY: runtimeConfig.seaSeedDay ?? TEST_SEED_DAY,
+      NUXT_HARBOUR_OFFICE_CLOSED: String(runtimeConfig.harbourOfficeClosed ?? false),
     },
   })
   beforeAll(() => clearOfMidnight(SUITE_BUDGET_MS), SUITE_BUDGET_MS + 10_000)

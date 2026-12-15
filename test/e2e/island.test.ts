@@ -19,7 +19,7 @@ const SALTWICK = 'saltwick.leaking.fyi'
 describe('the far island', async () => {
   // Test builds do not take `$production` from `nuxt.config.ts`, where
   // production builds send the island's pages on to its domain: as there.
-  await setupApp({ tenancy: { redirectToPrimaryHost: true } })
+  await setupApp({ build: 'redirect' })
 
   it('is reached on its own domain from the sea\'s root domain', () => {
     expect(hostOf('farisle')).toBe(ISLAND)

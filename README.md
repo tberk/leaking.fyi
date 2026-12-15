@@ -82,6 +82,8 @@ pnpm exec playwright install chromium
 pnpm test:e2e
 ```
 
+Run one file with `pnpm test test/e2e/market.test.ts`. Vitest builds only the Nuxt configurations the selected suites need. Each `setupApp()` starts a fresh server. Use `runtimeConfig` for per-server settings and add a named build in `test/e2e/setup.ts` for changes to modules or routes. Builds expire at the end of the run and before each watch rerun.
+
 Every number of the economy, from base prices to the festival's markup, is in `server/utils/economy.ts`. The simulation plays greedy and random captains through a year of days with that code and a fixed seed, and reports the spread of their scores and the best route of each day. CI runs it with the Vitest suites (`test/e2e/simulation.test.ts`), and it fails when random captains keep up with greedy ones, when one route is the best on half the days or more, when the best route sails to the festival on half its days or more, or when the greedy captain's median day ends outside 400–625 coins: a good day is meant to end near 500 from 100. Run it after changing a number:
 
 ```bash

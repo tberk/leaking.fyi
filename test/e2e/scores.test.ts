@@ -1,7 +1,6 @@
 import { mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { fileURLToPath } from 'node:url'
 import Database from 'better-sqlite3'
 import { afterAll, describe, expect, it } from 'vitest'
 import type { CaptainsResponse } from '../../shared/types/scores'
@@ -26,10 +25,7 @@ describe('the day\'s score and the captains\' table', async () => {
   const path = join(dir, 'leaking.db')
   await setupApp({
     runtimeConfig: { database: { path } },
-    // A route that runs a task now, in this suite's build only.
-    nitro: {
-      handlers: [{ route: '/__test/tasks/:name', handler: fileURLToPath(new URL('fixtures/run-task.ts', import.meta.url)) }],
-    },
+    build: 'tasks',
   })
 
   afterAll(() => rmSync(dir, { recursive: true, force: true }))
