@@ -35,6 +35,14 @@ describe('docking tickets', () => {
     expect(verifyTicket(ticket, key, { ...at, host: 'evil-gullhaven.leaking.fyi' })).toMatchObject({ ok: false, reason: 'elsewhere' })
   })
 
+  it('binds a ticket into the bay to its prefix, apart from the apex and the bay\'s subdomain', () => {
+    const bay = { ...claims, host: 'leaking.fyi/calmcove' }
+    const bayTicket = signTicket(bay, key)
+    expect(verifyTicket(bayTicket, key, { ...at, host: 'leaking.fyi/calmcove' })).toEqual({ ok: true, claims: bay })
+    for (const place of ['leaking.fyi', 'calmcove.leaking.fyi', 'www.leaking.fyi/calmcove', 'leaking.fyi/saltwick'])
+      expect(verifyTicket(bayTicket, key, { ...at, host: place })).toMatchObject({ ok: false, reason: 'elsewhere' })
+  })
+
   it('refuses a ticket from the second it expires', () => {
     const almost = new Date((claims.expiresAt - 1) * 1000)
     expect(verifyTicket(ticket, key, { ...at, now: almost }).ok).toBe(true)

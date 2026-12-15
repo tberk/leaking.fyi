@@ -1,21 +1,19 @@
 <script setup lang="ts">
 const { data: ports, refresh } = await useFetch('/api/ports', { default: () => [] })
-const { portUrl } = useSeaLinks()
+const { portUrl, portAddress } = useSeaLinks()
 
 // The chart is cached for a minute per host, so a port founded since it was
 // rendered is fetched in the browser: a new port is on the chart at once.
 // Not before hydration ends, when `useFetch` would answer from the payload.
 onNuxtReady(() => refresh())
 
-// The far island, on a domain of its own, is listed apart from the ports of the sea's subdomains.
-const seeded = computed(() => ports.value.filter(port => !port.public.founded && !portDomainOf(port.id)))
+// The far island, on a domain of its own, and the port in the capital's bay,
+// in the path of the root domain, are listed apart from the ports of the
+// sea's subdomains.
+const seeded = computed(() => ports.value.filter(port => !port.public.founded && !portDomainOf(port.id) && !isBayPort(port.id)))
 const islands = computed(() => ports.value.filter(port => !port.public.founded && portDomainOf(port.id)))
+const bay = computed(() => ports.value.filter(port => !port.public.founded && isBayPort(port.id)))
 const founded = computed(() => ports.value.filter(port => port.public.founded))
-
-function quayHost(id: string): string {
-  const url = portUrl(id)
-  return url ? new URL(url).host : id
-}
 
 useSeoMeta({
   title: 'leaking.fyi',
@@ -54,7 +52,7 @@ defineOgImage('Sea')
         :port-url="portUrl"
       />
       <figcaption class="mt-3 text-sm text-muted">
-        Each port lives on a host of its own. The chart shows what every port produces; prices are told only in port.
+        Each port lives on a host of its own, or in the capital's bay below a path of its own. The chart shows what every port produces; prices are told only in port.
       </figcaption>
     </figure>
 
@@ -75,7 +73,7 @@ defineOgImage('Sea')
             />
             {{ port.public.name }}
           </span>
-          <span class="mt-1 block font-mono text-xs text-dimmed">{{ quayHost(port.id) }}</span>
+          <span class="mt-1 block font-mono text-xs text-dimmed">{{ portAddress(port.id) }}</span>
           <span class="mt-3 flex flex-wrap gap-2">
             <UBadge
               v-for="good in port.public.produces"
@@ -89,6 +87,50 @@ defineOgImage('Sea')
         </a>
       </li>
     </ul>
+
+    <section
+      v-for="port in bay"
+      :key="port.id"
+      class="mt-10"
+      :aria-labelledby="`chart-bay-${port.id}`"
+      data-testid="bay-port"
+      :data-port="port.id"
+    >
+      <h2
+        :id="`chart-bay-${port.id}`"
+        class="font-semibold text-highlighted"
+      >
+        The capital's bay
+      </h2>
+      <p class="mt-1 max-w-2xl text-sm text-muted">
+        {{ port.public.name }} has no host of its own: it lies in the path of the capital's, and is found by the
+        <span class="font-mono">path</span> resolver. It shares the capital's origin, so its cookie is kept to its path.
+      </p>
+      <a
+        :href="portUrl(port.id) ?? undefined"
+        class="mt-3 block rounded-lg border border-default p-4 transition-colors hover:bg-elevated sm:max-w-[calc((100%-2rem)/3)]"
+      >
+        <span class="flex items-center gap-2 font-semibold text-highlighted">
+          <span
+            class="size-3 rounded-sm"
+            :style="{ backgroundColor: port.public.flag }"
+            aria-hidden="true"
+          />
+          {{ port.public.name }}
+        </span>
+        <span class="mt-1 block font-mono text-xs text-dimmed">{{ portAddress(port.id) }}</span>
+        <span class="mt-3 flex flex-wrap gap-2">
+          <UBadge
+            v-for="good in port.public.produces"
+            :key="good"
+            :icon="GOODS[good].icon"
+            :label="$t(`goods.${good}`)"
+            color="neutral"
+            variant="soft"
+          />
+        </span>
+      </a>
+    </section>
 
     <section
       v-for="port in islands"
@@ -120,7 +162,7 @@ defineOgImage('Sea')
           />
           {{ port.public.name }}
         </span>
-        <span class="mt-1 block font-mono text-xs text-dimmed">{{ quayHost(port.id) }}</span>
+        <span class="mt-1 block font-mono text-xs text-dimmed">{{ portAddress(port.id) }}</span>
         <span class="mt-3 flex flex-wrap gap-2">
           <UBadge
             v-for="good in port.public.produces"

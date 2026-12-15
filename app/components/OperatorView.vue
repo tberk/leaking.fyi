@@ -12,7 +12,7 @@ import type { OperatorResponse } from '#shared/types/operator'
  * and again every ten seconds while the page is in view.
  */
 const { data, error, refresh, status } = useFetch<OperatorResponse>('/api/operator', { key: 'operator', server: false })
-const { portUrl } = useSeaLinks()
+const { portUrl, portAddress } = useSeaLinks()
 
 // Until the page is mounted it shows what the server rendered, which has no
 // numbers, so hydration matches whenever the numbers arrive.
@@ -73,16 +73,13 @@ const tiles = computed(() => {
   ]
 })
 
-function quayHost(id: string): string {
-  const url = portUrl(id)
-  return url ? new URL(url).host : id
-}
-
 /** The resolver that finds a port on the host it is linked to. */
 function resolverOf(port: PublicTenant): string {
   if (port.public.founded)
     return 'lookup'
-  return quayHost(port.id) === portDomainOf(port.id) ? 'customDomain' : 'subdomain'
+  if (isBayPort(port.id))
+    return 'path'
+  return portAddress(port.id) === portDomainOf(port.id) ? 'customDomain' : 'subdomain'
 }
 
 function formatTime(iso: string): string {
@@ -265,10 +262,10 @@ defineOgImage('Sea')
                   />
                   {{ port.public.name }}
                 </a>
-                <span class="mt-0.5 block font-mono text-xs text-dimmed sm:hidden">{{ quayHost(port.id) }}</span>
+                <span class="mt-0.5 block font-mono text-xs text-dimmed sm:hidden">{{ portAddress(port.id) }}</span>
               </th>
               <td class="hidden py-2.5 pr-3 font-mono text-xs text-muted sm:table-cell">
-                {{ quayHost(port.id) }}
+                {{ portAddress(port.id) }}
               </td>
               <td class="py-2.5 pr-3">
                 <UBadge

@@ -1,7 +1,7 @@
 import type { SeaLeakRun, SeaLeakSummary } from '../../shared/types/leaks'
 import type { RandomIndex } from '../../shared/utils/captain-names'
 import { cryptoRandomIndex } from '../../shared/utils/captain-names'
-import { OPERATOR_SUBDOMAIN, portAliasHosts, portDomainOf, portHost } from '../../shared/utils/hosts'
+import { BAY_PORTS, OPERATOR_SUBDOMAIN, portAliasPlaces, portDomainOf, portPlace, splitPlace } from '../../shared/utils/hosts'
 import type { SitemapSide } from '../../shared/utils/site'
 import { ROOT_DOMAIN } from '../data/sea'
 import type { PathInit } from './leaks'
@@ -13,6 +13,7 @@ let running: Promise<SeaLeakRun> | null = null
 
 /** A host of the sea: the apex, its `www`, the operator host, or a port's, seeded or founded. */
 export interface SeaHost {
+  /** The host, followed by the path prefix of a port in the bay (`portPlace`). */
   host: string
   port: string | null
   founded: boolean
@@ -20,39 +21,53 @@ export interface SeaHost {
 
 /**
  * The hosts of the sea under a root domain: the apex, its `www`, the
- * operator host and every port, on the host `portHost` names, so the far
- * island on its own domain. A run checks them under `leaking.fyi`.
+ * operator host and every port, at the place `portPlace` names, so the far
+ * island on its own domain and the port in the bay below its prefix on the
+ * root domain. A run checks them under `leaking.fyi`.
  */
 export function listSeaHosts(rootDomain: string = ROOT_DOMAIN): SeaHost[] {
   return [
     { host: rootDomain, port: null, founded: false },
     { host: `www.${rootDomain}`, port: null, founded: false },
     { host: `${OPERATOR_SUBDOMAIN}.${rootDomain}`, port: null, founded: false },
-    ...listPorts().map(port => ({ host: portHost(port.id, rootDomain), port: port.id, founded: !!port.public.founded })),
+    ...listPorts().map(port => ({ host: portPlace(port.id, rootDomain), port: port.id, founded: !!port.public.founded })),
   ]
 }
 
 /** What a host's sitemap and social image must name, as the leak report checks them. */
 export interface LeakSite {
+  /** The place the host's site config names. */
   host: string
   side: SitemapSide
+  /** A place whose social image differs from this host's. */
   compareHost: string
+  /** The root domain, on which the places of the bay lie below their prefixes. */
+  rootDomain: string
+  /**
+   * The places of the bay whose sitemaps this host's `robots.txt` names, as
+   * crawlers read `robots.txt` only at the root of a host: the apex's.
+   */
+  baySitemaps: string[]
 }
 
 /**
  * What the sitemap and the social image of a host of the sea must name: a
- * port names its own host, or its own domain if it has one, which its site
+ * port names its own place, or its own domain if it has one, which its site
  * URL names on every host, and serves a port's pages; the apex and `www` name
- * the apex and serve its pages; the operator host names itself and serves
- * neither side's. The image of each is compared with the apex's, or, on the
- * apex, with the port `comparePort`'s, whose images differ from it.
+ * the apex, serve its pages, and name the sitemap of every port in the bay in
+ * their `robots.txt`; the operator host names itself and serves neither
+ * side's. The image of each is compared with the apex's, or, on the apex,
+ * with the port `comparePort`'s, whose images differ from it.
  */
 export function leakSiteOf(seaHost: { host: string, port: string | null }, rootDomain: string, comparePort: string): LeakSite {
+  const site = { rootDomain, baySitemaps: [] as string[] }
   if (seaHost.port)
-    return { host: portDomainOf(seaHost.port) ?? seaHost.host, side: 'port', compareHost: rootDomain }
-  if (seaHost.host === rootDomain || seaHost.host === `www.${rootDomain}`)
-    return { host: rootDomain, side: 'apex', compareHost: portHost(comparePort, rootDomain) }
-  return { host: seaHost.host, side: 'neither', compareHost: rootDomain }
+    return { ...site, host: portDomainOf(seaHost.port) ?? seaHost.host, side: 'port', compareHost: rootDomain }
+  if (seaHost.host === rootDomain || seaHost.host === `www.${rootDomain}`) {
+    const baySitemaps = BAY_PORTS.map(id => portPlace(id, rootDomain))
+    return { ...site, baySitemaps, host: rootDomain, side: 'apex', compareHost: portPlace(comparePort, rootDomain) }
+  }
+  return { ...site, host: seaHost.host, side: 'neither', compareHost: rootDomain }
 }
 
 /** How many founded ports' hosts a cookie check sends this host's cookie to. */
@@ -61,8 +76,9 @@ export const FOUNDED_HOSTS_SAMPLED = 3
 /**
  * The hosts that must refuse the session cookie of `host`: the apex, its
  * `www`, the operator host, every seeded port, a random few founded ports,
- * and `aliases`, the subdomain of the far island, which answers as the
- * island's port but is another host. With up to 200 founded ports, sending
+ * and `aliases`, the places that answer as a port away from its home: the
+ * subdomain of the far island, and the subdomain of the port in the bay and
+ * the bay on `www`. With up to 200 founded ports, sending
  * every host's cookie to every other host would make a run across the sea
  * quadratic; founded ports are served by the same code, and a different few
  * are checked each time.
@@ -76,9 +92,13 @@ export function otherSeaHosts(seaHosts: readonly SeaHost[], host: string, random
   return [...others.filter(other => !other.founded), ...sampled].map(other => other.host).concat(aliases.filter(alias => alias !== host))
 }
 
-/** Fetches a path of this app in-process as any host, with nobody's cookies. */
-export function fetchAsHost(host: string, path: string, init: PathInit = {}): Promise<Response> {
-  return useNitroApp().localFetch(path, { ...init, headers: { ...init.headers, host } })
+/**
+ * Fetches a path of this app in-process as any host, with nobody's cookies.
+ * The host is a place: a port in the bay is reached below its path prefix.
+ */
+export function fetchAsHost(place: string, path: string, init: PathInit = {}): Promise<Response> {
+  const { host, prefix } = splitPlace(place)
+  return useNitroApp().localFetch(prefix + path, { ...init, headers: { ...init.headers, host } })
 }
 
 /**
@@ -110,7 +130,7 @@ async function run(): Promise<SeaLeakRun> {
       canaries,
       fetch: (path, init) => fetchAsHost(host, path, init),
       fetchAs: fetchAsHost,
-      otherHosts: otherSeaHosts(seaHosts, host, cryptoRandomIndex, portAliasHosts(ROOT_DOMAIN)),
+      otherHosts: otherSeaHosts(seaHosts, host, cryptoRandomIndex, portAliasPlaces(ROOT_DOMAIN)),
       site: leakSiteOf({ host, port }, ROOT_DOMAIN, comparePort),
     })
     // A founded port closed or abandoned while the run checked it is no host

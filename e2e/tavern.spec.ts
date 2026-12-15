@@ -11,6 +11,8 @@ const ports = seededPorts.map(entry => entry.id)
 // The far island's subdomain sends a production build's pages on to its own
 // domain, which this server does not serve, so the browser never goes there.
 const island = 'farisle'
+// The bay has no subdomain of its own to start from or sail to by `quay()`.
+const bay = 'calmcove'
 const nameOf = (id: string) => seededPorts.find(entry => entry.id === id)!.public.name
 
 async function signOn(page: Page, at: string): Promise<void> {
@@ -23,17 +25,19 @@ async function signOn(page: Page, at: string): Promise<void> {
 }
 
 /**
- * A port whose tavern tells of a port a ship can sail to and whose price no
- * other test moves: not the blockaded Foamwell, not the far island, and not
+ * A port whose pages speak English, as this test reads them, and whose
+ * tavern tells of a port a ship can sail to and whose price no other test
+ * moves: not the blockaded Foamwell, not the far island or the bay, and not
  * the wool that the market test trades in Kelpford and Brinmouth. The server draws every day's
  * rumours from the pinned seed day, so this is the same port on any date.
  */
 function startingPort(): { start: string, subject: RumourSubject } {
   expect(seaEvent).toBe('blockade:foamwell')
   const seed = deriveSeaKey(seaSecret, 'day-seed')
-  for (const start of ports.filter(id => id !== island)) {
+  const english = seededPorts.filter(entry => entry.public.language === 'en').map(entry => entry.id)
+  for (const start of english.filter(id => id !== island && id !== bay)) {
     const subject = rumourSubject(seed, seaSeedDay, start, ports)!
-    if (subject.port !== 'foamwell' && subject.port !== island && !(subject.good === 'wool' && ['kelpford', 'brinmouth'].includes(subject.port)))
+    if (subject.port !== 'foamwell' && subject.port !== island && subject.port !== bay && !(subject.good === 'wool' && ['kelpford', 'brinmouth'].includes(subject.port)))
       return { start, subject }
   }
   throw new Error(`No tavern tells of a port this test can sail to on the seed day ${seaSeedDay}: pin another.`)

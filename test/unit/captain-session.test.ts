@@ -28,12 +28,17 @@ function withPayload(token: string, payload: unknown): string {
 
 describe('captainCookie', () => {
   it('uses the __Host- prefix, and Secure with it, on the hosts of the sea', () => {
-    expect(captainCookie('saltwick.leaking.fyi')).toEqual({ name: '__Host-captain', secure: true })
-    expect(captainCookie('farisle.tberk.com')).toEqual({ name: '__Host-captain', secure: true })
+    expect(captainCookie('saltwick.leaking.fyi')).toEqual({ name: '__Host-captain', secure: true, path: '/' })
+    expect(captainCookie('farisle.tberk.com')).toEqual({ name: '__Host-captain', secure: true, path: '/' })
   })
 
   it('keeps a plain name on *.localhost, which is served over HTTP', () => {
-    expect(captainCookie('saltwick.localhost')).toEqual({ name: 'captain', secure: false })
+    expect(captainCookie('saltwick.localhost')).toEqual({ name: 'captain', secure: false, path: '/' })
+    expect(captainCookie('localhost', '/calmcove')).toEqual({ name: 'captain', secure: false, path: '/calmcove' })
+  })
+
+  it('scopes the cookie of a port in the bay to its prefix, with __Secure-, as __Host- needs the root path', () => {
+    expect(captainCookie('leaking.fyi', '/calmcove')).toEqual({ name: '__Secure-captain', secure: true, path: '/calmcove' })
   })
 })
 
@@ -68,6 +73,18 @@ describe('signCaptainToken and verifyCaptainToken', () => {
   it('refuses a token for another host or port', () => {
     expect(verifyCaptainToken(token, key, { ...expected, host: 'gullhaven.leaking.fyi' })).toBeNull()
     expect(verifyCaptainToken(token, key, { ...expected, port: 'gullhaven' })).toBeNull()
+  })
+
+  it('tells the places of one host apart: a port in the bay, the apex and another prefix', () => {
+    const bayClaims = { ...claims, port: 'calmcove', host: 'leaking.fyi/calmcove' }
+    const bayToken = signCaptainToken(bayClaims, key)
+    const atBay = { host: 'leaking.fyi/calmcove', port: 'calmcove', now }
+    expect(verifyCaptainToken(bayToken, key, atBay)).toEqual(bayClaims)
+    expect(verifyCaptainToken(bayToken, key, { ...atBay, host: 'leaking.fyi' })).toBeNull()
+    expect(verifyCaptainToken(bayToken, key, { ...atBay, host: 'leaking.fyi/saltwick', port: 'saltwick' })).toBeNull()
+    expect(verifyCaptainToken(bayToken, key, { ...atBay, host: 'calmcove.leaking.fyi' })).toBeNull()
+    // A port's own cookie, taken into the bay, names another place and port.
+    expect(verifyCaptainToken(token, key, atBay)).toBeNull()
   })
 
   it('refuses a token whose claims were changed', () => {

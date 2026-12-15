@@ -55,10 +55,11 @@ export default defineEventHandler(async (event): Promise<VoyageResponse> => {
     }
   }
 
-  const host = portHost(to, rootDomain)
+  // Bound to the destination's place: its host, and its path prefix in the bay.
+  const host = portPlace(to, rootDomain)
   const expiresAt = Math.floor(now.getTime() / 1000) + TICKET_LIFETIME
   const ticket = signTicket({ id: result.ticket, captain: session.row.id, from, host, expiresAt }, key)
-  const url = new URL('/dock', portOrigin(getRequestURL(event), to, rootDomain))
+  const url = new URL(`${portBase(getRequestURL(event), to, rootDomain)}/dock`)
   url.searchParams.set('ticket', ticket)
 
   setResponseStatus(event, 201)

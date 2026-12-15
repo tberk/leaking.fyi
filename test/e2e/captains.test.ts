@@ -8,6 +8,7 @@ import { afterAll, describe, expect, it } from 'vitest'
 import type { CaptainResponse } from '../../shared/types/captains'
 import { seededPorts } from '../../server/data/sea'
 import { deriveSessionKey, signCaptainToken } from '../../server/utils/captain-session'
+import { isBayPort } from '../../shared/utils/hosts'
 import type { HostResponse } from '../utils'
 import { fetchWithHost } from '../utils'
 import { setupApp, TEST_SEA_SECRET } from './setup'
@@ -87,8 +88,9 @@ describe('signing on', async () => {
     for (const port of seededPorts.filter(port => port.id !== 'saltwick')) {
       const { res, captain } = await captainAt(hostOf(port.id), cookie)
       expect(captain).toBeNull()
-      // The host removes a cookie it cannot use.
-      expect(setCookies(res)).toEqual(['__Host-captain=; Max-Age=0; Path=/; HttpOnly; Secure; SameSite=Lax'])
+      // The host removes a cookie it cannot use. The bay reads only its own
+      // `__Secure-captain`, so it leaves a `__Host-` one alone.
+      expect(setCookies(res), port.id).toEqual(isBayPort(port.id) ? [] : ['__Host-captain=; Max-Age=0; Path=/; HttpOnly; Secure; SameSite=Lax'])
     }
     expect((await captainAt('leaking.fyi', cookie)).res.status).toBe(404)
   })

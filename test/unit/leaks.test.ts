@@ -147,15 +147,15 @@ function cleanPort(options: { ledger?: { port: string }[] } = {}) {
 }
 
 /** What a port's sitemap and social image must name. */
-const portSite = { host, side: 'port', compareHost: 'leaking.fyi' } as const
+const portSite = { host, side: 'port', compareHost: 'leaking.fyi', rootDomain: 'leaking.fyi', baySitemaps: [] } as const
 
-async function check(routes: Record<string, Route[] | Route>, options: { fetchAs?: HostFetcher, port?: string | null, host?: string, site?: Parameters<typeof checkHost>[0]['site'] } = {}) {
+async function check(routes: Record<string, Route[] | Route>, options: { fetchAs?: HostFetcher, port?: string | null, host?: string, site?: Parameters<typeof checkHost>[0]['site'], otherHosts?: string[] } = {}) {
   const report = await checkHost({
     host: options.host ?? host,
     port: options.port === undefined ? 'saltwick' : options.port,
     fetch: fetcher(routes),
     fetchAs: options.fetchAs ?? seaHosts(),
-    otherHosts,
+    otherHosts: options.otherHosts ?? otherHosts,
     site: options.site ?? portSite,
     canaries,
     now,
@@ -444,7 +444,7 @@ describe('the sitemap check', () => {
   it('passes the apex\'s sitemap on www, which names the apex\'s site', async () => {
     const { sitemap: result } = await check(
       { '/sitemap.xml': html(sitemap(['/', '/found', '/captains', '/leaks'], 'leaking.fyi')), '/robots.txt': robots('leaking.fyi') },
-      { host: 'www.leaking.fyi', port: null, site: { host: 'leaking.fyi', side: 'apex', compareHost: 'saltwick.leaking.fyi' } },
+      { host: 'www.leaking.fyi', port: null, site: { host: 'leaking.fyi', side: 'apex', compareHost: 'saltwick.leaking.fyi', rootDomain: 'leaking.fyi', baySitemaps: [] } },
     )
     expect(result).toMatchObject({ status: 'pass', detail: expect.stringContaining('listing 4 pages of leaking.fyi') })
   })
@@ -467,7 +467,7 @@ describe('the sitemap check', () => {
     expect(result).toMatchObject({ status: 'fail', detail: '/sitemap.xml lists /found and /leaks, which this host does not serve.' })
     const apex = await check(
       { '/sitemap.xml': html(sitemap(['/', '/market'], 'leaking.fyi')), '/robots.txt': robots('leaking.fyi') },
-      { host: 'leaking.fyi', port: null, site: { host: 'leaking.fyi', side: 'apex', compareHost: host } },
+      { host: 'leaking.fyi', port: null, site: { host: 'leaking.fyi', side: 'apex', compareHost: host, rootDomain: 'leaking.fyi', baySitemaps: [] } },
     )
     expect(apex.sitemap).toMatchObject({ status: 'fail', detail: '/sitemap.xml lists /market, which this host does not serve.' })
   })
@@ -586,6 +586,20 @@ describe('sessionCookieProblem', () => {
     expect(problem('saltwick.localhost', 'captain=x; Path=/; HttpOnly; SameSite=Lax')).toBeNull()
   })
 
+  it('accepts a __Secure- cookie scoped to the prefix of a port in the bay, and a plain one on localhost', () => {
+    expect(problem('leaking.fyi/calmcove', '__Secure-captain=x; Path=/calmcove; HttpOnly; Secure; SameSite=Lax')).toBeNull()
+    expect(problem('localhost/calmcove', 'captain=x; Path=/calmcove; HttpOnly; SameSite=Lax')).toBeNull()
+  })
+
+  it.each([
+    ['the root Path, which the apex\'s pages get', '__Secure-captain=x; Path=/; HttpOnly; Secure; SameSite=Lax', '__Secure-captain has Path=/, not Path=/calmcove.'],
+    ['the Path of another port', '__Secure-captain=x; Path=/saltwick; HttpOnly; Secure; SameSite=Lax', '__Secure-captain has Path=/saltwick, not Path=/calmcove.'],
+    ['no __Secure- prefix', 'captain=x; Path=/calmcove; HttpOnly; Secure; SameSite=Lax', 'captain has no __Secure- prefix, so a page over plain HTTP could set it for this place.'],
+    ['the prefix without Secure', '__Secure-captain=x; Path=/calmcove; HttpOnly; SameSite=Lax', '__Secure-captain has the __Secure- prefix but no Secure, so browsers refuse it.'],
+  ])('finds %s in the bay', (_, header, detail) => {
+    expect(problem('leaking.fyi/calmcove', header)).toBe(detail)
+  })
+
   it.each([
     ['a Domain', `${COOKIE}; Domain=.leaking.fyi`, '__Host-captain names Domain=.leaking.fyi, which hands it to every host below that domain.'],
     ['another Path', '__Host-captain=x; Path=/api; HttpOnly; Secure; SameSite=Lax', '__Host-captain has Path=/api, not Path=/.'],
@@ -597,5 +611,122 @@ describe('sessionCookieProblem', () => {
     ['the prefix without Secure', '__Host-captain=x; Path=/; HttpOnly; SameSite=Lax', '__Host-captain has the __Host- prefix but no Secure, so browsers refuse it.'],
   ])('finds %s', (_, header, detail) => {
     expect(problem(host, header)).toBe(detail)
+  })
+})
+
+/**
+ * The port in the capital's bay, Calmcove: its place is the root domain and
+ * its prefix, `leaking.fyi/calmcove`, as the app sees its paths below it.
+ */
+describe('a port in the bay', () => {
+  const bay = 'leaking.fyi/calmcove'
+  const BAY_COOKIE = '__Secure-captain=v1.token.signature; Max-Age=2592000; Path=/calmcove; HttpOnly; Secure; SameSite=Lax'
+  const baySite = { host: bay, side: 'port', compareHost: 'leaking.fyi', rootDomain: 'leaking.fyi', baySitemaps: [] } as const
+  const apexSite = { host: 'leaking.fyi', side: 'apex', compareHost: host, rootDomain: 'leaking.fyi', baySitemaps: [bay] } as const
+
+  /** The routes of the bay that leaks nothing: its pages and sitemap below its prefix. */
+  function cleanBay(cookie = BAY_COOKIE) {
+    const { routes } = cleanPort()
+    let name: string | null = null
+    const signedIn = (init: PathInit) => !!name && init.headers?.cookie === '__Secure-captain=v1.token.signature'
+    return {
+      ...routes,
+      '/': html(page(bay)),
+      '/sitemap.xml': html(sitemap(['/'], bay)),
+      '/robots.txt': robots(bay),
+      'POST /api/captain': (init: PathInit) => {
+        name = (JSON.parse(init.body!) as { name: string }).name
+        return new Response(JSON.stringify({ captain: { name } }), { status: 201, headers: { 'set-cookie': cookie } })
+      },
+      'GET /api/captain': (init: PathInit) => Response.json({ captain: signedIn(init) ? { name } : null }),
+      'DELETE /api/captain': (init: PathInit) => new Response(null, { status: signedIn(init) ? 204 : 404 }),
+      'GET /api/market': (init: PathInit) => signedIn(init)
+        ? Response.json({ port: 'calmcove', goods: [], ledger: [] })
+        : Response.json({ statusCode: 401 }, { status: 401 }),
+    } as Record<string, Route[] | Route>
+  }
+
+  const checkBay = (routes: Record<string, Route[] | Route>, fetchAs: HostFetcher = seaHosts()) =>
+    check(routes, { host: bay, port: 'calmcove', site: baySite, fetchAs, otherHosts: ['leaking.fyi', 'calmcove.leaking.fyi', 'www.leaking.fyi/calmcove', host] })
+
+  it('passes every check below its prefix', async () => {
+    const report = await checkBay(cleanBay())
+    expect(Object.values(report).map(item => [item.id, item.status])).toEqual([
+      ['cache', 'pass'],
+      ['payload', 'pass'],
+      ['cookie', 'pass'],
+      ['ledger', 'pass'],
+      ['sitemap', 'pass'],
+      ['image', 'pass'],
+    ])
+    expect(report.cookie!.detail).toBe('__Secure-captain is host-only with Path=/calmcove, HttpOnly, SameSite=Lax and Secure, the cached page holds no captain, and the 4 other hosts refuse it.')
+    expect(report.sitemap!.detail).toContain('listing one page of leaking.fyi/calmcove')
+  })
+
+  it('fails when the cache hands the bay the apex\'s page, which shares its host', async () => {
+    const { cache } = await checkBay({ ...cleanBay(), '/': [html(page(bay)), html(page('leaking.fyi'))] })
+    expect(cache).toMatchObject({ status: 'fail', detail: '/ was rendered for leaking.fyi.' })
+  })
+
+  it('fails a cookie that the apex\'s pages would get', async () => {
+    const { cookie } = await checkBay(cleanBay('__Secure-captain=v1.token.signature; Path=/; HttpOnly; Secure; SameSite=Lax'))
+    expect(cookie).toMatchObject({ status: 'fail', detail: '__Secure-captain has Path=/, not Path=/calmcove.' })
+  })
+
+  it('fails when the apex, the bay\'s subdomain or the bay on www takes its cookie', async () => {
+    for (const other of ['leaking.fyi', 'calmcove.leaking.fyi', 'www.leaking.fyi/calmcove']) {
+      const taking: HostFetcher = async (target, path) => target === other && path === '/api/captain'
+        ? Response.json({ captain: { name: 'anyone' } })
+        : seaHosts()(target, path)
+      const { cookie } = await checkBay(cleanBay(), taking)
+      expect(cookie).toMatchObject({ status: 'fail', detail: `${other} took the cookie of this host for the captain.` })
+    }
+  })
+
+  it('fails a sitemap of the bay that lists the apex\'s pages', async () => {
+    const { sitemap: result } = await checkBay({ ...cleanBay(), '/sitemap.xml': html(sitemap(['/'], 'leaking.fyi')) })
+    expect(result).toMatchObject({ status: 'fail', detail: '/sitemap.xml lists https://leaking.fyi/, not of leaking.fyi/calmcove.' })
+    const scoped = await checkBay({ ...cleanBay(), '/sitemap.xml': html(sitemap(['/', '/found'], bay)) })
+    expect(scoped.sitemap).toMatchObject({ status: 'fail', detail: '/sitemap.xml lists /found, which this host does not serve.' })
+  })
+
+  it('compares the bay\'s image with the apex\'s, at the same path below the apex\'s root', async () => {
+    const asked: string[] = []
+    const recording: HostFetcher = async (target, path) => {
+      asked.push(`${target} ${path}`)
+      return seaHosts()(target, path)
+    }
+    const { image } = await checkBay({ ...cleanBay(), '/': html(page(bay)) }, recording)
+    expect(image).toMatchObject({ status: 'pass' })
+    expect(asked.filter(request => request.endsWith(IMAGE))).toEqual([`${bay} ${IMAGE}`, `${bay} ${IMAGE}`, `leaking.fyi ${IMAGE}`])
+  })
+
+  describe('on the apex', () => {
+    const apexRoutes = (robotsTxt: string) => ({
+      '/': html(page('leaking.fyi')),
+      '/sitemap.xml': html(sitemap(['/', '/found'], 'leaking.fyi')),
+      '/robots.txt': () => new Response(robotsTxt),
+    })
+
+    it('passes a robots.txt that names the apex\'s sitemap and the bay\'s', async () => {
+      const { sitemap: result } = await check(
+        apexRoutes('User-agent: *\nDisallow:\n\nSitemap: https://leaking.fyi/sitemap.xml\nSitemap: https://leaking.fyi/calmcove/sitemap.xml\n'),
+        { host: 'leaking.fyi', port: null, site: apexSite },
+      )
+      expect(result).toMatchObject({ status: 'pass', detail: expect.stringMatching(/robots\.txt names it and those of leaking\.fyi\/calmcove\.$/) })
+    })
+
+    it('fails a robots.txt that leaves the bay\'s sitemap out, which crawlers find only there', async () => {
+      const { sitemap: result } = await check(apexRoutes('User-agent: *\nDisallow:\n\nSitemap: https://leaking.fyi/sitemap.xml\n'), { host: 'leaking.fyi', port: null, site: apexSite })
+      expect(result).toMatchObject({ status: 'fail', detail: '/robots.txt does not name the sitemap of leaking.fyi/calmcove, which crawlers find only here.' })
+    })
+
+    it('fails an apex sitemap that lists a page of the bay', async () => {
+      const { sitemap: result } = await check(
+        { ...apexRoutes('Sitemap: https://leaking.fyi/sitemap.xml\nSitemap: https://leaking.fyi/calmcove/sitemap.xml\n'), '/sitemap.xml': html(sitemap(['/', '/calmcove/'], 'leaking.fyi')) },
+        { host: 'leaking.fyi', port: null, site: apexSite },
+      )
+      expect(result).toMatchObject({ status: 'fail', detail: '/sitemap.xml lists https://leaking.fyi/calmcove/, not of leaking.fyi.' })
+    })
   })
 })

@@ -16,7 +16,7 @@ const { data, status, refresh } = useFetch<CaptainResponse>('/api/captain', {
 const captain = computed(() => data.value?.captain ?? null)
 const { data: ports } = useFetch('/api/ports', { key: 'ports', server: false, default: () => [] })
 const { data: today } = useFetch<TodayResponse>('/api/today', { key: 'today' })
-const { portUrl } = useSeaLinks()
+const { pageUrl, portUrl } = useSeaLinks()
 const { t } = useI18n()
 
 const name = ref(generateCaptainName())
@@ -240,7 +240,7 @@ const unitsAboard = computed(() => cargo.value.reduce((sum, item) => sum + item.
         class="mt-6 flex flex-wrap items-center gap-x-4 gap-y-2 rounded-lg bg-elevated/60 p-4"
       >
         <UButton
-          to="/market"
+          :to="pageUrl('/market')"
           external
           icon="i-lucide-store"
           :label="$t('captain.openMarket')"
