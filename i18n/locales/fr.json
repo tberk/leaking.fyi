@@ -97,7 +97,8 @@
     "port": "{port}, producteur de {first} et de {second}",
     "shipDocked": "Votre navire, à quai à {port}",
     "shipAtSea": "Votre navire, en mer de {from} à {to}",
-    "planned": "{port}, à fonder ici"
+    "planned": "{port}, à fonder ici",
+    "capital": "{capital}, la capitale"
   },
   "quay": {
     "kicker": "Le quai",

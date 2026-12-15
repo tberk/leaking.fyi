@@ -1,19 +1,10 @@
-import type { Page } from '@playwright/test'
-import { expect, test } from './fixtures'
+import { expect, test, hydrated, openShipsLog } from './fixtures'
 import { port } from '../playwright.config'
 import { PORT_NAME_HEADS, PORT_NAME_TAILS } from '../shared/utils/port-names'
 
 const apex = `http://localhost:${port}`
 const quay = (id: string) => `http://${id}.localhost:${port}`
 const saltwick = quay('saltwick')
-
-/** Waits until the page is hydrated, so a click reaches Vue. */
-async function hydrated(page: Page): Promise<void> {
-  await page.waitForFunction(() => {
-    const app = (document.querySelector('#__nuxt') as { __vue_app__?: { $nuxt?: { isHydrating?: boolean } } } | null)?.__vue_app__
-    return app?.$nuxt?.isHydrating === false
-  })
-}
 
 test('founds a port on the apex, takes office on its host, and a captain sails there and trades', async ({ page, browser }) => {
   await page.goto(`${apex}/`)
@@ -65,7 +56,7 @@ test('founds a port on the apex, takes office on its host, and a captain sails t
   expect(await page.context().cookies(saltwick)).toEqual([])
 
   // The ship's log says the lookup resolver found it, and that nothing leaks.
-  await page.getByRole('button', { name: 'Ship\'s log' }).click()
+  await openShipsLog(page)
   await expect(page.getByTestId('resolution-matched-by')).toHaveText('The lookup resolver')
   const report = page.getByTestId('leak-report')
   for (const check of ['cache', 'payload', 'cookie', 'ledger', 'sitemap', 'image'])

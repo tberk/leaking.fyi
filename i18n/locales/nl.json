@@ -97,7 +97,8 @@
     "port": "{port}, dat {first} en {second} maakt",
     "shipDocked": "Je schip, aangemeerd in {port}",
     "shipAtSea": "Je schip, op zee van {from} naar {to}",
-    "planned": "{port}, hier te stichten"
+    "planned": "{port}, hier te stichten",
+    "capital": "{capital}, de hoofdstad"
   },
   "quay": {
     "kicker": "De kade",

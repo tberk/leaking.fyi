@@ -1,3 +1,4 @@
+import type { Page } from '@playwright/test'
 import { test as base } from '@playwright/test'
 import { waitBeforeMidnight } from '../test/midnight'
 
@@ -26,3 +27,20 @@ export const test = base.extend<{ clearOfMidnight: undefined }>({
 // What a port's pages say, in its language.
 export { describeTrade } from '../app/utils/sea-text'
 export { translator } from '../test/i18n'
+
+/**
+ * Waits until Nuxt has hydrated the page: a click before then never reaches
+ * Vue, and what is typed into a server-rendered form is lost.
+ */
+export async function hydrated(page: Page): Promise<void> {
+  await page.waitForFunction(() => {
+    const app = (document.querySelector('#__nuxt') as { __vue_app__?: { $nuxt?: { isHydrating?: boolean } } } | null)?.__vue_app__
+    return app?.$nuxt?.isHydrating === false
+  })
+}
+
+/** Opens the ship's log of the page, once the page is hydrated. */
+export async function openShipsLog(page: Page): Promise<void> {
+  await hydrated(page)
+  await page.getByRole('button', { name: 'Ship\'s log' }).click()
+}

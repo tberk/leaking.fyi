@@ -97,7 +97,8 @@
     "port": "{port}, which produces {first} and {second}",
     "shipDocked": "Your ship, docked at {port}",
     "shipAtSea": "Your ship, at sea from {from} to {to}",
-    "planned": "{port}, to be founded here"
+    "planned": "{port}, to be founded here",
+    "capital": "{capital}, the capital"
   },
   "quay": {
     "kicker": "The quay",

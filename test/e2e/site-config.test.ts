@@ -10,6 +10,14 @@ import { setupApp } from './setup'
 const WWW = `www.${APEX}`
 const OPERATOR = `harbourmaster.${APEX}`
 const seededHosts = seededPorts.map(port => hostOf(port.id))
+/** Every robots.txt crawlers read on the apex names the apex's sitemap and the bay's. */
+const apexSitemaps = [`https://${APEX}/sitemap.xml`, `https://${hostOf('calmcove')}/sitemap.xml`]
+
+/**
+ * The URL of the quay of a site: a host's root, or a place in the path
+ * without the trailing slash, as its sitemap and its canonical link give it.
+ */
+const quayOf = (site: string) => site.includes('/') ? `https://${site}` : `https://${site}/`
 
 /** The pages a sitemap lists, as `host`'s sitemap holds them. */
 async function sitemapOf(host: string): Promise<string[]> {
@@ -65,7 +73,7 @@ describe('site config per host', async () => {
     })
 
     it.each(seededHosts)('of %s lists its own quay, and no page of the apex', async (host) => {
-      expect(await sitemapOf(host)).toEqual([`https://${host}/`])
+      expect(await sitemapOf(host)).toEqual([quayOf(host)])
     })
 
     it('of the operator host lists only its own page with no scope', async () => {
@@ -87,13 +95,13 @@ describe('site config per host', async () => {
     it('names the host\'s own sitemap on the apex and on every seeded port, and lets crawlers in', async () => {
       for (const host of [APEX, ...seededHosts]) {
         const robots = await robotsOf(host)
-        expect(readRobotsSitemaps(robots), host).toEqual([`https://${host}/sitemap.xml`])
+        expect(readRobotsSitemaps(robots), host).toEqual(host === APEX ? apexSitemaps : [`https://${host}/sitemap.xml`])
         expect(disallowsAll(robots), host).toBe(false)
       }
     })
 
-    it('names the apex\'s sitemap on www', async () => {
-      expect(readRobotsSitemaps(await robotsOf(WWW))).toEqual([`https://${APEX}/sitemap.xml`])
+    it('names the apex\'s sitemap and the bay\'s on www', async () => {
+      expect(readRobotsSitemaps(await robotsOf(WWW))).toEqual(apexSitemaps)
     })
 
     it('keeps crawlers off the operator host', async () => {
@@ -107,8 +115,8 @@ describe('site config per host', async () => {
     it('names each host\'s own site, and www the apex\'s', async () => {
       for (const [host, site] of [[APEX, APEX], [WWW, APEX], [OPERATOR, OPERATOR], ...seededHosts.map(item => [item, item])] as const) {
         const page = (await fetchWithHost('/', host, html)).body
-        expect(canonicalOf(page), host).toBe(`https://${site}/`)
-        expect(metaOf(page, 'property', 'og:url'), host).toBe(`https://${site}/`)
+        expect(canonicalOf(page), host).toBe(quayOf(site))
+        expect(metaOf(page, 'property', 'og:url'), host).toBe(quayOf(site))
       }
       expect(canonicalOf((await fetchWithHost('/captains', APEX, html)).body)).toBe(`https://${APEX}/captains`)
     })
@@ -127,7 +135,7 @@ describe('site config per host', async () => {
       expect(canonicalOf((await fetchWithHost('/found', APEX, forged)).body)).toBe(`https://${APEX}/found`)
       expect(canonicalOf((await fetchWithHost('/market', hostOf('tidemoor'), forged)).body)).toBe(`https://${hostOf('tidemoor')}/market`)
       expect(readRobotsSitemaps(await (await fetchWithHost('/robots.txt', APEX, { 'x-forwarded-host': 'evil.example' })).body))
-        .toEqual([`https://${APEX}/sitemap.xml`])
+        .toEqual(apexSitemaps)
     })
   })
 
@@ -153,8 +161,10 @@ describe('site config per host', async () => {
     it('names each host\'s site, and the apex\'s on www', async () => {
       for (const [host, site] of [[APEX, APEX], [WWW, APEX], [OPERATOR, OPERATOR], ...seededHosts.map(item => [item, item])] as const) {
         const { url } = await imageOf(host)
-        expect(url.origin, host).toBe(`https://${site}`)
-        expect(url.pathname, host).toMatch(/^\/_og\/d\/.+\.png$/)
+        const [origin, prefix = ''] = site.split(/(?=\/)/)
+        expect(url.origin, host).toBe(`https://${origin}`)
+        expect(url.pathname.startsWith(`${prefix}/_og/d/`), host).toBe(true)
+        expect(url.pathname, host).toMatch(/\.png$/)
       }
     })
 
@@ -181,8 +191,11 @@ describe('site config per host', async () => {
 
     it('differs between ports, and from the apex\'s', async () => {
       const images = await Promise.all([APEX, ...seededHosts].map(async (host) => {
-        const { path } = await imageOf(host)
-        return (await fetchBytesWithHost(path, host)).body.toString('base64')
+        // Fetched from the URL's own host: the bay's path already holds its prefix.
+        const { url, path } = await imageOf(host)
+        const image = await fetchBytesWithHost(path, url.host)
+        expect(image.status, host).toBe(200)
+        return image.body.toString('base64')
       }))
       expect(new Set(images).size).toBe(images.length)
     })

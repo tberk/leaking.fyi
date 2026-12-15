@@ -151,6 +151,36 @@ const shipMark = computed(() => {
       >N</text>
     </g>
 
+    <g
+      :transform="`translate(${CAPITAL.x} ${CAPITAL.y})`"
+      role="img"
+      :aria-label="$t('map.capital', { capital: SEA_ROOT_DOMAIN })"
+      data-testid="sea-map-capital"
+    >
+      <rect
+        x="-9"
+        y="-9"
+        width="18"
+        height="18"
+        rx="2"
+        transform="rotate(45)"
+        class="fill-neutral-700 dark:fill-neutral-300"
+      />
+      <rect
+        x="-4"
+        y="-4"
+        width="8"
+        height="8"
+        transform="rotate(45)"
+        class="fill-sky-50 dark:fill-sky-950"
+      />
+      <text
+        y="34"
+        text-anchor="middle"
+        class="fill-neutral-700 text-[15px] font-medium dark:fill-neutral-300"
+      >{{ SEA_ROOT_DOMAIN }}</text>
+    </g>
+
     <line
       v-if="shipMark?.route"
       :x1="shipMark.route.from.x"

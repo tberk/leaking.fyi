@@ -12,6 +12,13 @@ import { deriveSeaKey, openToken, signToken, useSeaKey } from './sea-secret'
  * set or overwrite it. The signature names the host and the port as well, so
  * a cookie copied to another host is refused there too.
  *
+ * A port in the capital's bay shares its host with the apex, and the browser
+ * keeps the paths of one origin apart only by `Path`. Its cookie is scoped to
+ * the port's prefix, `Path=/calmcove`, so the apex's pages never get it, and
+ * named `__Secure-captain`, as `__Host-` requires `Path=/`. Its signature
+ * names the place, the host with the prefix, and the port, which the server
+ * checks against the port the request resolved to.
+ *
  * The cookie is not sealed with h3's `useSession`: that sets a cookie on every
  * request that reads a session, a stranger's included, and the session holds
  * an id that is no secret, so a signature is all it needs.
@@ -23,7 +30,10 @@ export interface CaptainClaims {
   captain: string
   /** The port the cookie was issued in. */
   port: string
-  /** The host the cookie was issued for, as the module normalises it. */
+  /**
+   * The place the cookie was issued for: the host, as the module normalises
+   * it, followed by the path prefix of a port in the bay (`portPlace`).
+   */
   host: string
   /** When the cookie was issued, in seconds since the epoch. */
   issuedAt: number
@@ -44,13 +54,18 @@ export function isLoopbackHost(host: string): boolean {
 }
 
 /**
- * The cookie of a host. `__Host-` needs `Secure`, which browsers accept only
- * over HTTPS, so `*.localhost` in development and tests keeps a plain name.
+ * The cookie of a host, and of a path prefix in the bay. `__Host-` and
+ * `__Secure-` need `Secure`, which browsers accept only over HTTPS, so
+ * `*.localhost` in development and tests keeps a plain name. In the bay the
+ * cookie is scoped to the port's prefix, which `__Host-` does not allow.
  */
-export function captainCookie(host: string): { name: string, secure: boolean } {
-  return isLoopbackHost(host)
-    ? { name: 'captain', secure: false }
-    : { name: '__Host-captain', secure: true }
+export function captainCookie(host: string, prefix = ''): { name: string, secure: boolean, path: string } {
+  const path = prefix || '/'
+  if (isLoopbackHost(host))
+    return { name: 'captain', secure: false, path }
+  return prefix
+    ? { name: '__Secure-captain', secure: true, path }
+    : { name: '__Host-captain', secure: true, path }
 }
 
 /** The key that signs session cookies, derived from the sea's secret for this purpose alone. */
@@ -101,17 +116,30 @@ export function useSessionKey(): Buffer | null {
   return useSeaKey('captain-session')
 }
 
-/** The host and port of a request on a port's host. */
-export function requirePortHost(event: H3Event): { host: string, port: string } {
-  const tenant = requireTenant(event)
-  const host = getTenancy(event)?.host
-  if (!host)
-    throw createError({ status: 404 })
-  return { host, port: tenant.id }
+/** Where a request on a port was resolved, and the port. */
+export interface PortRequest {
+  /** The host, as the module normalises it. */
+  host: string
+  /** The path prefix of a port in the bay, such as `/calmcove`, or empty. */
+  prefix: string
+  /** The host followed by the prefix, which tickets and cookies are bound to. */
+  place: string
+  port: string
 }
 
-function cookieOptions(secure: boolean) {
-  return { path: '/', httpOnly: true, secure, sameSite: 'lax' as const }
+/** Where a request on a port was resolved, and the port; a 404 anywhere else. */
+export function requirePortHost(event: H3Event): PortRequest {
+  const tenant = requireTenant(event)
+  const tenancy = getTenancy(event)
+  const host = tenancy?.host
+  if (!host)
+    throw createError({ status: 404 })
+  const prefix = (tenancy.state === 'tenant' && tenancy.pathPrefix) || ''
+  return { host, prefix, place: host + prefix, port: tenant.id }
+}
+
+function cookieOptions(cookie: { secure: boolean, path: string }) {
+  return { path: cookie.path, httpOnly: true, secure: cookie.secure, sameSite: 'lax' as const }
 }
 
 /**
@@ -120,13 +148,13 @@ function cookieOptions(secure: boolean) {
  * is removed, so the browser stops sending it.
  */
 export function readCaptainSession(event: H3Event): CaptainClaims | null {
-  const { host, port } = requirePortHost(event)
-  const cookie = captainCookie(host)
+  const { host, prefix, place, port } = requirePortHost(event)
+  const cookie = captainCookie(host, prefix)
   const token = getCookie(event, cookie.name)
   if (!token)
     return null
   const key = useSessionKey()
-  const claims = key ? verifyCaptainToken(token, key, { host, port, now: new Date() }) : null
+  const claims = key ? verifyCaptainToken(token, key, { host: place, port, now: new Date() }) : null
   if (!claims && key)
     clearCaptainSession(event)
   return claims
@@ -134,30 +162,32 @@ export function readCaptainSession(event: H3Event): CaptainClaims | null {
 
 /** Sets this host's session cookie for a captain. */
 export function startCaptainSession(event: H3Event, captain: string): void {
-  const { host, port } = requirePortHost(event)
+  const { host, prefix, place, port } = requirePortHost(event)
   const key = useSessionKey()
   if (!key)
     throw createError({ status: 503, statusText: 'Captains cannot sign on at the moment' })
-  const cookie = captainCookie(host)
-  const claims: CaptainClaims = { captain, port, host, issuedAt: Math.floor(Date.now() / 1000) }
+  const cookie = captainCookie(host, prefix)
+  const claims: CaptainClaims = { captain, port, host: place, issuedAt: Math.floor(Date.now() / 1000) }
   setCookie(event, cookie.name, signCaptainToken(claims, key), {
-    ...cookieOptions(cookie.secure),
+    ...cookieOptions(cookie),
     maxAge: SESSION_MAX_AGE,
   })
 }
 
 /** Removes this host's session cookie. */
 export function clearCaptainSession(event: H3Event): void {
-  const { host } = requirePortHost(event)
-  const cookie = captainCookie(host)
-  deleteCookie(event, cookie.name, cookieOptions(cookie.secure))
+  const { host, prefix } = requirePortHost(event)
+  const cookie = captainCookie(host, prefix)
+  deleteCookie(event, cookie.name, cookieOptions(cookie))
 }
 
 /**
  * Refuses a request that a page of another origin sent, such as another port
  * posting to this one: browsers name the origin of every `POST` and `DELETE`.
  * The cookie's `SameSite=Lax` does not cover this, as all ports are one site.
- * In-process calls, such as the leak report's, send no origin.
+ * In-process calls, such as the leak report's, send no origin. The bay shares
+ * its origin with the apex, whose pages are the app's own and never post to
+ * a port: the browser cannot tell them apart, as the path guide says.
  */
 export function assertSameOrigin(event: H3Event): void {
   const origin = getRequestHeader(event, 'origin')

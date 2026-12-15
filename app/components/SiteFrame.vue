@@ -20,11 +20,12 @@ useHead(() => ({
   },
 }))
 
-// When and for which host this page was rendered on the server. A cached page
-// keeps the mark of the render it came from, which is what the leak report
-// reads to tell whose cache entry a response came from.
+// When and for which host this page was rendered on the server: its place,
+// with the path prefix of a port in the bay, which shares its host with the
+// apex. A cached page keeps the mark of the render it came from, which is
+// what the leak report reads to tell whose cache entry a response came from.
 const rendered = useState('rendered', () => ({
-  host: tenancy.value?.host ?? '',
+  host: tenancy.value ? placeOf(tenancy.value) : '',
   at: new Date().toISOString(),
 }))
 </script>

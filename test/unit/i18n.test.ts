@@ -61,9 +61,9 @@ describe('the languages of the sea', () => {
       expect(t(`flags.${colour}`)).not.toBe(`flags.${colour}`)
   })
 
-  it('gives the seeded ports two English and one each of the other languages, and the far island English', () => {
+  it('gives the seeded ports two English and one each of the other languages, and the far island and the bay English', () => {
     const spoken = seededPorts.map(port => port.public.language).sort()
-    expect(spoken).toEqual(['de', 'en', 'en', 'en', 'es', 'fr', 'nl'])
+    expect(spoken).toEqual(['de', 'en', 'en', 'en', 'en', 'es', 'fr', 'nl'])
     expect(Object.fromEntries(seededPorts.map(port => [port.id, port.public.language]))).toEqual({
       saltwick: 'en',
       brinmouth: 'en',
@@ -72,6 +72,7 @@ describe('the languages of the sea', () => {
       foamwell: 'es',
       gullhaven: 'nl',
       farisle: 'en',
+      calmcove: 'en',
     })
   })
 

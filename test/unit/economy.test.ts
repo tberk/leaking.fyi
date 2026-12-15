@@ -32,8 +32,10 @@ const saltwick: EconomyPort = { id: 'saltwick', produces: ['salt', 'fish'], want
 
 describe('the seeded ports', () => {
   it('produce and want every good at two ports each on the sea\'s subdomains, and never want what they produce', () => {
-    expect(seededPorts).toHaveLength(7)
-    const subdomainPorts = seededPorts.filter(port => port.id !== 'farisle')
+    expect(seededPorts).toHaveLength(8)
+    // The far island and the port in the capital's bay were added to the six.
+    const subdomainPorts = seededPorts.filter(port => port.id !== 'farisle' && port.id !== 'calmcove')
+    expect(subdomainPorts).toHaveLength(6)
     for (const good of GOOD_IDS) {
       expect(subdomainPorts.filter(port => port.public.produces.includes(good)), `${good} produced`).toHaveLength(2)
       expect(subdomainPorts.filter(port => port.wants.includes(good)), `${good} wanted`).toHaveLength(2)
@@ -43,6 +45,12 @@ describe('the seeded ports', () => {
       expect(port.wants).toHaveLength(2)
       expect(port.wants.filter(good => port.public.produces.includes(good))).toEqual([])
     }
+  })
+
+  it('produce, and want, a pair of goods no other seeded port does', () => {
+    const pairs = (goods: (port: typeof seededPorts[number]) => string[]) => seededPorts.map(port => [...goods(port)].sort().join('+'))
+    expect(new Set(pairs(port => port.public.produces)).size).toBe(seededPorts.length)
+    expect(new Set(pairs(port => port.wants)).size).toBe(seededPorts.length)
   })
 
   it('have ids, names, flags, places and canaries of their own', () => {

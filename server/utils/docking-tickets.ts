@@ -7,7 +7,8 @@ import { deriveSeaKey, openToken, signToken, useSeaKey } from './sea-secret'
  * ticket, and the browser takes it to the destination's `/dock`, which swaps
  * it for a session cookie of its own. A ticket is signed with a key derived
  * from `NUXT_SEA_SECRET`, holds for a minute, and names the captain, the port
- * it was issued in and the exact host it may be used on. It is used once: the
+ * it was issued in and the exact host it may be used on, with the path
+ * prefix of a port in the bay, which shares its host with the apex. It is used once: the
  * captain's row keeps the id of the one ticket that may still dock, and
  * docking clears it (see `server/utils/voyages.ts`).
  */
@@ -20,7 +21,11 @@ export interface TicketClaims {
   captain: string
   /** The port the ticket was issued in. */
   from: string
-  /** The one host the ticket may be used on, as the module normalises it. */
+  /**
+   * The one place the ticket may be used at: the host, as the module
+   * normalises it, followed by the path prefix of a port in the bay, such as
+   * `leaking.fyi/calmcove` (`portPlace`).
+   */
   host: string
   /** When the ticket stops holding, in seconds since the epoch. */
   expiresAt: number
@@ -69,8 +74,8 @@ export type TicketCheck
     | { ok: false, reason: 'elsewhere' | 'expired', claims: TicketClaims }
 
 /**
- * Checks a ticket presented at `host`: its signature, the host it names and
- * its age. Whether it was used already is for the database to say.
+ * Checks a ticket presented at `host`, a place with the path prefix of a port
+ * in the bay: its signature, the place it names and its age. Whether it was used already is for the database to say.
  *
  * The signature is checked first, so nothing a ticket claims is believed, nor
  * told back, before it is known to come from this server.

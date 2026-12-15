@@ -1,18 +1,10 @@
 import type { Page } from '@playwright/test'
-import { expect, test } from './fixtures'
+import { expect, test, hydrated } from './fixtures'
 import { port } from '../playwright.config'
 
 const apex = `http://localhost:${port}`
 const quay = (id: string) => `http://${id}.localhost:${port}`
 const saltwick = quay('saltwick')
-
-/** Waits until the page is hydrated, so a click reaches Vue. */
-async function hydrated(page: Page): Promise<void> {
-  await page.waitForFunction(() => {
-    const app = (document.querySelector('#__nuxt') as { __vue_app__?: { $nuxt?: { isHydrating?: boolean } } } | null)?.__vue_app__
-    return app?.$nuxt?.isHydrating === false
-  })
-}
 
 /** The flag colour `<html>` is painted with. */
 function flagOf(page: Page): Promise<string> {

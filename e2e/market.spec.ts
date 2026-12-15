@@ -1,5 +1,5 @@
 import type { Locator, Page } from '@playwright/test'
-import { describeTrade, expect, test, translator } from './fixtures'
+import { describeTrade, expect, test, translator, hydrated, openShipsLog } from './fixtures'
 import { port, seaEvent } from '../playwright.config'
 
 const apex = `http://localhost:${port}`
@@ -19,17 +19,6 @@ async function signOn(page: Page, at: string, t = en): Promise<string> {
   await page.getByRole('button', { name: t('captain.signOn.action', { captain: name }) }).click()
   await expect(page.getByTestId('captain-name')).toHaveText(name)
   return name
-}
-
-/**
- * Waits until the page is hydrated: the market renders on the server, and
- * what is typed into it before Vue takes over is lost.
- */
-async function hydrated(page: Page): Promise<void> {
-  await page.waitForFunction(() => {
-    const app = (document.querySelector('#__nuxt') as { __vue_app__?: { $nuxt?: { isHydrating?: boolean } } } | null)?.__vue_app__
-    return app?.$nuxt?.isHydrating === false
-  })
 }
 
 /** Sets the units of a good's card, and returns the total its button quotes for `side`, in the page's language. */
@@ -106,7 +95,7 @@ test('buys wool cheap in Kelpford and sells it dear in Brinmouth, for a profit',
 
   // The ship's log on Brinmouth: the ledger holds Brinmouth's trades only.
   await page.goto(`${brinmouth}/market`)
-  await page.getByRole('button', { name: 'Ship\'s log' }).click()
+  await openShipsLog(page)
   const report = page.getByTestId('leak-report')
   for (const check of ['cache', 'payload', 'cookie', 'ledger', 'sitemap', 'image'])
     await expect(report.locator(`[data-check="${check}"]`)).toHaveAttribute('data-status', 'pass')

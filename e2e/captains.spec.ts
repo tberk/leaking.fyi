@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test'
-import { expect, test } from './fixtures'
+import { expect, test, openShipsLog } from './fixtures'
 import { port } from '../playwright.config'
 
 const apex = `http://localhost:${port}`
@@ -16,7 +16,7 @@ async function signOn(page: Page): Promise<string> {
 }
 
 async function leakReport(page: Page) {
-  await page.getByRole('button', { name: 'Ship\'s log' }).click()
+  await openShipsLog(page)
   return page.getByTestId('leak-report')
 }
 
@@ -70,9 +70,10 @@ test('passes the cookie check on every host while a captain is signed on', async
 test('shows the cookie check passing on every host on /leaks', async ({ page }) => {
   await page.goto(`${apex}/leaks`)
   const cells = page.locator('td[data-check="cookie"]')
-  // The apex, www, the operator host and the seven seeded ports, the far
-  // island on its own domain among them, and any port another test founded.
-  await expect(cells.nth(9)).toBeVisible()
+  // The apex, www, the operator host and the eight seeded ports, the far
+  // island on its own domain and the bay among them, and any port another
+  // test founded.
+  await expect(cells.nth(10)).toBeVisible()
   for (const cell of await cells.all())
     await expect(cell).toHaveAttribute('data-status', 'pass')
 })

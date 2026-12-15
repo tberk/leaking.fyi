@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test'
-import { expect, test } from './fixtures'
+import { expect, test, openShipsLog } from './fixtures'
 import { port } from '../playwright.config'
 import type { FoundingRequest } from '../shared/types/harbour-office'
 import type { OperatorResponse } from '../shared/types/operator'
@@ -95,7 +95,7 @@ test('shows every port on the operator host, and the cache numbers move as a fou
   expect(await stat(page, 'hit-rate')).toBeGreaterThan(0)
 
   // The ship's log: a reserved subdomain, no port, and the lookup resolver never asked.
-  await page.getByRole('button', { name: 'Ship\'s log' }).click()
+  await openShipsLog(page)
   await expect(page.getByTestId('resolution-matched-by')).toHaveText(`The root domain localhost, with harbourmaster as a reserved subdomain`)
   await expect(page.getByTestId('resolution-port')).toHaveText('None: the operator host is no port')
   await expect(page.getByTestId('resolution-lookup-resolver')).toHaveText('Not asked: a reserved subdomain never reaches a resolver')

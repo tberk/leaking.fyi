@@ -97,7 +97,8 @@
     "port": "{port}, que produce {first} y {second}",
     "shipDocked": "Tu barco, atracado en {port}",
     "shipAtSea": "Tu barco, en el mar de {from} a {to}",
-    "planned": "{port}, por fundar aquí"
+    "planned": "{port}, por fundar aquí",
+    "capital": "{capital}, la capital"
   },
   "quay": {
     "kicker": "El muelle",

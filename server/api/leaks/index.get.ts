@@ -14,13 +14,15 @@ export default defineEventHandler((event) => {
 
   const rootDomain = rootDomainOf(tenancy)
   const port = getTenant(event)?.id ?? null
+  // A port in the bay shares its host with the apex: it is told apart by its prefix.
+  const place = placeOf(tenancy)
   return checkHost({
-    host: tenancy.host,
+    host: place,
     port,
     canaries: listCanaries(),
     fetch: (path, init) => tenantFetch(event, path, { ...init, forwardHeaders: false }),
     fetchAs: fetchAsHost,
-    otherHosts: rootDomain ? otherSeaHosts(listSeaHosts(rootDomain), tenancy.host, cryptoRandomIndex, portAliasHosts(rootDomain)) : [],
-    site: leakSiteOf({ host: tenancy.host, port }, rootDomain ?? ROOT_DOMAIN, listSeededPorts()[0]!.id),
+    otherHosts: rootDomain ? otherSeaHosts(listSeaHosts(rootDomain), place, cryptoRandomIndex, portAliasPlaces(rootDomain)) : [],
+    site: leakSiteOf({ host: place, port }, rootDomain ?? ROOT_DOMAIN, listSeededPorts()[0]!.id),
   })
 })

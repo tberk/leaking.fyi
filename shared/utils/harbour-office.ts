@@ -69,20 +69,26 @@ const CHART = { width: 1000, height: 600, margin: 60 }
 /** The compass rose in the chart's corner, which no port may sit on. */
 const COMPASS = { x: 910, y: 520, clearance: 70 }
 
+/**
+ * The capital, the apex `leaking.fyi`, drawn on the chart with the port of
+ * its bay beside it. No anchorage covers its mark or its name.
+ */
+export const CAPITAL: ChartPoint = { x: 480, y: 300 }
+
 /** How far a seeded port's name and goods reach from its point, which no anchorage may cover. */
 const SEEDED_CLEARANCE = { x: 70, y: 60 }
 
 /**
  * The spots where a port can be founded: the points of a grid over the chart,
- * away from its edge, from the compass rose and from the seeded ports, whose
- * names and goods are written around them. A founded port takes one, so the
+ * away from its edge, from the compass rose, and from the capital and the
+ * seeded ports, whose names and goods are written around them. A founded port takes one, so the
  * sea has room for every founded port it holds at once.
  */
 export function anchorages(seeded: readonly ChartPoint[]): ChartPoint[] {
   const spots: ChartPoint[] = []
   for (let y = CHART.margin; y <= CHART.height - CHART.margin; y += ANCHORAGE_SPACING) {
     for (let x = CHART.margin; x <= CHART.width - CHART.margin; x += ANCHORAGE_SPACING) {
-      const nearSeeded = seeded.some(port => Math.abs(port.x - x) < SEEDED_CLEARANCE.x && Math.abs(port.y - y) < SEEDED_CLEARANCE.y)
+      const nearSeeded = [...seeded, CAPITAL].some(port => Math.abs(port.x - x) < SEEDED_CLEARANCE.x && Math.abs(port.y - y) < SEEDED_CLEARANCE.y)
       const onCompass = Math.hypot(COMPASS.x - x, COMPASS.y - y) < COMPASS.clearance
       if (!nearSeeded && !onCompass)
         spots.push({ x, y })

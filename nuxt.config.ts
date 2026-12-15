@@ -193,11 +193,14 @@ export default defineNuxtConfig({
     // The far island, on a domain of its own: `farisle.tberk.com`.
     customDomains: customDomainsOf(),
     // A port's own domain first, then the seeded ports on their subdomains,
-    // then the founded ports, which only the lookup resolver in
-    // `server/tenancy.ts` knows. Any other subdomain is uncharted waters, a 404.
-    resolvers: ['customDomain', 'subdomain', 'lookup'],
+    // then the port in the capital's bay, in the path of the root domain
+    // (`leaking.fyi/calmcove`), then the founded ports, which only the lookup
+    // resolver in `server/tenancy.ts` knows. Any other subdomain is uncharted
+    // waters, a 404. The `path` resolver matches every port in `tenants`, so
+    // `server/middleware/port-homes.ts` sends each port's pages to its home.
+    resolvers: ['customDomain', 'subdomain', 'path', 'lookup'],
     // The seeded ports. Ports founded at the harbour office are found by the
-    // lookup resolver.
+    // lookup resolver, on their subdomains only.
     tenants: seededPorts,
     // The operator host, `harbourmaster.leaking.fyi`: never a port, and never
     // served what is scoped to the apex or to a port.

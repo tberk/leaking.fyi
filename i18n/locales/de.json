@@ -97,7 +97,8 @@
     "port": "{port}, erzeugt {first} und {second}",
     "shipDocked": "Dein Schiff, angelegt in {port}",
     "shipAtSea": "Dein Schiff, auf See von {from} nach {to}",
-    "planned": "{port}, hier zu gründen"
+    "planned": "{port}, hier zu gründen",
+    "capital": "{capital}, die Hauptstadt"
   },
   "quay": {
     "kicker": "Der Kai",

@@ -9,8 +9,10 @@ export const ROOT_DOMAIN = SEA_ROOT_DOMAIN
 
 /**
  * A port seeded from config: a tenant of the `subdomain` resolver, served at
- * `<id>.leaking.fyi`, or of the `customDomain` resolver on a domain of its
- * own (`PORT_DOMAINS`), with its subdomain redirecting there.
+ * `<id>.leaking.fyi`, of the `customDomain` resolver on a domain of its own
+ * (`PORT_DOMAINS`), with its subdomain redirecting there, or of the `path`
+ * resolver in the capital's bay at `leaking.fyi/<id>` (`BAY_PORTS`), with its
+ * subdomain redirecting there.
  *
  * `nuxt.config.ts` passes these to the `tenants` option, and the server reads
  * them back from the module with `getTenants()`, so the running app has one
@@ -144,5 +146,23 @@ export const seededPorts: SeededPort[] = [
     charter: true,
     canary: 'canary-farisle-3f8d0b6e2a91',
     site: { ...portSite('Farisle'), url: `https://${PORT_DOMAINS.farisle}` },
+  },
+  {
+    // The port in the capital's bay, with no host of its own: it lives in the
+    // path of the sea's root domain (`BAY_PORTS`), drawn beside the capital
+    // on the chart. Its goods and its fee were picked with the simulation.
+    id: 'calmcove',
+    public: {
+      name: 'Calmcove',
+      flag: '#a16207',
+      chart: { x: 600, y: 290 },
+      produces: ['salt', 'tea'],
+      language: 'en',
+    },
+    harbourFee: 5,
+    wants: ['fish', 'timber'],
+    charter: true,
+    canary: 'canary-calmcove-6b2e94d1c07a',
+    site: portSite('Calmcove'),
   },
 ]

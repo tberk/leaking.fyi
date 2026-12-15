@@ -42,8 +42,8 @@ export default defineEventHandler(async (event): Promise<FoundingResponse> => {
   await invalidatePortLookup({ host })
 
   const expiresAt = Math.floor(now.getTime() / 1000) + FOUNDING_TICKET_LIFETIME
-  const ticket = signFoundingTicket({ id: result.ticket, port: result.row.id, host, expiresAt }, key)
-  const url = new URL('/harbour-master', portOrigin(getRequestURL(event), result.row.id, rootDomain))
+  const ticket = signFoundingTicket({ id: result.ticket, port: result.row.id, host: portPlace(result.row.id, rootDomain), expiresAt }, key)
+  const url = new URL(`${portBase(getRequestURL(event), result.row.id, rootDomain)}/harbour-master`)
   url.searchParams.set('ticket', ticket)
 
   const port = toFoundedTenant(result.row)

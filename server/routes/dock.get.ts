@@ -21,7 +21,7 @@ function refuse(event: H3Event, reason: DockingRefusal, from?: string) {
  * without it, and the route rule of `/dock` keeps the referrer and caches out.
  */
 export default defineEventHandler((event) => {
-  const { host, port } = requirePortHost(event)
+  const { place, port } = requirePortHost(event)
 
   const { ticket } = getQuery(event)
   if (typeof ticket !== 'string' || !ticket)
@@ -31,7 +31,7 @@ export default defineEventHandler((event) => {
     return refuse(event, 'closed')
 
   const now = new Date()
-  const check = verifyTicket(ticket, key, { host, now })
+  const check = verifyTicket(ticket, key, { host: place, now })
   if (!check.ok)
     return refuse(event, check.reason, check.reason === 'invalid' ? undefined : check.claims.from)
 
