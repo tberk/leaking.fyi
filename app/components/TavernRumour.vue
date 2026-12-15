@@ -10,6 +10,8 @@ import type { TavernRumour } from '#shared/types/market'
 defineProps<{
   rumour: TavernRumour | null
 }>()
+
+const { t } = useI18n()
 </script>
 
 <template>
@@ -28,11 +30,11 @@ defineProps<{
           class="size-5 text-(--flag)"
           aria-hidden="true"
         />
-        The tavern
+        {{ $t('tavern.title') }}
       </h2>
       <UBadge
         v-if="rumour"
-        :label="rumourAge(rumour.ageMinutes)"
+        :label="rumourAge(t, rumour.ageMinutes)"
         icon="i-lucide-clock"
         color="neutral"
         variant="soft"
@@ -54,18 +56,27 @@ defineProps<{
           class="mr-1 size-4 align-[-0.125em] text-muted"
           aria-hidden="true"
         />
-        {{ rumourText(rumour) }}
+        {{ rumourText(t, rumour) }}
       </p>
       <p class="mt-2 text-sm text-muted">
-        One rumour a day, and the price may have moved since it was heard. The server read it from
-        {{ rumour.name }}'s own market with <code class="font-mono text-xs">runWithTenant()</code>: the one place
-        where a port's data crosses to another, on purpose.
+        <i18n-t
+          keypath="tavern.how"
+          scope="global"
+        >
+          <template #port>
+            {{ rumour.name }}
+          </template>
+          <template #code>
+            <code class="font-mono text-xs">runWithTenant()</code>
+          </template>
+        </i18n-t>
+        {{ ' ' }}
         <ULink
           :to="docsUrl('/guide/tenant-context#code-outside-a-request')"
           target="_blank"
           class="whitespace-nowrap text-primary"
         >
-          How it works
+          {{ $t('tavern.howLink') }}
         </ULink>
       </p>
     </template>
@@ -74,7 +85,7 @@ defineProps<{
       class="mt-3 text-muted"
       data-testid="rumour-none"
     >
-      The tavern is quiet today: no rumour has reached it.
+      {{ $t('tavern.quiet') }}
     </p>
   </section>
 </template>

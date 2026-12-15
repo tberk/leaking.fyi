@@ -1,16 +1,19 @@
 import type { Page } from '@playwright/test'
-import { expect, test } from './fixtures'
+import { expect, test, translator } from './fixtures'
 import { port } from '../playwright.config'
 
 const apex = `http://localhost:${port}`
 const quay = (id: string) => `http://${id}.localhost:${port}`
+
+// Tidemoor speaks French.
+const fr = translator('fr')
 
 async function signOn(page: Page, at: string): Promise<string> {
   await page.goto(`${at}/`)
   const offer = page.getByTestId('captain-offer')
   await expect(offer).toHaveText(/^[A-Z][a-z]+ [A-Z][a-z]+$/)
   const name = (await offer.textContent())!.trim()
-  await page.getByRole('button', { name: `Sign on as ${name}` }).click()
+  await page.getByRole('button', { name: fr('captain.signOn.action', { captain: name }) }).click()
   await expect(page.getByTestId('captain-name')).toHaveText(name)
   return name
 }
@@ -28,7 +31,7 @@ test('puts a captain who sailed on today\'s standings, on the apex', async ({ pa
 
   // A voyage to Saltwick, whose fee is 4, puts them on it.
   await page.goto(`${quay('tidemoor')}/`)
-  await page.getByRole('button', { name: 'Sail to Saltwick' }).click()
+  await page.getByRole('button', { name: fr('captain.sailTo', { port: 'Saltwick' }) }).click()
   await expect(page).toHaveURL(`${quay('saltwick')}/`)
   await expect(page.getByTestId('captain-coins')).toHaveText('96')
 

@@ -11,6 +11,7 @@ import { seededPorts } from '../../server/data/sea'
 import { fetchWithHost } from '../utils'
 import { captainAt, cookieOf, hostOf, html, json, setCookies, signOn, trade, voyage } from './sea'
 import { setupApp } from './setup'
+import { inHtml, translator } from '../i18n'
 
 const APEX = 'leaking.fyi'
 const NAMES = PORT_NAME_HEADS.flatMap(head => PORT_NAME_TAILS.map(tail => head + tail))
@@ -107,7 +108,7 @@ describe('founding a port', async () => {
     ticket = founded.ticket
     expect(founded.answer.port).toEqual({
       id: port,
-      public: { name: port.charAt(0).toUpperCase() + port.slice(1), flag: '#0e7490', chart: founding.chart, produces: ['wool', 'iron'], founded: true },
+      public: { name: port.charAt(0).toUpperCase() + port.slice(1), flag: '#0e7490', chart: founding.chart, produces: ['wool', 'iron'], language: 'nl', founded: true },
     })
     const url = new URL(founded.answer.url)
     expect(`${url.host}${url.pathname}`).toBe(`${host}/harbour-master`)
@@ -116,7 +117,7 @@ describe('founding a port', async () => {
     const quay = await fetchWithHost('/', host, html)
     expect(quay.status).toBe(200)
     expect(quay.body).toContain(`data-port="${port}"`)
-    expect(quay.body).toContain('Founded at the harbour office.')
+    expect(quay.body).toContain(translator('nl')('quay.founded'))
     const tenancy = JSON.parse((await fetchWithHost('/__tenancy', host)).body) as { tenancy: Record<string, unknown> }
     expect(tenancy.tenancy).toMatchObject({ state: 'tenant', tenantId: port, resolver: 'lookup', rootDomain: APEX, subdomain: port })
   })
@@ -165,7 +166,8 @@ describe('founding a port', async () => {
 
     const page = await fetchWithHost('/turned-away?reason=used&kind=founding', host, html)
     expect(page.status).toBe(409)
-    expect(page.body).toContain('This ticket has made a harbour master already, and a port has one.')
+    // In the port's language, Dutch.
+    expect(page.body).toContain(inHtml(translator('nl')('turnedAway.founding.used')))
     // The apex has no such route.
     expect((await takeOffice(APEX, ticket)).status).toBe(404)
   })

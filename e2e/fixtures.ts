@@ -22,3 +22,7 @@ export const test = base.extend<{ clearOfMidnight: undefined }>({
     { auto: true },
   ],
 })
+
+// What a port's pages say, in its language.
+export { describeTrade } from '../app/utils/sea-text'
+export { translator } from '../test/i18n'

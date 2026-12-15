@@ -1,0 +1,301 @@
+{
+  "goods": {
+    "salt": "Zout",
+    "fish": "Vis",
+    "timber": "Hout",
+    "wool": "Wol",
+    "tea": "Thee",
+    "iron": "IJzer"
+  },
+  "goodsInText": {
+    "salt": "zout",
+    "fish": "vis",
+    "timber": "hout",
+    "wool": "wol",
+    "tea": "thee",
+    "iron": "ijzer"
+  },
+  "flags": {
+    "red": "Rood",
+    "orange": "Oranje",
+    "amber": "Amber",
+    "olive": "Olijf",
+    "green": "Groen",
+    "teal": "Blauwgroen",
+    "cyan": "Cyaan",
+    "blue": "Blauw",
+    "violet": "Violet",
+    "purple": "Paars",
+    "pink": "Roze",
+    "stone": "Steen"
+  },
+  "amount": {
+    "coins": "{n} munt | {n} munten",
+    "goods": "{n} eenheid {good} | {n} eenheden {good}",
+    "ships": "één schip | {n} schepen",
+    "trades": "{n} transactie | {n} transacties"
+  },
+  "trade": {
+    "buy": "{amount} gekocht voor {price}",
+    "sell": "{amount} verkocht voor {price}"
+  },
+  "common": {
+    "toChart": "Naar de zeekaart",
+    "backToChart": "Terug naar de zeekaart",
+    "seaChart": "De zeekaart",
+    "toQuay": "Naar de kade",
+    "backToQuay": "Terug naar de kade",
+    "toPort": "Naar {port}",
+    "producedHere": "Hier gemaakt",
+    "coins": "Munten",
+    "hold": "Ruim",
+    "voyagesLeft": "Reizen over vandaag",
+    "ofTotal": "van {total}",
+    "ledger": "Het kasboek",
+    "noTrade": "Hier is nog niet gehandeld.",
+    "list": "{items} en {last}"
+  },
+  "frame": {
+    "rendered": "Gerenderd voor {host} om {time}",
+    "noHost": "geen host"
+  },
+  "error": {
+    "uncharted": {
+      "title": "Onbekende wateren",
+      "text": "Op {host} is geen haven gesticht. De zeekaart laat zien welke havens er zijn."
+    },
+    "notFound": {
+      "tab": "Niet gevonden",
+      "title": "Hier ligt niets aangemeerd",
+      "text": "Op dit adres staat geen pagina."
+    },
+    "failed": {
+      "title": "Er ging iets mis",
+      "text": "De server kon niet antwoorden. Probeer het zo nog eens."
+    }
+  },
+  "events": {
+    "todayLabel": "Vandaag op zee:",
+    "today": "{label} {event}.",
+    "festival": {
+      "title": "Een feest in {port}.",
+      "inText": "een feest in {port}",
+      "here": "De stad betaalt meer dan gewoonlijk voor wat ze wil hebben."
+    },
+    "storm": {
+      "title": "Een storm boven {port}.",
+      "inText": "een storm boven {port}",
+      "here": "Schepen betalen vandaag dubbel havengeld om hier aan te leggen."
+    },
+    "blockade": {
+      "title": "Een blokkade van {port}: vandaag mag geen schip erheen varen.",
+      "inText": "een blokkade van {port}, vandaag mag geen schip erheen varen",
+      "here": "Schepen die hier liggen, mogen nog steeds handelen en vertrekken."
+    }
+  },
+  "map": {
+    "port": "{port}, dat {first} en {second} maakt",
+    "shipDocked": "Je schip, aangemeerd in {port}",
+    "shipAtSea": "Je schip, op zee van {from} naar {to}",
+    "planned": "{port}, hier te stichten"
+  },
+  "quay": {
+    "kicker": "De kade",
+    "description": "De haven van {port} op leaking.fyi, een handelsspel waarin elke haven een tenant is.",
+    "founded": "Gesticht bij het havenkantoor.",
+    "market": {
+      "title": "De markt",
+      "text": "Prijzen, voorraad en het havengeld krijgt alleen een schip dat hier is aangemeerd te horen, op de markt. Een kapitein wiens schip hier ligt, vindt hierboven de weg erheen."
+    }
+  },
+  "harbourMaster": {
+    "title": "Je bent de havenmeester van {port}",
+    "text": "Je hebt deze haven gesticht, en deze browser bewaart de cookie van de havenmeester, voor deze host alleen. Een kapitein staat daar los van: monster hieronder aan om te varen en te handelen.",
+    "open": "Open het dashboard"
+  },
+  "captain": {
+    "yours": "Je kapitein",
+    "dockedAt": "Aangemeerd in {port}",
+    "boundFor": "Op zee, op weg naar {port}",
+    "ofUnits": "van {total} eenheid | van {total} eenheden",
+    "holdEmpty": "Het ruim is leeg.",
+    "openMarket": "Open de markt",
+    "dockedHere": "Je schip ligt hier aangemeerd, dus de markt van {port} noemt je zijn prijzen.",
+    "ship": "Je schip",
+    "shipMap": "Waar het schip van {captain} is",
+    "sailing": "Uitvaren kost een van de reizen van vandaag, en het havengeld betaal je bij het aanmeren. Het schip is op zee zodra het vertrekt, dus de markt van deze haven gaat voor het dicht.",
+    "sailTo": "Varen naar {port}",
+    "sail": "Varen",
+    "blockaded": "{port} is geblokkeerd",
+    "foundedPort": "Een gestichte haven",
+    "foundedPortLabel": "Een gestichte haven om naartoe te varen",
+    "leaving": "Je schip heeft {port} verlaten, op weg naar {to}. Een aanlegbewijs is een minuut geldig: is het verlopen, of werd het tabblad gesloten, dan geeft de haven hier een nieuw uit, en de reis telt maar één keer.",
+    "dockAt": "Aanmeren in {port}",
+    "atSea": "Je schip is op zee van {from} naar {to}. Alleen {from} geeft er een nieuw aanlegbewijs voor uit.",
+    "elsewhere": "Je schip ligt in {port}. Deze host kent je kapitein nog, maar een schip is in één haven tegelijk: het vaart van daar uit.",
+    "cookie": "Deze kapitein leeft alleen in een cookie van de host van {port}. Wis die, of open het spel in een andere browser, en de kapitein is verloren.",
+    "leave": {
+      "title": "De zee verlaten?",
+      "description": "{captain} en het schip worden voorgoed verwijderd. Je kunt opnieuw aanmonsteren onder een nieuwe naam.",
+      "action": "De zee verlaten",
+      "stay": "Aan boord blijven"
+    },
+    "signOn": {
+      "title": "Aanmonsteren in {port}",
+      "text": "Op deze host is geen kapitein aangemonsterd. Een kapitein is een naam, een schip met een ruim van 20 eenheden, en 100 munten per dag.",
+      "name": "Je naam",
+      "reroll": "Een andere naam",
+      "cookie": "Verder wordt niets bewaard. De kapitein leeft alleen in een cookie van deze host: raak je die kwijt, dan ben je de kapitein kwijt.",
+      "action": "Aanmonsteren als {captain}"
+    },
+    "failures": {
+      "signOn": "De haven kon je niet laten aanmonsteren. Probeer het zo nog eens.",
+      "leave": "De haven kon je niet laten gaan. Probeer het zo nog eens.",
+      "sail": {
+        "noVoyages": "Er zijn vandaag geen reizen meer over. Om middernacht UTC komen ze terug.",
+        "moved": "Je schip is niet meer waar deze pagina zegt dat het is.",
+        "blockaded": "Die haven is vandaag geblokkeerd. Tot middernacht UTC mag geen schip erheen varen.",
+        "tooMany": "De haven geeft 30 bewijzen per minuut uit. Wacht even en probeer het dan opnieuw.",
+        "other": "De haven kon geen bewijs uitgeven. Probeer het zo nog eens."
+      }
+    }
+  },
+  "market": {
+    "title": "De markt van {port}",
+    "description": "Prijzen, voorraad en het havengeld, alleen voor een schip dat hier is aangemeerd.",
+    "kicker": "De markt",
+    "closed": {
+      "title": "De markt antwoordt alleen een schip dat hier is aangemeerd",
+      "noCaptain": "Op deze host is geen kapitein aangemonsterd. Prijzen, voorraad en het havengeld van {port} krijgt een schip dat hier is aangemeerd te horen, en verder niemand.",
+      "elsewhere": "Je schip ligt in {port}. Vaar hierheen, en de markt gaat voor je open.",
+      "atSea": "Je schip is op zee. Meer hier aan, en de markt gaat voor je open.",
+      "signOn": "Aanmonsteren op de kade"
+    },
+    "coins": "Munten van {captain}",
+    "fee": "Havengeld vandaag",
+    "feeUnit": "munt | munten",
+    "howPricesMove": "Elke eenheid die je koopt, maakt de volgende duurder, en elke eenheid die je verkoopt, de volgende goedkoper. De voorraad van de haven trekt in de loop van de dag weer bij.",
+    "goods": "Goederen",
+    "buy": "Kopen",
+    "sell": "Verkopen",
+    "stock": "Voorraad",
+    "aboard": "Aan boord",
+    "units": "Eenheden {good}",
+    "buyFor": "Kopen voor {total}",
+    "sellFor": "Verkopen voor {total}",
+    "ledger": "De laatste transacties in {port}, en in geen andere haven.",
+    "failures": {
+      "noCaptain": "Op deze host is geen kapitein meer aangemonsterd.",
+      "notDocked": "Je schip ligt hier niet meer aangemeerd.",
+      "moved": "De prijs veranderde voordat je transactie doorging. Dit zijn de nieuwe prijzen.",
+      "notAllowed": "Je munten of je ruim laten die transactie niet toe.",
+      "tooMany": "De markt neemt 60 transacties per minuut aan. Wacht even en probeer het dan opnieuw.",
+      "other": "De markt kon de transactie niet aannemen. Probeer het zo nog eens."
+    }
+  },
+  "tavern": {
+    "title": "De herberg",
+    "quiet": "Het is stil in de herberg vandaag: er is geen gerucht binnengekomen.",
+    "how": "Eén gerucht per dag, en de prijs kan veranderd zijn sinds het gehoord werd. De server las het van de markt van {port} zelf, met {code}: de enige plek waar de gegevens van een haven bij een andere komen, en dan met opzet.",
+    "howLink": "Hoe het werkt",
+    "age": {
+      "now": "zojuist gehoord",
+      "minutes": "{n} min geleden gehoord",
+      "hours": "{n} uur geleden gehoord"
+    },
+    "rumour": {
+      "buy": "In {port} kost {good} {price} per eenheid.",
+      "sell": "In {port} betalen ze {price} per eenheid {good}.",
+      "soldOut": "In {port} is {good} uitverkocht."
+    }
+  },
+  "dashboard": {
+    "title": "De havenmeester van {port}",
+    "description": "Het havengeld, de vlag, het verdiende havengeld en het kasboek van een gestichte haven, alleen voor de havenmeester.",
+    "kicker": "Het dashboard van de havenmeester",
+    "intro": "Gesticht bij het havenkantoor op {day}. Alleen jij ziet deze pagina: deze browser bewaart de cookie van de havenmeester van {host}, en geen andere host krijgt die.",
+    "refused": {
+      "title": "Alleen de havenmeester van {port} mag dit dashboard openen",
+      "founded": "Wie een haven sticht, treedt aan met een cookie van deze host alleen. Een kapitein is geen havenmeester, en de havenmeester van een andere haven ook niet: hun cookies horen bij andere hosts.",
+      "seeded": "{port} is een van de oorspronkelijke havens, die de zee zelf bestuurt: er is geen havenmeester.",
+      "found": "Sticht een eigen haven"
+    },
+    "saved": {
+      "title": "Opgeslagen",
+      "text": "Het volgende verzoek aan deze host en aan de kaart ziet het nieuwe havengeld en de nieuwe vlag: het opgeslagen antwoord van de lookup-resolver voor de haven is weggegooid."
+    },
+    "fees": {
+      "title": "Verdiend havengeld",
+      "text": "van één schip dat aanmeerde. Het gaat naar geen enkele kapitein. | van {n} schepen die aanmeerden. Het gaat naar geen enkele kapitein."
+    },
+    "trades": {
+      "title": "Transacties in het kasboek",
+      "text": "hier gedaan, en in geen andere haven."
+    },
+    "charter": {
+      "title": "Het octrooi",
+      "held": "In bezit",
+      "none": "Geen",
+      "text": "De oorspronkelijke havens hebben het octrooi van de zee en de volle markt. Een gestichte haven handelt met de halve voorraad."
+    },
+    "abandoned": {
+      "title": "Verlaten op",
+      "text": "tenzij er eerder een schip handelt. Een haven zonder transactie in 24 uur wordt verlaten, en elke transactie laat de 24 uur opnieuw beginnen."
+    },
+    "settings": {
+      "title": "De haven",
+      "fee": "Havengeld: {fee}",
+      "feeHelp": "Wat een schip betaalt om hier aan te meren. Alleen een schip dat hier is aangemeerd, krijgt het te horen.",
+      "feeLabel": "Havengeld",
+      "flag": "De vlag",
+      "goods": "De goederen",
+      "produced": "{good}, gemaakt",
+      "wanted": "{good}, gezocht",
+      "goodsText": "Gekozen bij het stichten. Wat de haven zoekt, krijgt niemand behalve jij te horen.",
+      "save": "Havengeld en vlag opslaan"
+    },
+    "ledger": "De laatste transacties in {port}, en in geen andere haven, zonder de kapiteins die ze deden.",
+    "close": {
+      "title": "De haven sluiten",
+      "text": "De haven verdwijnt met het kasboek en de voorraad, en de host wordt onbekende wateren. Schepen die hier liggen, varen naar de haven waar ze het laatst vandaan kwamen, of naar {port} als ze hier zijn aangemonsterd, en schepen op weg hierheen keren om. 30 dagen lang wordt er geen haven met deze naam gesticht. Een verlaten haven gaat op dezelfde manier.",
+      "action": "{port} sluiten",
+      "confirm": "{port} sluiten?",
+      "undone": "Dit kan niet ongedaan worden gemaakt.",
+      "body": "{port} en het kasboek met {trades} worden voorgoed verwijderd, en 30 dagen lang wordt er geen haven met deze naam gesticht. Je bent dan niet langer de havenmeester.",
+      "keep": "Open laten",
+      "forGood": "{port} voorgoed sluiten"
+    },
+    "closed": {
+      "title": "{port} is gesloten",
+      "text": "De haven is weg, met het kasboek en de voorraad, en staat niet meer op de kaart. De host, {host}, is vanaf het volgende verzoek onbekende wateren, en 30 dagen lang wordt er geen haven met deze naam gesticht.",
+      "moved": "Schepen die hier lagen, zijn vertrokken, elk naar de haven waar het het laatst vandaan kwam en waar de kapitein bekend is, of naar de dichtstbijzijnde oorspronkelijke haven als het hier was aangemonsterd: {moves}.",
+      "movedTo": "{ships} naar {port}",
+      "turnedBack": "Eén schip op weg hierheen is omgekeerd, zonder havengeld en zonder verbruikte reis. | {n} schepen op weg hierheen zijn omgekeerd, zonder havengeld en zonder verbruikte reis."
+    },
+    "failures": {
+      "tooMany": "Dat zijn veel wijzigingen tegelijk. Wacht een minuut en sla dan opnieuw op.",
+      "save": "De haven kon niet worden gewijzigd. Laad de pagina opnieuw en probeer het nog eens.",
+      "close": "De haven kon niet worden gesloten. Laad de pagina opnieuw en probeer het nog eens."
+    }
+  },
+  "turnedAway": {
+    "tab": "Bewijs geweigerd",
+    "title": "De haven heeft het bewijs geweigerd",
+    "back": "Terug naar {port}",
+    "docking": {
+      "invalid": "Dit is geen aanlegbewijs van de haven, of het is onderweg veranderd.",
+      "elsewhere": "Dit bewijs is voor een andere haven: een bewijs geldt alleen op de host die het noemt.",
+      "expired": "Een aanlegbewijs is een minuut geldig, en dit is verlopen. De haven die het schip verliet, geeft een nieuw uit, en de reis telt maar één keer.",
+      "used": "Met dit bewijs is al aangemeerd, en een bewijs geldt maar één keer.",
+      "no-captain": "De kapitein voor wie dit bewijs was, heeft de zee verlaten.",
+      "closed": "De haven neemt op dit moment geen schepen aan. Het schip blijft op zee, en de haven die het verliet, geeft later een nieuw bewijs uit."
+    },
+    "founding": {
+      "invalid": "Dit is geen bewijs van het havenkantoor, of het is onderweg veranderd.",
+      "elsewhere": "Dit bewijs maakt iemand havenmeester van een andere haven: een bewijs geldt alleen op de host die het noemt.",
+      "expired": "Een stichtingsbewijs is een minuut geldig, en dit is verlopen. De haven staat er, zonder havenmeester in deze browser.",
+      "used": "Dit bewijs heeft al een havenmeester gemaakt, en een haven heeft er één.",
+      "closed": "Het havenkantoor geeft op dit moment geen haven uit."
+    }
+  }
+}

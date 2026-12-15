@@ -1,6 +1,7 @@
 import { index, integer, primaryKey, sqliteTable, text, uniqueIndex } from 'drizzle-orm/sqlite-core'
 import type { Hold } from '../../shared/types/captains'
 import type { GoodId } from '../../shared/utils/goods'
+import type { PortLanguage } from '../../shared/utils/languages'
 
 /**
  * A captain: a random id and a name from the word lists, and nothing else of
@@ -133,7 +134,7 @@ export const ports = sqliteTable('ports', {
   /** Coins a ship pays to dock. */
   harbourFee: integer('harbour_fee').notNull(),
   /** The language the port speaks, as a code such as `de`. */
-  language: text('language').notNull(),
+  language: text('language').$type<PortLanguage>().notNull(),
   /** The value the leak report searches every response for, as for a seeded port. */
   canary: text('canary').notNull(),
   /**

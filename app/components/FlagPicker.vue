@@ -13,7 +13,7 @@ const name = useId()
     </legend>
     <div class="mt-2 flex flex-wrap gap-2">
       <label
-        v-for="(colourName, colour) in FLAG_COLOURS"
+        v-for="(colourId, colour) in FLAG_COLOURS"
         :key="colour"
         class="relative cursor-pointer"
       >
@@ -23,7 +23,7 @@ const name = useId()
           :name="name"
           :value="colour"
           class="peer sr-only"
-          :aria-label="colourName"
+          :aria-label="$t(`flags.${colourId}`)"
         >
         <span
           class="block size-8 rounded-md ring-offset-2 ring-offset-default peer-checked:ring-2 peer-checked:ring-inverted peer-focus-visible:outline-2 peer-focus-visible:outline-primary"

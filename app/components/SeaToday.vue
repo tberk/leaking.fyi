@@ -7,12 +7,13 @@ import type { TodayResponse } from '#shared/types/market'
  * is not.
  */
 const { data: today } = await useFetch<TodayResponse>('/api/today', { key: 'today' })
+const { t } = useI18n()
 const told = computed(() => {
-  if (!today.value?.event)
+  const event = today.value?.event
+  if (!event)
     return null
-  const { icon, text } = describeSeaEvent(today.value.event)
   // Told in the middle of a sentence: "Today at sea: a storm over Tidemoor."
-  return { icon, text: text.charAt(0).toLowerCase() + text.slice(1) }
+  return { icon: SEA_EVENTS[event.kind].icon, text: t(`events.${event.kind}.inText`, { port: event.name }) }
 })
 </script>
 
@@ -29,6 +30,17 @@ const told = computed(() => {
       class="mt-0.5 size-4 shrink-0 text-muted"
       aria-hidden="true"
     />
-    <span><span class="font-medium text-highlighted">Today at sea:</span> {{ told.text }}.</span>
+    <i18n-t
+      keypath="events.today"
+      tag="span"
+      scope="global"
+    >
+      <template #label>
+        <span class="font-medium text-highlighted">{{ $t('events.todayLabel') }}</span>
+      </template>
+      <template #event>
+        {{ told.text }}
+      </template>
+    </i18n-t>
   </p>
 </template>

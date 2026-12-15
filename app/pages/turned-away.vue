@@ -12,8 +12,10 @@ if (!refusal)
 const status = DOCKING_REFUSAL_STATUS[refusal.docking]
 setResponseStatus(status)
 
+const { t } = useI18n()
+
 useSeoMeta({
-  title: 'Ticket turned away',
+  title: () => t('turnedAway.tab'),
   robots: 'noindex',
 })
 </script>

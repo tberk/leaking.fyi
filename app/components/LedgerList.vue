@@ -11,6 +11,8 @@ const props = defineProps<{
   withDay?: boolean
 }>()
 
+const { t } = useI18n()
+
 function formatTime(iso: string): string {
   return props.withDay ? `${iso.slice(0, 10)} ${iso.slice(11, 16)} UTC` : `${iso.slice(11, 16)} UTC`
 }
@@ -30,8 +32,7 @@ function formatTime(iso: string): string {
           class="size-4 shrink-0 text-muted"
           aria-hidden="true"
         />
-        {{ entry.side === 'buy' ? 'Bought' : 'Sold' }} {{ entry.units }} {{ GOODS[entry.good].name.toLowerCase() }}
-        for {{ entry.total }} coins
+        {{ describeTrade(t, entry) }}
       </span>
       <time
         class="shrink-0 font-mono text-xs text-dimmed"

@@ -1,4 +1,5 @@
 import type { GoodId } from '../utils/goods'
+import type { PortLanguage } from '../utils/languages'
 
 declare module '#tenancy' {
   /** What every visitor may see of a port: it is in the page payload. */
@@ -9,6 +10,11 @@ declare module '#tenancy' {
     /** Where the port sits on the sea chart, in the chart's 1000 × 600 grid. */
     chart: { x: number, y: number }
     produces: GoodId[]
+    /**
+     * The language the port's pages speak, from the first paint: picked at the
+     * harbour office for a founded port.
+     */
+    language: PortLanguage
     /** Set on a port founded at the harbour office; seeded ports leave it out. */
     founded?: true
   }

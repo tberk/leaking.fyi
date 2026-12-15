@@ -23,6 +23,7 @@ const emit = defineEmits<{
 
 /** The units chosen for each good, one to start with. */
 const units = reactive(Object.fromEntries(Object.keys(GOODS).map(good => [good, 1])) as Record<GoodId, number | null>)
+const { t } = useI18n()
 const busy = ref<string | null>(null)
 const failure = ref<string | null>(null)
 const success = ref<string | null>(null)
@@ -51,19 +52,13 @@ function sellTotal(good: MarketGood, count: number): number | null {
   return good.sellTotals[count - 1] ?? null
 }
 
+/** What a refused trade's status means for the captain, as a key of `market.failures`. */
 const FAILURES: Record<number, string> = {
-  401: 'No captain is signed on at this host any more.',
-  403: 'Your ship is no longer docked here.',
-  409: 'The price moved before your trade went through. These are the new prices.',
-  422: 'Your coins or your hold do not allow that trade.',
-  429: 'The market takes 60 trades a minute. Wait a moment, and try again.',
-}
-
-function describeTrade(side: TradeSide, count: number, good: MarketGood, total: number): string {
-  const name = GOODS[good.good].name.toLowerCase()
-  return side === 'buy'
-    ? `Bought ${count} ${name} for ${total} coins.`
-    : `Sold ${count} ${name} for ${total} coins.`
+  401: 'noCaptain',
+  403: 'notDocked',
+  409: 'moved',
+  422: 'notAllowed',
+  429: 'tooMany',
 }
 
 async function trade(good: MarketGood, side: TradeSide) {
@@ -80,12 +75,12 @@ async function trade(good: MarketGood, side: TradeSide) {
       body: { good: good.good, side, units: count, total },
     })
     units[good.good] = 1
-    success.value = describeTrade(side, count, good, total)
+    success.value = `${describeTrade(t, { side, units: count, good: good.good, total })}.`
     emit('traded', result.market)
   }
   catch (error) {
     const status = (error as { statusCode?: number } | null)?.statusCode ?? 0
-    failure.value = FAILURES[status] ?? 'The market could not take the trade. Try again in a moment.'
+    failure.value = t(`market.failures.${FAILURES[status] ?? 'other'}`)
     emit('stale')
   }
   finally {
@@ -102,7 +97,7 @@ async function trade(good: MarketGood, side: TradeSide) {
     <dl class="grid grid-cols-2 gap-4 sm:grid-cols-4">
       <div class="rounded-lg border border-default p-4">
         <dt class="text-sm text-muted">
-          {{ captain.name }}'s coins
+          {{ $t('market.coins', { captain: captain.name }) }}
         </dt>
         <dd
           class="mt-1 flex items-center gap-2 text-2xl font-semibold text-highlighted tabular-nums"
@@ -118,32 +113,32 @@ async function trade(good: MarketGood, side: TradeSide) {
       </div>
       <div class="rounded-lg border border-default p-4">
         <dt class="text-sm text-muted">
-          Hold
+          {{ $t('common.hold') }}
         </dt>
         <dd
           class="mt-1 text-2xl font-semibold text-highlighted tabular-nums"
           data-testid="market-hold"
         >
-          {{ unitsAboard }} <span class="text-base font-normal text-muted">of {{ captain.holdSize }}</span>
+          {{ unitsAboard }} <span class="text-base font-normal text-muted">{{ $t('common.ofTotal', { total: captain.holdSize }) }}</span>
         </dd>
       </div>
       <div class="rounded-lg border border-default p-4">
         <dt class="text-sm text-muted">
-          Harbour fee today
+          {{ $t('market.fee') }}
         </dt>
         <dd
           class="mt-1 text-2xl font-semibold text-highlighted tabular-nums"
           data-testid="market-fee"
         >
-          {{ market.fee }} <span class="text-base font-normal text-muted">coins</span>
+          {{ market.fee }} <span class="text-base font-normal text-muted">{{ $t('market.feeUnit', market.fee) }}</span>
         </dd>
       </div>
       <div class="rounded-lg border border-default p-4">
         <dt class="text-sm text-muted">
-          Voyages left today
+          {{ $t('common.voyagesLeft') }}
         </dt>
         <dd class="mt-1 text-2xl font-semibold text-highlighted tabular-nums">
-          {{ Math.max(0, captain.voyagesPerDay - captain.voyages) }} <span class="text-base font-normal text-muted">of {{ captain.voyagesPerDay }}</span>
+          {{ Math.max(0, captain.voyagesPerDay - captain.voyages) }} <span class="text-base font-normal text-muted">{{ $t('common.ofTotal', { total: captain.voyagesPerDay }) }}</span>
         </dd>
       </div>
     </dl>
@@ -154,8 +149,8 @@ async function trade(good: MarketGood, side: TradeSide) {
       color="neutral"
       variant="subtle"
       :icon="SEA_EVENTS[eventHere.kind].icon"
-      :title="`${SEA_EVENTS[eventHere.kind].describe(port.public.name)}.`"
-      :description="eventHere.kind === 'storm' ? 'Ships pay twice the harbour fee to dock here today.' : eventHere.kind === 'festival' ? 'The town pays more than usual for what it wants.' : 'Ships docked here may still trade and leave.'"
+      :title="$t(`events.${eventHere.kind}.title`, { port: port.public.name })"
+      :description="$t(`events.${eventHere.kind}.here`)"
     />
 
     <TavernRumour
@@ -187,8 +182,7 @@ async function trade(good: MarketGood, side: TradeSide) {
         v-else
         class="text-sm text-muted"
       >
-        Each unit you buy makes the next one dearer, and each unit you sell makes the next one cheaper.
-        The port's stock drifts back over the day.
+        {{ $t('market.howPricesMove') }}
       </p>
     </div>
 
@@ -200,7 +194,7 @@ async function trade(good: MarketGood, side: TradeSide) {
         id="market-goods"
         class="sr-only"
       >
-        Goods
+        {{ $t('market.goods') }}
       </h2>
       <ul class="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
         <li
@@ -216,11 +210,11 @@ async function trade(good: MarketGood, side: TradeSide) {
                 class="size-5 text-muted"
                 aria-hidden="true"
               />
-              {{ GOODS[good.good].name }}
+              {{ $t(`goods.${good.good}`) }}
             </h3>
             <UBadge
               v-if="port.public.produces.includes(good.good)"
-              label="Produced here"
+              :label="$t('common.producedHere')"
               color="neutral"
               variant="soft"
             />
@@ -229,7 +223,7 @@ async function trade(good: MarketGood, side: TradeSide) {
           <dl class="grid grid-cols-4 gap-2 text-sm">
             <div>
               <dt class="text-muted">
-                Buy
+                {{ $t('market.buy') }}
               </dt>
               <dd
                 class="font-semibold text-highlighted tabular-nums"
@@ -240,7 +234,7 @@ async function trade(good: MarketGood, side: TradeSide) {
             </div>
             <div>
               <dt class="text-muted">
-                Sell
+                {{ $t('market.sell') }}
               </dt>
               <dd
                 class="font-semibold text-highlighted tabular-nums"
@@ -251,7 +245,7 @@ async function trade(good: MarketGood, side: TradeSide) {
             </div>
             <div>
               <dt class="text-muted">
-                Stock
+                {{ $t('market.stock') }}
               </dt>
               <dd
                 class="tabular-nums"
@@ -262,7 +256,7 @@ async function trade(good: MarketGood, side: TradeSide) {
             </div>
             <div>
               <dt class="text-muted">
-                Aboard
+                {{ $t('market.aboard') }}
               </dt>
               <dd
                 class="tabular-nums"
@@ -280,11 +274,11 @@ async function trade(good: MarketGood, side: TradeSide) {
               :max="maxUnits(good)"
               size="sm"
               class="w-28"
-              :aria-label="`Units of ${GOODS[good.good].name.toLowerCase()}`"
+              :aria-label="$t('market.units', { good: $t(`goodsInText.${good.good}`) })"
             />
             <UButton
               size="sm"
-              :label="buyTotal(good, unitsOf(good)) === null ? 'Buy' : `Buy for ${buyTotal(good, unitsOf(good))}`"
+              :label="buyTotal(good, unitsOf(good)) === null ? $t('market.buy') : $t('market.buyFor', { total: buyTotal(good, unitsOf(good)) })"
               :disabled="!!busy || buyTotal(good, unitsOf(good)) === null"
               :loading="busy === `${good.good}:buy`"
               data-trade="buy"
@@ -294,7 +288,7 @@ async function trade(good: MarketGood, side: TradeSide) {
               size="sm"
               color="neutral"
               variant="outline"
-              :label="sellTotal(good, unitsOf(good)) === null ? 'Sell' : `Sell for ${sellTotal(good, unitsOf(good))}`"
+              :label="sellTotal(good, unitsOf(good)) === null ? $t('market.sell') : $t('market.sellFor', { total: sellTotal(good, unitsOf(good)) })"
               :disabled="!!busy || sellTotal(good, unitsOf(good)) === null"
               :loading="busy === `${good.good}:sell`"
               data-trade="sell"
@@ -313,10 +307,10 @@ async function trade(good: MarketGood, side: TradeSide) {
         id="market-ledger"
         class="font-semibold text-highlighted"
       >
-        The ledger
+        {{ $t('common.ledger') }}
       </h2>
       <p class="mt-1 text-sm text-muted">
-        The latest trades made in {{ port.public.name }}, and in no other port.
+        {{ $t('market.ledger', { port: port.public.name }) }}
       </p>
       <LedgerList
         v-if="market.ledger.length"
@@ -328,7 +322,7 @@ async function trade(good: MarketGood, side: TradeSide) {
         v-else
         class="mt-3 text-sm text-muted"
       >
-        No trade has been made here yet.
+        {{ $t('common.noTrade') }}
       </p>
     </section>
   </div>

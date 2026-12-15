@@ -78,7 +78,7 @@ useSeoMeta({
               v-for="good in port.public.produces"
               :key="good"
               :icon="GOODS[good].icon"
-              :label="GOODS[good].name"
+              :label="$t(`goods.${good}`)"
               color="neutral"
               variant="soft"
             />

@@ -3,7 +3,8 @@ import { seededPorts } from '../../server/data/sea'
 import { GOOD_IDS, rumourSubject } from '../../server/utils/economy'
 import { deriveSeaKey } from '../../server/utils/sea-secret'
 import { tellRumour } from '../../server/utils/tavern'
-import { rumourAge, rumourText } from '../../shared/utils/tavern'
+import { rumourAge as tellAge, rumourText as tellRumourText } from '../../app/utils/sea-text'
+import { translator } from '../i18n'
 
 const seed = deriveSeaKey('a-secret-of-the-sea-for-the-tavern-tests', 'day-seed')
 const ports = seededPorts.map(port => port.id)
@@ -51,6 +52,10 @@ describe('the rumour a tavern hears', () => {
 })
 
 describe('how the tavern tells a rumour', () => {
+  const t = translator('en')
+  const rumourAge = (minutes: number) => tellAge(t, minutes)
+  const rumourText = (rumour: Parameters<typeof tellRumourText>[1]) => tellRumourText(t, rumour)
+
   it('says how old it is', () => {
     expect(rumourAge(0)).toBe('heard just now')
     expect(rumourAge(1)).toBe('heard 1 min ago')

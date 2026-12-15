@@ -80,7 +80,7 @@ describe('founding a port', () => {
     const tenant = toFoundedTenant(result.row)
     expect(tenant).toEqual({
       id: 'alderbay',
-      public: { name: 'Alderbay', flag: '#0e7490', chart: spots[0], produces: ['salt', 'fish'], founded: true },
+      public: { name: 'Alderbay', flag: '#0e7490', chart: spots[0], produces: ['salt', 'fish'], language: 'de', founded: true },
       harbourFee: 3,
       wants: ['tea', 'iron'],
       charter: false,
