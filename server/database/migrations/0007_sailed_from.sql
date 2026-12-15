@@ -1,0 +1,1 @@
+ALTER TABLE `captains` ADD `sailed_from` text;

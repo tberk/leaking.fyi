@@ -289,11 +289,12 @@ describe('the database file', async () => {
         'last_seen_at',
         'name',
         'port',
+        'sailed_from',
         'scored_at',
         'ticket',
         'voyages',
       ])
-      expect(rows[0]).toMatchObject({ name: 'Ashen Rudder', coins: 100, hold: '{}', port: 'saltwick', voyages: 0, ticket: null, scored_at: null })
+      expect(rows[0]).toMatchObject({ name: 'Ashen Rudder', coins: 100, hold: '{}', port: 'saltwick', sailed_from: null, voyages: 0, ticket: null, scored_at: null })
     }
     finally {
       db.close()

@@ -75,15 +75,20 @@ async function run(): Promise<SeaLeakRun> {
   const startedAt = new Date().toISOString()
   const seaHosts = listSeaHosts()
   const hosts = []
-  for (const { host, port } of seaHosts) {
-    hosts.push(await checkHost({
+  for (const { host, port, founded } of seaHosts) {
+    const report = await checkHost({
       host,
       port,
       canaries,
       fetch: (path, init) => fetchAsHost(host, path, init),
       fetchAs: fetchAsHost,
       otherHosts: otherSeaHosts(seaHosts, host),
-    }))
+    })
+    // A founded port closed or abandoned while the run checked it is no host
+    // of the sea any more, and its checks failed for that alone: it is left out.
+    if (founded && port && !findFoundedPort(useDatabase(), port))
+      continue
+    hosts.push(report)
   }
   const result: SeaLeakRun = {
     build: currentBuild(),

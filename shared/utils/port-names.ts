@@ -7,17 +7,29 @@ import { cryptoRandomIndex } from './captain-names'
  * name is offered to the founder and can be rerolled, never typed, so nothing
  * a stranger writes becomes a host or is shown. The name is the port's id and
  * the first label of its host, so every word is lower case letters only.
+ *
+ * The lists make 3,072 names, each one way only. A name of a port that is
+ * gone rests for 30 days before it is founded again (`RETIRED_NAME_REST_MS`),
+ * so the office runs out only if thousands of ports come and go in a month.
  */
 export const PORT_NAME_HEADS = [
-  'amber', 'ash', 'brack', 'brine', 'cliff', 'cod', 'crab', 'drift',
-  'dune', 'eel', 'fern', 'fog', 'gale', 'gorse', 'gull', 'heron',
-  'kelp', 'marsh', 'mist', 'moss', 'oyster', 'pebble', 'reed', 'rook',
-  'salt', 'seal', 'shingle', 'skerry', 'spray', 'storm', 'tern', 'wrack',
+  'alder', 'amber', 'ash', 'auk', 'birch', 'brack', 'bracken', 'bream',
+  'brine', 'brook', 'chalk', 'clam', 'cliff', 'cod', 'coral', 'crab',
+  'curlew', 'drift', 'dulse', 'dune', 'eel', 'eider', 'elder', 'fern',
+  'flint', 'fog', 'gale', 'gannet', 'gorse', 'gull', 'hazel', 'heron',
+  'kelp', 'lark', 'limpet', 'mallow', 'marsh', 'mist', 'moss', 'otter',
+  'oyster', 'pebble', 'petrel', 'plover', 'puffin', 'raven', 'reed', 'rook',
+  'salt', 'sand', 'seal', 'shingle', 'skerry', 'skua', 'sloe', 'sorrel',
+  'sprat', 'spray', 'storm', 'swan', 'tern', 'whelk', 'wrack', 'wren',
 ] as const
 
 export const PORT_NAME_TAILS = [
-  'by', 'combe', 'cove', 'ford', 'gate', 'haven', 'holm', 'hythe',
-  'mouth', 'ness', 'port', 'sey', 'stead', 'stow', 'well', 'wick',
+  'bay', 'bourne', 'bridge', 'burgh', 'bury', 'by', 'cliff', 'combe',
+  'cove', 'dale', 'den', 'field', 'firth', 'fleet', 'ford', 'garth',
+  'gate', 'ham', 'haven', 'head', 'hill', 'holm', 'hurst', 'hythe',
+  'ley', 'low', 'mere', 'moor', 'mouth', 'ness', 'port', 'quay',
+  'reach', 'rock', 'sey', 'side', 'sound', 'stack', 'stead', 'stow',
+  'strand', 'thorpe', 'ton', 'vale', 'well', 'wick', 'wold', 'worth',
 ] as const
 
 /** A founded port's name, made of a random head and tail. */
@@ -32,7 +44,8 @@ export function generatePortName(random: RandomIndex = cryptoRandomIndex): strin
  */
 export function rerollPortName(current: string, taken: ReadonlySet<string> = new Set(), random: RandomIndex = cryptoRandomIndex): string {
   // Every name taken but the current one cannot happen while the harbour
-  // office founds at most 200 ports from 512 names, but a reroll must end.
+  // office holds at most 200 ports and a month's retired names out of 3,072,
+  // but a reroll must end.
   for (let attempt = 0; attempt < 1000; attempt++) {
     const name = generatePortName(random)
     if (name !== current && !taken.has(name))

@@ -3,7 +3,7 @@ import type { PortLanguage } from '../../shared/utils/harbour-office'
 import { displayPortName } from '../../shared/utils/port-names'
 import type { SeaQueries } from '../database/open'
 import type { PortRow } from '../database/schema'
-import { nearestSeededPort, toFoundedTenant } from './founded-ports'
+import { abandonedAt, nearestSeededPort, toFoundedTenant } from './founded-ports'
 import { portLedger, toLedgerEntry } from './trades'
 
 /** How many of the ledger's trades the dashboard lists, the newest first. */
@@ -32,10 +32,11 @@ export function toDashboard(db: SeaQueries, row: PortRow, seeded: readonly { id:
     fees: { earned: row.feesEarned, dockings: row.dockings },
     ledger: { count: ledger.count(), entries: ledger.recent(DASHBOARD_LEDGER_SIZE).map(toLedgerEntry) },
     movesTo: nearestSeededPort(seeded, { x: row.chartX, y: row.chartY }),
+    abandonedAt: abandonedAt(db, row).toISOString(),
   }
 }
 
-/** The seeded ports' ids and spots, where a closed port's ships are moved. */
+/** The seeded ports' ids and spots, the nearest of which takes a removed port's ships that have nowhere else to go. */
 export function seededSpots(): { id: string, chart: { x: number, y: number } }[] {
   return listSeededPorts().map(port => ({ id: port.id, chart: port.public.chart }))
 }

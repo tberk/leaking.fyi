@@ -98,7 +98,8 @@ export default defineNuxtConfig({
       tasks: true,
     },
     scheduledTasks: {
-      '*/10 * * * *': ['leaks:check', 'market:restock'],
+      // Founded ports with no trade for 24 hours are removed within ten minutes.
+      '*/10 * * * *': ['leaks:check', 'market:restock', 'ports:abandon'],
       // Days turn at midnight UTC. Every hour, so the schedule does not hang
       // on the server's time zone, and a missed midnight is caught up.
       '0 * * * *': ['captains:rollover'],

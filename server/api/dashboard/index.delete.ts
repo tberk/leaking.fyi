@@ -2,8 +2,8 @@ import type { ClosedPortResponse } from '../../../shared/types/harbour-office'
 
 /**
  * Closes this port, for its harbour master only: removes it with its ledger
- * and storage, moves the ships docked here to the nearest seeded port and
- * turns back those bound here, keeps its name from ever being used again,
+ * and storage, moves the ships docked here to the ports they last sailed
+ * from and turns back those bound here, rests its name for 30 days,
  * and drops its cached answer, so its host is uncharted waters from the next
  * request on. The harbour master's cookie goes with it.
  */

@@ -12,6 +12,8 @@ const APEX = 'leaking.fyi'
 const OPERATOR = 'harbourmaster.leaking.fyi'
 
 const TEN_MINUTES_MS = 10 * 60 * 1000
+/** Long enough for a test that waits out the scheduled tasks (up to 45 s) and then makes its requests. */
+const SCHEDULED_TASKS_TEST_TIMEOUT_MS = 90_000
 
 /**
  * Waits until the scheduled tasks, which run every ten minutes and request
@@ -156,7 +158,7 @@ describe('the operator host', async () => {
     const apex = moved(before, await stats())
     expect(apex.lookups).toBe(2)
     expect(apex.calls).toBeLessThanOrEqual(1)
-  })
+  }, SCHEDULED_TASKS_TEST_TIMEOUT_MS)
 
   it('counts a founded port into the cache, and its requests as hits', async () => {
     await clearOfScheduledTasks()
@@ -184,5 +186,5 @@ describe('the operator host', async () => {
     expect(after.lookups - founded.lookups).toBeGreaterThanOrEqual(4)
     expect(after.hits - founded.hits).toBeGreaterThanOrEqual(3)
     expect(after.hitRate).toBe(after.hits / after.lookups)
-  })
+  }, SCHEDULED_TASKS_TEST_TIMEOUT_MS)
 })

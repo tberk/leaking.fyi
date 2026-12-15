@@ -20,8 +20,11 @@ describe('the names of founded ports', () => {
     expect(new Set(names).size).toBe(names.length)
   })
 
-  it('make far more names than the sea holds founded ports, and every one a host label', () => {
-    expect(PORT_NAME_HEADS.length * PORT_NAME_TAILS.length).toBeGreaterThan(2 * FOUNDED_PORTS_LIMIT)
+  it('make a few thousand names, far more than the sea holds founded ports, and every one a host label', () => {
+    // Names of ports that are gone rest for 30 days, so the lists must outlast
+    // a month of ports coming and going, not only the ports at sea at once.
+    expect(PORT_NAME_HEADS.length * PORT_NAME_TAILS.length).toBeGreaterThanOrEqual(3000)
+    expect(PORT_NAME_HEADS.length * PORT_NAME_TAILS.length).toBeGreaterThan(10 * FOUNDED_PORTS_LIMIT)
     for (const head of PORT_NAME_HEADS) {
       for (const tail of PORT_NAME_TAILS)
         expect(head + tail).toMatch(/^[a-z]{1,63}$/)
@@ -29,12 +32,17 @@ describe('the names of founded ports', () => {
   })
 
   it('draws a head and a tail', () => {
-    expect(generatePortName(sequence(0, 0))).toBe('amberby')
-    expect(generatePortName(sequence(18, 6))).toBe('mistholm')
+    expect(generatePortName(sequence(0, 0))).toBe('alderbay')
+    expect(generatePortName(sequence(37, 21))).toBe('mistholm')
   })
 
   it('rerolls to another name, and none of those taken', () => {
-    expect(rerollPortName('amberby', new Set(['ashby']), sequence(0, 0, 1, 0, 1, 1))).toBe('ashcombe')
+    expect(rerollPortName('alderbay', new Set(['ashbay']), sequence(0, 0, 2, 0, 2, 7))).toBe('ashcombe')
+  })
+
+  it('keep every name the lists made before they grew, so founded ports keep theirs', () => {
+    for (const name of ['amberby', 'mistholm', 'wrackwick', 'ashcombe', 'saltwick'])
+      expect(isPortName(name)).toBe(true)
   })
 
   it('accepts only a head and a tail, exactly as the lists spell them', () => {
