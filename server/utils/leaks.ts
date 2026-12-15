@@ -64,6 +64,7 @@ interface Page {
 
 const CANONICAL_RE = /<link rel="canonical" href="([^"]*)"/
 const ABSOLUTE_HREF_RE = /href="(https?:\/\/[^"]*)"/g
+const CUSTOM_HOSTS = new Set(Object.values(PORT_DOMAINS))
 
 /** Reads the canonical URL of a page, or `null` when it names none. */
 export function readCanonical(html: string): string | null {
@@ -72,7 +73,7 @@ export function readCanonical(html: string): string | null {
 
 /** Whether `hostname` is a host of the sea: the root domain, a host below it, or a port's own domain. */
 function isSeaHostname(hostname: string, rootDomain: string): boolean {
-  return hostname === rootDomain || hostname.endsWith(`.${rootDomain}`) || Object.values(PORT_DOMAINS).includes(hostname)
+  return hostname === rootDomain || hostname.endsWith(`.${rootDomain}`) || CUSTOM_HOSTS.has(hostname)
 }
 
 /**
@@ -81,15 +82,22 @@ function isSeaHostname(hostname: string, rootDomain: string): boolean {
  * rendered by a request with another scheme, such as the leak report's own
  * in-process ones, and then cached, would send every visitor there.
  */
-export function readForeignSchemeLink(html: string, rootDomain: string): string | null {
-  const canonical = readCanonical(html)
+export function readForeignSchemeLink(html: string, rootDomain: string, production: boolean = !import.meta.dev): string | null {
+  const canonical = URL.parse(readCanonical(html) ?? '')
   if (!canonical)
     return null
-  const scheme = new URL(canonical).protocol
   for (const [, href] of html.matchAll(ABSOLUTE_HREF_RE)) {
-    const url = new URL(href!.replaceAll('&amp;', '&'))
-    if (url.protocol !== scheme && isSeaHostname(url.hostname, rootDomain))
-      return href!
+    const url = URL.parse(decodeXml(href!))
+    if (!url || url.protocol === canonical.protocol || !isSeaHostname(url.hostname, rootDomain))
+      continue
+    // In development a port's own domain still uses HTTPS, while the
+    // chart and subdomains follow the in-process request over HTTP.
+    if (!production) {
+      const [secure, plain] = url.protocol === 'https:' ? [url, canonical] : [canonical, url]
+      if (CUSTOM_HOSTS.has(secure.hostname) && !CUSTOM_HOSTS.has(plain.hostname))
+        continue
+    }
+    return href!
   }
   return null
 }
@@ -99,9 +107,9 @@ export function readForeignSchemeLink(html: string, rootDomain: string): string 
  * is answered from the cache, both copies must carry this host's render mark
  * and vary by host. `host` is a place: in the bay, the host and the port's
  * prefix, which the render mark names too, so the apex's cache entry for `/`
- * handed to the bay, which shares its host, fails the check. Both copies
- * must also link to the sea with the scheme of their canonical URL, as they
- * are handed to every visitor whichever request rendered them.
+ * handed to the bay, which shares its host, fails the check. In production
+ * both copies must also link to the sea with the scheme of their canonical
+ * URL, as they are handed to every visitor whichever request rendered them.
  */
 async function checkCache(host: string, rootDomain: string, fetch: PathFetcher): Promise<{ check: LeakCheck, pages: Page[] }> {
   const pages: Page[] = []

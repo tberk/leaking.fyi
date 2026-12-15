@@ -219,6 +219,13 @@ describe('checkHost', () => {
     expect(cache).toMatchObject({ status: 'pass' })
   })
 
+  it('still checks later links and searches the page for canaries after a malformed link', async () => {
+    const rendered = page(host, undefined, '<link rel="canonical" href="https://saltwick.leaking.fyi/"><a href="https://example.com:bad/">Other</a><a href="http://leaking.fyi/">Chart</a>canary-gullhaven')
+    const { cache, payload } = await check({ ...cleanPort().routes, '/': html(rendered) })
+    expect(cache).toMatchObject({ status: 'fail', detail: '/ links to http://leaking.fyi/, with another scheme than its canonical URL.' })
+    expect(payload).toMatchObject({ status: 'fail', detail: 'Found the canary of gullhaven in /.' })
+  })
+
   it('fails when the page is not answered', async () => {
     const { cache } = await check({ ...cleanPort().routes, '/': () => new Response('', { status: 500 }) })
     expect(cache).toMatchObject({ status: 'fail', detail: '/ answered 500.' })
@@ -577,6 +584,21 @@ describe('readForeignSchemeLink', () => {
   it('leaves links off the sea alone, whatever their scheme', () => {
     expect(readForeignSchemeLink(`${canonical}<a href="http://example.com/">`, 'leaking.fyi')).toBeNull()
     expect(readForeignSchemeLink(`${canonical}<a href="http://notleaking.fyi/">`, 'leaking.fyi')).toBeNull()
+  })
+
+  it('allows the island and the chart to use different schemes only in development', () => {
+    const chart = '<link rel="canonical" href="http://leaking.fyi/"><a href="https://farisle.tberk.com/">'
+    const island = '<link rel="canonical" href="https://farisle.tberk.com/"><a href="http://leaking.fyi/">'
+    expect(readForeignSchemeLink(chart, 'leaking.fyi', false)).toBeNull()
+    expect(readForeignSchemeLink(island, 'leaking.fyi', false)).toBeNull()
+    expect(readForeignSchemeLink(island, 'leaking.fyi', true)).toBe('http://leaking.fyi/')
+    expect(readForeignSchemeLink(`${canonical}<a href="http://farisle.tberk.com/">`, 'leaking.fyi', false)).toBe('http://farisle.tberk.com/')
+    expect(readForeignSchemeLink(`${chart}<a href="https://saltwick.leaking.fyi/">`, 'leaking.fyi', false)).toBe('https://saltwick.leaking.fyi/')
+  })
+
+  it('ignores a malformed link or canonical URL', () => {
+    expect(readForeignSchemeLink(`${canonical}<a href="https://example.com:bad/">`, 'leaking.fyi')).toBeNull()
+    expect(readForeignSchemeLink('<link rel="canonical" href="https://leaking.fyi:bad/">', 'leaking.fyi')).toBeNull()
   })
 
   it('takes the scheme from the canonical URL, so plain HTTP on localhost passes', () => {
