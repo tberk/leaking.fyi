@@ -3,10 +3,19 @@ import { readMigrationFiles } from 'drizzle-orm/migrator'
 import { ROOT_DOMAIN, seededPorts } from './server/data/sea'
 import { OPERATOR_SUBDOMAIN } from './shared/utils/hosts'
 import { PORT_LANGUAGES, SEA_LANGUAGE } from './shared/utils/languages'
+import { SEA_SITE } from './shared/utils/site'
 
 // https://nuxt.com/docs/api/configuration/nuxt-config
 export default defineNuxtConfig({
-  modules: ['@nuxt/eslint', '@nuxt/ui', 'nuxt-tenancy', '@nuxtjs/i18n'],
+  modules: [
+    '@nuxt/eslint',
+    '@nuxt/ui',
+    'nuxt-tenancy',
+    '@nuxtjs/sitemap',
+    '@nuxtjs/robots',
+    'nuxt-og-image',
+    '@nuxtjs/i18n',
+  ],
 
   $development: {
     runtimeConfig: {
@@ -17,9 +26,30 @@ export default defineNuxtConfig({
     },
   },
 
+  $production: {
+    runtimeConfig: {
+      // Nuxt's root secret, from which it derives a key for each purpose, such
+      // as signing the URLs of social images. Unless NUXT_APP_SECRET is set,
+      // it is the sea's secret, NUXT_SEA_SECRET, read when the server starts;
+      // the sea derives its own keys from it with another salt. Development
+      // has a secret that Nuxt generates.
+      appSecret: '{{NUXT_SEA_SECRET}}',
+      nitro: { envExpansion: true },
+    },
+  },
+
   devtools: { enabled: true },
 
   css: ['~/assets/css/main.css'],
+
+  // The site config of the apex. Nuxt Tenancy gives each port its own: the
+  // origin it was requested on as `url`, and the port's `site` field. The
+  // apex's own `url` is set per request too, from the host it was requested
+  // on (`server/middleware/site-config.ts`); this one names it for the build.
+  site: {
+    url: `https://${ROOT_DOMAIN}`,
+    ...SEA_SITE,
+  },
 
   runtimeConfig: {
     // NUXT_DATABASE_PATH. In the image, `/app/data` is a persistent volume. The
@@ -48,6 +78,12 @@ export default defineNuxtConfig({
     // The chart on the apex and the quay on a port. Each host keeps its own
     // cache entry: the module adds `host` to `cache.varies`.
     '/': { swr: 60 },
+    // Each host's sitemap, cached per host like `/`, as the site config guide
+    // says: Nuxt Tenancy turns off the sitemap module's own cache, which is
+    // not kept apart per host. With that cache off, the sitemap module answers
+    // `Cache-Control: no-cache, no-store`, which Nitro does not store, so for
+    // now each sitemap is generated per request; the leak report says which.
+    '/sitemap.xml': { swr: 600 },
     // Live checks, never kept by a cache.
     '/api/leaks/**': { headers: { 'cache-control': 'no-store' } },
     '/api/leaks/sea': { tenancy: 'apex' },
@@ -61,25 +97,25 @@ export default defineNuxtConfig({
     // A port's market, told only to a ship docked there: never cached.
     '/api/market': { tenancy: 'tenant', headers: { 'cache-control': 'no-store' } },
     '/api/market/**': { tenancy: 'tenant', headers: { 'cache-control': 'no-store' } },
-    '/market': { headers: { 'cache-control': 'no-store' } },
+    '/market': { robots: false, headers: { 'cache-control': 'no-store' } },
     // Where a docking ticket is swapped for this host's session cookie. The
     // ticket is in the address, which no answer passes on as a referrer, and
     // no cache keeps.
-    '/dock': { tenancy: 'tenant', headers: { 'cache-control': 'no-store', 'referrer-policy': 'no-referrer' } },
+    '/dock': { tenancy: 'tenant', robots: false, headers: { 'cache-control': 'no-store', 'referrer-policy': 'no-referrer' } },
     // Why a ticket was turned away, for the captain it belonged to.
-    '/turned-away': { headers: { 'cache-control': 'no-store' } },
+    '/turned-away': { robots: false, headers: { 'cache-control': 'no-store' } },
     // The harbour office founds ports on the apex only, and counts them as it goes.
     '/api/harbour-office': { tenancy: 'apex', headers: { 'cache-control': 'no-store' } },
     '/found': { headers: { 'cache-control': 'no-store' } },
     // Where a founding ticket is swapped for the harbour master's cookie of a
     // founded port's host: the ticket is in the address, as at `/dock`.
-    '/harbour-master': { tenancy: 'tenant', headers: { 'cache-control': 'no-store', 'referrer-policy': 'no-referrer' } },
+    '/harbour-master': { tenancy: 'tenant', robots: false, headers: { 'cache-control': 'no-store', 'referrer-policy': 'no-referrer' } },
     // Whether this browser holds the harbour master's cookie, on a port only.
     '/api/harbour-master': { tenancy: 'tenant', headers: { 'cache-control': 'no-store' } },
     // The harbour master's dashboard of a founded port, for its harbour master
     // only: server-only data of the port, never kept by a cache.
     '/api/dashboard': { tenancy: 'tenant', headers: { 'cache-control': 'no-store' } },
-    '/dashboard': { headers: { 'cache-control': 'no-store' } },
+    '/dashboard': { robots: false, headers: { 'cache-control': 'no-store' } },
     // The operator host's numbers. No scope: the operator host is neither the
     // apex nor a port, so the route answers 404 on other hosts itself.
     '/api/operator': { headers: { 'cache-control': 'no-store' } },
@@ -129,6 +165,18 @@ export default defineNuxtConfig({
     defaultLocale: SEA_LANGUAGE,
     detectBrowserLanguage: false,
     locales: Object.entries(PORT_LANGUAGES).map(([code, name]) => ({ code, language: code, name, file: `${code}.json` })),
+  },
+
+  // A social image per host, rendered from the request's site config
+  // (`app/components/OgImage/Sea.takumi.vue`). The image's cache keeps one
+  // entry per site URL, so per host; the leak report checks that it does.
+  ogImage: {
+    // Image URLs are signed with a key Nuxt derives from `appSecret`, so no
+    // visitor can make an image of their own.
+    security: {
+      // Only an image of the host's own site: a request on any other host is refused.
+      restrictRuntimeImagesToOrigin: true,
+    },
   },
 
   tenancy: {

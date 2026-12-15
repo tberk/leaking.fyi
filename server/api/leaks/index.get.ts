@@ -1,3 +1,5 @@
+import { ROOT_DOMAIN } from '../../data/sea'
+
 /**
  * The leak report of the requesting host, for the ship's log. It requests this
  * app's own pages with `tenantFetch`, which passes on the host the tenant was
@@ -11,12 +13,14 @@ export default defineEventHandler((event) => {
     throw createError({ status: 404 })
 
   const rootDomain = rootDomainOf(tenancy)
+  const port = getTenant(event)?.id ?? null
   return checkHost({
     host: tenancy.host,
-    port: getTenant(event)?.id ?? null,
+    port,
     canaries: listCanaries(),
     fetch: (path, init) => tenantFetch(event, path, { ...init, forwardHeaders: false }),
     fetchAs: fetchAsHost,
     otherHosts: rootDomain ? otherSeaHosts(listSeaHosts(rootDomain), tenancy.host) : [],
+    site: leakSiteOf({ host: tenancy.host, port }, rootDomain ?? ROOT_DOMAIN, listSeededPorts()[0]!.id),
   })
 })

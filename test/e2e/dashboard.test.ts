@@ -212,7 +212,7 @@ describe('the harbour master\'s dashboard', async () => {
       }
     }
     const report = JSON.parse((await fetchWithHost('/api/leaks', host)).body) as HostLeakReport
-    expect(report.checks.map(check => [check.id, check.status])).toEqual([['cache', 'pass'], ['payload', 'pass'], ['cookie', 'pass'], ['ledger', 'pass']])
+    expect(report.checks.map(check => [check.id, check.status])).toEqual([['cache', 'pass'], ['payload', 'pass'], ['cookie', 'pass'], ['ledger', 'pass'], ['sitemap', 'pass'], ['image', 'pass']])
     expect(report.checks.find(check => check.id === 'payload')?.detail).toContain('/dashboard')
   })
 

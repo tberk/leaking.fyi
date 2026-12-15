@@ -86,6 +86,7 @@ useSeoMeta({
   description: 'The operator\'s view of leaking.fyi: every port, and how the lookup resolver\'s cache is doing.',
   robots: 'noindex',
 })
+defineOgImage('Sea')
 </script>
 
 <template>

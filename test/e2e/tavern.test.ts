@@ -119,7 +119,7 @@ describe('the tavern', async () => {
     for (const port of ports) {
       const report = JSON.parse((await fetchWithHost('/api/leaks', hostOf(port))).body) as HostLeakReport
       expect(Object.fromEntries(report.checks.map(check => [check.id, check.status])), port)
-        .toEqual({ cache: 'pass', payload: 'pass', cookie: 'pass', ledger: 'pass' })
+        .toEqual({ cache: 'pass', payload: 'pass', cookie: 'pass', ledger: 'pass', sitemap: 'pass', image: 'pass' })
     }
     const sea = JSON.parse((await fetchWithHost('/api/leaks/sea', 'leaking.fyi')).body) as SeaLeakSummary
     expect(sea.latest?.passed).toBe(true)

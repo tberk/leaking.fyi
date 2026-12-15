@@ -101,7 +101,7 @@ test('shows every port on the operator host, and the cache numbers move as a fou
   await expect(page.getByTestId('resolution-lookup-resolver')).toHaveText('Not asked: a reserved subdomain never reaches a resolver')
   await expect(page.getByTestId('resolution-route-scope')).toHaveText('None: every host is served this page')
   const report = page.getByTestId('leak-report')
-  for (const check of ['cache', 'payload', 'cookie', 'ledger'])
+  for (const check of ['cache', 'payload', 'cookie', 'ledger', 'sitemap', 'image'])
     await expect(report.locator(`[data-check="${check}"]`)).toHaveAttribute('data-status', 'pass')
 })
 

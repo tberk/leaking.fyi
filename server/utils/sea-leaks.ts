@@ -2,6 +2,7 @@ import type { SeaLeakRun, SeaLeakSummary } from '../../shared/types/leaks'
 import type { RandomIndex } from '../../shared/utils/captain-names'
 import { cryptoRandomIndex } from '../../shared/utils/captain-names'
 import { OPERATOR_SUBDOMAIN } from '../../shared/utils/hosts'
+import type { SitemapSide } from '../../shared/utils/site'
 import { ROOT_DOMAIN } from '../data/sea'
 import type { PathInit } from './leaks'
 
@@ -28,6 +29,28 @@ export function listSeaHosts(rootDomain: string = ROOT_DOMAIN): SeaHost[] {
     { host: `${OPERATOR_SUBDOMAIN}.${rootDomain}`, port: null, founded: false },
     ...listPorts().map(port => ({ host: `${port.id}.${rootDomain}`, port: port.id, founded: !!port.public.founded })),
   ]
+}
+
+/** What a host's sitemap and social image must name, as the leak report checks them. */
+export interface LeakSite {
+  host: string
+  side: SitemapSide
+  compareHost: string
+}
+
+/**
+ * What the sitemap and the social image of a host of the sea must name: a
+ * port names its own host and serves a port's pages; the apex and `www` name
+ * the apex and serve its pages; the operator host names itself and serves
+ * neither side's. The image of each is compared with the apex's, or, on the
+ * apex, with the port `comparePort`'s, whose images differ from it.
+ */
+export function leakSiteOf(seaHost: { host: string, port: string | null }, rootDomain: string, comparePort: string): LeakSite {
+  if (seaHost.port)
+    return { host: seaHost.host, side: 'port', compareHost: rootDomain }
+  if (seaHost.host === rootDomain || seaHost.host === `www.${rootDomain}`)
+    return { host: rootDomain, side: 'apex', compareHost: `${comparePort}.${rootDomain}` }
+  return { host: seaHost.host, side: 'neither', compareHost: rootDomain }
 }
 
 /** How many founded ports' hosts a cookie check sends this host's cookie to. */
@@ -74,6 +97,7 @@ async function run(): Promise<SeaLeakRun> {
   const canaries = listCanaries()
   const startedAt = new Date().toISOString()
   const seaHosts = listSeaHosts()
+  const comparePort = listSeededPorts()[0]!.id
   const hosts = []
   for (const { host, port, founded } of seaHosts) {
     const report = await checkHost({
@@ -83,6 +107,7 @@ async function run(): Promise<SeaLeakRun> {
       fetch: (path, init) => fetchAsHost(host, path, init),
       fetchAs: fetchAsHost,
       otherHosts: otherSeaHosts(seaHosts, host),
+      site: leakSiteOf({ host, port }, ROOT_DOMAIN, comparePort),
     })
     // A founded port closed or abandoned while the run checked it is no host
     // of the sea any more, and its checks failed for that alone: it is left out.

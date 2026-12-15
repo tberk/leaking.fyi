@@ -34,3 +34,23 @@ export function fetchWithHost(
     req.end(options.body)
   })
 }
+
+/** A response of the test server with its body as bytes, for images. */
+export interface HostBytesResponse {
+  status: number
+  headers: Record<string, string | string[] | undefined>
+  body: Buffer
+}
+
+/** Requests a path with the given `Host` header, as `fetchWithHost` does, and keeps the body as bytes. */
+export function fetchBytesWithHost(path: string, host: string, headers: Record<string, string> = {}): Promise<HostBytesResponse> {
+  return new Promise((resolve, reject) => {
+    const req = request(new URL(url(path)), { headers: { ...headers, host } }, (res) => {
+      const chunks: Buffer[] = []
+      res.on('data', (chunk: Buffer) => chunks.push(chunk))
+      res.on('end', () => resolve({ status: res.statusCode ?? 0, headers: res.headers, body: Buffer.concat(chunks) }))
+    })
+    req.on('error', reject)
+    req.end()
+  })
+}

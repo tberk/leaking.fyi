@@ -123,7 +123,7 @@ describe('the operator host', async () => {
     const report = JSON.parse((await fetchWithHost('/api/leaks', OPERATOR)).body) as HostLeakReport
     expect(report.host).toBe(OPERATOR)
     expect(report.port).toBeNull()
-    expect(report.checks.map(check => [check.id, check.status])).toEqual([['cache', 'pass'], ['payload', 'pass'], ['cookie', 'pass'], ['ledger', 'pass']])
+    expect(report.checks.map(check => [check.id, check.status])).toEqual([['cache', 'pass'], ['payload', 'pass'], ['cookie', 'pass'], ['ledger', 'pass'], ['sitemap', 'pass'], ['image', 'pass']])
   })
 
   it('is never asked of the resolver, though an unknown host and the root domain are', async () => {

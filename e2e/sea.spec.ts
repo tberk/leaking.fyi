@@ -40,6 +40,8 @@ test('shows in the ship\'s log how a port was resolved and that nothing leaks', 
   await expect(report.locator('[data-check="cookie"]')).toHaveAttribute('data-status', 'pass')
   // Passes with or without a trade in Saltwick, which another test may have made.
   await expect(report.locator('[data-check="ledger"]')).toHaveAttribute('data-status', 'pass')
+  await expect(report.locator('[data-check="sitemap"]')).toHaveAttribute('data-status', 'pass')
+  await expect(report.locator('[data-check="image"]')).toHaveAttribute('data-status', 'pass')
 })
 
 test('shows the scope of /leaks in the ship\'s log', async ({ page }) => {

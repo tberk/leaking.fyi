@@ -1,5 +1,7 @@
 import type { GoodId } from '../../shared/utils/goods'
 import type { PortLanguage } from '../../shared/utils/languages'
+import type { PortSite } from '../../shared/utils/site'
+import { portSite } from '../../shared/utils/site'
 
 /** The domain the sea is served from. */
 export const ROOT_DOMAIN = 'leaking.fyi'
@@ -28,6 +30,8 @@ export interface SeededPort {
   /** Every seeded port holds the sea's charter, which gives it the full market. */
   charter: true
   canary: string
+  /** The port's site config: its name and description for search engines and social images. */
+  site: PortSite
 }
 
 export const seededPorts: SeededPort[] = [
@@ -44,6 +48,7 @@ export const seededPorts: SeededPort[] = [
     wants: ['timber', 'tea'],
     charter: true,
     canary: 'canary-saltwick-5e1f9a07c3d2',
+    site: portSite('Saltwick'),
   },
   {
     id: 'gullhaven',
@@ -58,6 +63,7 @@ export const seededPorts: SeededPort[] = [
     wants: ['salt', 'iron'],
     charter: true,
     canary: 'canary-gullhaven-b84c21e06f9a',
+    site: portSite('Gullhaven'),
   },
   {
     id: 'tidemoor',
@@ -72,6 +78,7 @@ export const seededPorts: SeededPort[] = [
     wants: ['fish', 'wool'],
     charter: true,
     canary: 'canary-tidemoor-27d3e8b51a4c',
+    site: portSite('Tidemoor'),
   },
   {
     id: 'brinmouth',
@@ -86,6 +93,7 @@ export const seededPorts: SeededPort[] = [
     wants: ['wool', 'tea'],
     charter: true,
     canary: 'canary-brinmouth-9c06d4e2b17f',
+    site: portSite('Brinmouth'),
   },
   {
     id: 'kelpford',
@@ -100,6 +108,7 @@ export const seededPorts: SeededPort[] = [
     wants: ['iron', 'timber'],
     charter: true,
     canary: 'canary-kelpford-41a7f3c80e5b',
+    site: portSite('Kelpford'),
   },
   {
     id: 'foamwell',
@@ -114,5 +123,6 @@ export const seededPorts: SeededPort[] = [
     wants: ['salt', 'fish'],
     charter: true,
     canary: 'canary-foamwell-e2b59a16d8c3',
+    site: portSite('Foamwell'),
   },
 ]

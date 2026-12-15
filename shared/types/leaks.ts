@@ -1,5 +1,5 @@
 /** A check of the leak report. */
-export type LeakCheckId = 'cache' | 'payload' | 'cookie' | 'ledger'
+export type LeakCheckId = 'cache' | 'payload' | 'cookie' | 'ledger' | 'sitemap' | 'image'
 
 /**
  * `pending` is a check with nothing to check yet. No check reports it now (a
