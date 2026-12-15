@@ -27,10 +27,12 @@ export type HostFetcher = (host: string, path: string, init?: PathInit) => Promi
 
 /**
  * The responses searched for canaries, next to the page itself, each requested
- * as a stranger: `/market` must render no market for one. `/captains`, the
- * captains' table of the whole sea, is the apex's; a port answers it 404.
+ * as a stranger: `/market` must render no market for one, and `/dashboard`
+ * no port's server-only data. `/captains`, the captains' table of the whole
+ * sea, is the apex's; a port answers it 404, and the apex `/market` and
+ * `/dashboard`.
  */
-export const SCANNED_PATHS = ['/__tenancy', '/api/ports', '/api/today', '/market', '/captains'] as const
+export const SCANNED_PATHS = ['/__tenancy', '/api/ports', '/api/today', '/market', '/captains', '/dashboard'] as const
 
 /** What the market page carries only while it shows a market, never to a stranger. */
 export const MARKET_BOARD_MARK = 'data-market-board'

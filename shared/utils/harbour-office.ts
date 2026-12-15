@@ -1,4 +1,4 @@
-import type { FoundingRequest } from '../types/harbour-office'
+import type { FoundingRequest, PortSettings } from '../types/harbour-office'
 import type { GoodId } from './goods'
 import { GOODS } from './goods'
 import { isPortName } from './port-names'
@@ -106,6 +106,16 @@ export function nearestSpot(spots: readonly ChartPoint[], point: ChartPoint): Ch
   return nearest
 }
 
+/** Whether `value` is one of the flag colours a port may fly. */
+export function isFlagColour(value: unknown): value is string {
+  return typeof value === 'string' && Object.hasOwn(FLAG_COLOURS, value)
+}
+
+/** Whether `value` is a harbour fee a port may ask: a whole number of coins in the range. */
+export function isHarbourFee(value: unknown): value is number {
+  return Number.isInteger(value) && (value as number) >= HARBOUR_FEE_RANGE[0] && (value as number) <= HARBOUR_FEE_RANGE[1]
+}
+
 const isGood = (value: unknown): value is GoodId => typeof value === 'string' && Object.hasOwn(GOODS, value)
 
 function readGoods(value: unknown): GoodId[] | null {
@@ -138,11 +148,26 @@ export function readFounding(body: unknown): FoundingRequest | null {
   const { name, flag, language, fee } = fields
   if (!isPortName(name) || !chart || !produces || !wants || produces.some(good => wants.includes(good)))
     return null
-  if (typeof flag !== 'string' || !Object.hasOwn(FLAG_COLOURS, flag))
+  if (!isFlagColour(flag))
     return null
   if (typeof language !== 'string' || !Object.hasOwn(PORT_LANGUAGES, language))
     return null
-  if (!Number.isInteger(fee) || (fee as number) < HARBOUR_FEE_RANGE[0] || (fee as number) > HARBOUR_FEE_RANGE[1])
+  if (!isHarbourFee(fee))
     return null
-  return { name, chart, produces, wants, flag, language: language as PortLanguage, fee: fee as number }
+  return { name, chart, produces, wants, flag, language: language as PortLanguage, fee }
+}
+
+/**
+ * The settings a harbour master asks for, when the fee and the flag are each
+ * one of the office's picks, and nothing else is asked for. `null` for
+ * anything else.
+ */
+export function readPortSettings(body: unknown): PortSettings | null {
+  if (!body || typeof body !== 'object' || Array.isArray(body))
+    return null
+  const fields = body as Record<string, unknown>
+  if (Object.keys(fields).some(key => key !== 'fee' && key !== 'flag'))
+    return null
+  const { fee, flag } = fields
+  return isHarbourFee(fee) && isFlagColour(flag) ? { fee, flag } : null
 }

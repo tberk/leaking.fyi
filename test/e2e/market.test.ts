@@ -264,7 +264,7 @@ describe('a sea without a pinned seed day, as in production', async () => {
     const market = await openMarket(saltwick, await signOn(saltwick))
     const seed = deriveSeaKey(TEST_SEA_SECRET, 'day-seed')
     const port = seededPorts.find(entry => entry.id === 'saltwick')!
-    const drawn = (day: string) => dayMarket(seed, day, { id: port.id, produces: port.public.produces, wants: port.wants }, null)
+    const drawn = (day: string) => dayMarket(seed, day, { id: port.id, produces: port.public.produces, wants: port.wants, charter: port.charter }, null)
     const prices = (day: string) => market.goods.map(({ good, stock }) => [good, buyPrice(drawn(day)[good], stock), sellPrice(drawn(day)[good], stock)])
 
     expect(market.goods.map(({ good, buy, sell }) => [good, buy, sell])).toEqual(prices(market.day))

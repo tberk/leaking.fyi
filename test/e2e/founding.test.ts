@@ -88,7 +88,7 @@ describe('founding a port', async () => {
   let ticket: string
 
   it('opens the harbour office on the apex, with no port founded yet', async () => {
-    expect(await officeStatus()).toEqual({ closed: null, founded: 0, limit: FOUNDED_PORTS_LIMIT })
+    expect(await officeStatus()).toEqual({ closed: null, founded: 0, limit: FOUNDED_PORTS_LIMIT, retired: [] })
     const page = await fetchWithHost('/found', APEX, html)
     expect(page.status).toBe(200)
     expect(page.body).toContain('The harbour office')
@@ -276,7 +276,7 @@ describe('founding a port', async () => {
       for (let count = 0; count < 3 && founded < FOUNDED_PORTS_LIMIT; count++, founded++)
         await found(await aFounding(), { 'cf-connecting-ip': `198.51.100.${address}` })
     }
-    expect(await officeStatus()).toEqual({ closed: 'full', founded: FOUNDED_PORTS_LIMIT, limit: FOUNDED_PORTS_LIMIT })
+    expect(await officeStatus()).toEqual({ closed: 'full', founded: FOUNDED_PORTS_LIMIT, limit: FOUNDED_PORTS_LIMIT, retired: [] })
     const refused = await requestFounding(await aFounding(), { 'cf-connecting-ip': '192.0.2.1' })
     expect(refused.status).toBe(409)
     expect(refusalOf(refused)).toBe('full')
@@ -292,7 +292,7 @@ describe('the harbour office, when it is closed', async () => {
   await setupApp({ runtimeConfig: { harbourOfficeClosed: true } })
 
   it('founds no port, and says so', async () => {
-    expect(await officeStatus()).toEqual({ closed: 'closed', founded: 0, limit: FOUNDED_PORTS_LIMIT })
+    expect(await officeStatus()).toEqual({ closed: 'closed', founded: 0, limit: FOUNDED_PORTS_LIMIT, retired: [] })
     const refused = await requestFounding(await aFounding())
     expect(refused.status).toBe(503)
     expect(refusalOf(refused)).toBe('closed')

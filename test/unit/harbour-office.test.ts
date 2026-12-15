@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { seededPorts } from '../../server/data/sea'
 import type { ChartPoint } from '../../shared/utils/harbour-office'
-import { anchorages, FLAG_COLOURS, FOUNDED_PORTS_LIMIT, freeAnchorages, nearestSpot, readFounding } from '../../shared/utils/harbour-office'
+import { anchorages, FLAG_COLOURS, FOUNDED_PORTS_LIMIT, freeAnchorages, nearestSpot, readFounding, readPortSettings } from '../../shared/utils/harbour-office'
 
 const seeded = seededPorts.map(port => port.public.chart)
 
@@ -87,5 +87,32 @@ describe('a founding', () => {
   it('is refused when it is no object', () => {
     expect(readFounding(null)).toBeNull()
     expect(readFounding('mistholm')).toBeNull()
+  })
+})
+
+describe('readPortSettings', () => {
+  it('reads a fee and a flag that are each a pick', () => {
+    expect(readPortSettings({ fee: 1, flag: '#b91c1c' })).toEqual({ fee: 1, flag: '#b91c1c' })
+    expect(readPortSettings({ fee: 10, flag: '#44403c' })).toEqual({ fee: 10, flag: '#44403c' })
+  })
+
+  it('refuses anything else', () => {
+    for (const body of [
+      null,
+      'fee=3',
+      [],
+      {},
+      { fee: 3 },
+      { flag: '#b91c1c' },
+      { fee: 0, flag: '#b91c1c' },
+      { fee: 11, flag: '#b91c1c' },
+      { fee: 2.5, flag: '#b91c1c' },
+      { fee: '3', flag: '#b91c1c' },
+      { fee: 3, flag: '#123456' },
+      { fee: 3, flag: 'red' },
+      { fee: 3, flag: '#b91c1c', name: 'saltwick' },
+      { fee: 3, flag: '#b91c1c', charter: true },
+    ])
+      expect(readPortSettings(body), JSON.stringify(body)).toBeNull()
   })
 })

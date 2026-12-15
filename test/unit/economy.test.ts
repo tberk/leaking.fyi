@@ -12,6 +12,7 @@ import {
   isBlockaded,
   NORMAL_STOCK,
   normalStock,
+  normalStockOf,
   parseSeaEvent,
   parseSeedDay,
   PRICE_BANDS,
@@ -20,13 +21,14 @@ import {
   seaRandom,
   sellPrice,
   tradeTotals,
+  UNCHARTERED_STOCK_SHARE,
 } from '../../server/utils/economy'
 import { deriveSeaKey } from '../../server/utils/sea-secret'
 
 const seed = deriveSeaKey('a-secret-of-the-sea-for-the-economy-tests', 'day-seed')
 const day = '2026-12-14'
 const ports = seededPorts.map(port => port.id)
-const saltwick: EconomyPort = { id: 'saltwick', produces: ['salt', 'fish'], wants: ['timber', 'tea'] }
+const saltwick: EconomyPort = { id: 'saltwick', produces: ['salt', 'fish'], wants: ['timber', 'tea'], charter: true }
 
 describe('the seeded ports', () => {
   it('produce and want every good at two ports each, and never want what they produce', () => {
@@ -166,6 +168,22 @@ describe('dayMarket', () => {
   it('starts the day at normal stock', () => {
     const stock = normalStock(dayMarket(seed, day, saltwick, null))
     expect(stock).toEqual({ salt: 80, fish: 80, timber: 20, tea: 20, wool: 40, iron: 40 })
+  })
+
+  it('starts a port without the charter at half the normal stock, at the same prices', () => {
+    const chartered = dayMarket(seed, day, saltwick, null)
+    const founded = dayMarket(seed, day, { ...saltwick, charter: false }, null)
+    expect(normalStock(founded)).toEqual({ salt: 40, fish: 40, timber: 10, tea: 10, wool: 20, iron: 20 })
+    for (const good of GOOD_IDS) {
+      expect(founded[good].price).toBe(chartered[good].price)
+      expect(founded[good].role).toBe(chartered[good].role)
+    }
+    // Each unit moves the price as far in both, but the smaller market runs out sooner.
+    const buy = (market: typeof founded, units: number) => tradeTotals(market.salt, market.salt.normalStock, 'buy', units)
+    expect(buy(founded, 10)).toEqual(buy(chartered, 10))
+    expect(buy(founded, 60)).toHaveLength(40)
+    expect(buy(chartered, 60)).toHaveLength(60)
+    expect(normalStockOf('produced', false)).toBe(NORMAL_STOCK.produced * UNCHARTERED_STOCK_SHARE)
   })
 })
 

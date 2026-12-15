@@ -1,6 +1,7 @@
 import type { PublicTenant } from '#tenancy'
 import type { ChartPoint, PortLanguage } from '../utils/harbour-office'
 import type { GoodId } from '../utils/goods'
+import type { LedgerEntry } from './market'
 
 /** What a founder asks the harbour office for: every field a pick from its lists. */
 export interface FoundingRequest {
@@ -37,9 +38,59 @@ export interface HarbourOfficeStatus {
   closed: 'closed' | 'full' | null
   founded: number
   limit: number
+  /** The names of ports that are gone, which are never founded again. */
+  retired: string[]
 }
 
 /** What `/api/harbour-master` answers: whether this browser holds the port's harbour master's cookie. */
 export interface HarbourMasterResponse {
   harbourMaster: boolean
+}
+
+/** What the harbour master of a port may change on its dashboard: each a pick, as at the harbour office. */
+export interface PortSettings {
+  /** The harbour fee, in coins. */
+  fee: number
+  /** The flag colour, one of the office's. */
+  flag: string
+}
+
+/**
+ * What `/api/dashboard` answers the harbour master of a port: the port as the
+ * server knows it, its server-only data included, what it has earned, and its
+ * ledger. Only the harbour master is told; the page is never cached.
+ */
+export interface DashboardResponse {
+  port: {
+    id: string
+    name: string
+    flag: string
+    chart: ChartPoint
+    produces: GoodId[]
+    wants: GoodId[]
+    fee: number
+    language: PortLanguage
+    /** Whether it holds the sea's charter: a founded port never does. */
+    charter: boolean
+    foundedAt: string
+  }
+  /** The harbour fees ships have paid to dock here, and how many ships docked. */
+  fees: { earned: number, dockings: number }
+  /** The trades made in this port and no other, the newest first, and how many there are in all. */
+  ledger: { count: number, entries: LedgerEntry[] }
+  /** The seeded port that ships docked here are moved to if the port closes. */
+  movesTo: string
+}
+
+/** Why the dashboard was refused: this browser holds no harbour master's cookie of this port. */
+export type DashboardRefusal = 'not-harbour-master'
+
+/** What `DELETE /api/dashboard` answers once the port is closed. */
+export interface ClosedPortResponse {
+  closed: string
+  /** How many ships lay docked there and were moved, and to which seeded port. */
+  moved: number
+  movedTo: string
+  /** How many ships were bound for it and were turned back. */
+  turnedBack: number
 }

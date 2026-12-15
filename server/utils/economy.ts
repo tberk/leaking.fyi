@@ -52,6 +52,13 @@ export const NORMAL_STOCK: Record<GoodRole, number> = {
 }
 
 /**
+ * The share of `NORMAL_STOCK` that a port without the sea's charter holds: a
+ * founded port's market is smaller, with half as much of each good to sell.
+ * Each unit moves its prices as far as anywhere else, from a smaller start.
+ */
+export const UNCHARTERED_STOCK_SHARE = 0.5
+
+/**
  * How far each unit of stock away from normal moves a price: 3 % a unit, so
  * the first units of a cargo earn well and the last of a full hold barely.
  * With `SELL_SHARE`, it sets how much a good day earns: the greedy captain of
@@ -96,6 +103,8 @@ export interface EconomyPort {
   id: string
   produces: readonly GoodId[]
   wants: readonly GoodId[]
+  /** Whether it holds the sea's charter, and with it the full normal stock. */
+  charter: boolean
 }
 
 export const GOOD_IDS = Object.keys(GOODS) as GoodId[]
@@ -149,11 +158,16 @@ export function goodRole(port: EconomyPort, good: GoodId): GoodRole {
   return 'other'
 }
 
+/** The stock a port starts each day with of a good of `role`: half of it without the charter. */
+export function normalStockOf(role: GoodRole, charter: boolean): number {
+  return charter ? NORMAL_STOCK[role] : Math.round(NORMAL_STOCK[role] * UNCHARTERED_STOCK_SHARE)
+}
+
 /**
  * How a port trades every good on `day`: produced goods cheap, wanted goods
  * dear, the others near their base price, each at a point of its band drawn
  * from the seed, and wanted goods dearer still on the day of the port's
- * festival.
+ * festival. A port without the charter starts the day with half the stock.
  */
 export function dayMarket(seed: Buffer, day: string, port: EconomyPort, event: SeaEvent | null): DayMarket {
   const festival = event?.kind === 'festival' && event.port === port.id
@@ -164,7 +178,7 @@ export function dayMarket(seed: Buffer, day: string, port: EconomyPort, event: S
     let price = BASE_PRICES[good] * (low + (high - low) * seaRandom(seed, day, port.id, good))
     if (festival && role === 'wanted')
       price *= FESTIVAL_MARKUP
-    market[good] = { role, price: Math.round(price * 100) / 100, normalStock: NORMAL_STOCK[role] }
+    market[good] = { role, price: Math.round(price * 100) / 100, normalStock: normalStockOf(role, port.charter) }
   }
   return market
 }

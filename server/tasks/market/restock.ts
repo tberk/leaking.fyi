@@ -24,13 +24,19 @@ export default defineTask({
         if (!prices)
           return
         const storage = useTenantStorage<Stock>('market')
-        await withStockLock(id, async () => {
+        const gone = await withStockLock(id, async () => {
+          // A founded port closed since the list was read keeps no stock.
+          if (port.public.founded && !findFoundedPort(useDatabase(), id))
+            return true
           const stock = await readStock(storage, day, prices)
           const next = { ...stock }
           for (const good of GOOD_IDS)
             next[good] = restock(stock[good], prices[good].normalStock)
           await storage.setItem(stockKey(day), next)
+          return false
         })
+        if (gone)
+          return
         for (const key of await storage.getKeys('stock')) {
           if (key !== stockKey(day))
             await storage.removeItem(key)

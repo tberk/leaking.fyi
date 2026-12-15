@@ -65,10 +65,17 @@ export const TRADE_LIMIT = { limit: 60, windowMs: 60 * 1000 }
 /** Founded ports: 3 per client address an hour. */
 export const FOUNDING_LIMIT = { limit: 3, windowMs: 60 * 60 * 1000 }
 
+/**
+ * Changes on a harbour master's dashboard: 20 per port a minute. Each one
+ * drops the cached chart and quays, which are rendered again.
+ */
+export const DASHBOARD_LIMIT = { limit: 20, windowMs: 60 * 1000 }
+
 const signOns = createRateLimiter(SIGN_ON_LIMIT)
 const tickets = createRateLimiter(TICKET_LIMIT)
 const trades = createRateLimiter(TRADE_LIMIT)
 const foundings = createRateLimiter(FOUNDING_LIMIT)
+const dashboardChanges = createRateLimiter(DASHBOARD_LIMIT)
 
 /**
  * The visitor's address, as Cloudflare names it in `CF-Connecting-IP`, or
@@ -129,4 +136,11 @@ export function takeFounding(event: H3Event): boolean {
   if (!result.allowed)
     setResponseHeader(event, 'retry-after', result.retryAfter)
   return result.allowed
+}
+
+/** Counts a change on the dashboard of `port`, or answers 429. */
+export function limitDashboardChanges(event: H3Event, port: string): void {
+  const result = dashboardChanges.take(port)
+  if (!result.allowed)
+    refuse(event, result.retryAfter, 'Too many changes to this port')
 }

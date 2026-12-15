@@ -18,9 +18,12 @@ const { portUrl } = useSeaLinks()
 const seeded = computed(() => ports.value.filter(port => !port.public.founded).map(port => port.public.chart))
 const founded = computed(() => ports.value.filter(port => port.public.founded).map(port => port.public.chart))
 const free = computed(() => freeAnchorages(seeded.value, founded.value))
-/** Names known to be taken: every port on the chart, and any the office said were taken. */
+/**
+ * Names known to be taken: every port on the chart, every port that is gone
+ * (a name is never used again), and any the office said were taken.
+ */
 const takenNames = ref(new Set<string>())
-const taken = computed(() => new Set([...takenNames.value, ...ports.value.map(port => port.id)]))
+const taken = computed(() => new Set([...takenNames.value, ...ports.value.map(port => port.id), ...office.value?.retired ?? []]))
 
 function pickAtRandom<T>(items: readonly T[]): T | undefined {
   return items.length ? items[cryptoRandomIndex(items.length)] : undefined
@@ -220,31 +223,10 @@ async function found() {
           data-testid="found-wants"
         />
 
-        <fieldset>
-          <legend class="text-sm font-medium text-highlighted">
-            Its flag
-          </legend>
-          <div class="mt-2 flex flex-wrap gap-2">
-            <label
-              v-for="(colourName, colour) in FLAG_COLOURS"
-              :key="colour"
-              class="relative cursor-pointer"
-            >
-              <input
-                v-model="founding.flag"
-                type="radio"
-                name="flag"
-                :value="colour"
-                class="peer sr-only"
-                :aria-label="colourName"
-              >
-              <span
-                class="block size-8 rounded-md ring-offset-2 ring-offset-default peer-checked:ring-2 peer-checked:ring-inverted peer-focus-visible:outline-2 peer-focus-visible:outline-primary"
-                :style="{ backgroundColor: colour }"
-              />
-            </label>
-          </div>
-        </fieldset>
+        <FlagPicker
+          v-model="founding.flag"
+          legend="Its flag"
+        />
 
         <div class="grid gap-6 sm:grid-cols-2">
           <UFormField
