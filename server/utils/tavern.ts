@@ -2,7 +2,7 @@ import type { TenantStorage } from '#tenancy'
 import type { Rumour, TavernRumour } from '../../shared/types/market'
 import type { Stock } from './economy'
 import { buyPrice, rumourSubject, sellPrice } from './economy'
-import { listPorts } from './ports'
+import { listSeededPorts } from './ports'
 
 /**
  * A port's tavern: one rumour a day about another port's price for one good.
@@ -42,7 +42,9 @@ async function readPriceAt(subject: Pick<Rumour, 'port' | 'good' | 'side'>, day:
 
 /**
  * The day's rumour in the tavern of `port`: the stored one, or heard now and
- * stored. `null` without a seed, or with no other port at sea.
+ * stored. `null` without a seed, or with no other port at sea. Rumours go
+ * round the seeded ports only: a founded port's tavern hears none, and no
+ * tavern hears of a founded port.
  */
 export async function hearRumour(tavern: TenantStorage<Rumour>, port: string, day: string, now = new Date()): Promise<Rumour | null> {
   const stored = await tavern.getItem<Rumour>(rumourKey(day))
@@ -54,7 +56,8 @@ export async function hearRumour(tavern: TenantStorage<Rumour>, port: string, da
   if (!heard) {
     heard = (async () => {
       const seed = useDaySeed()
-      const subject = seed && rumourSubject(seed, seedDayOf(day), port, listPorts().map(other => other.id))
+      const seeded = listSeededPorts().map(other => other.id)
+      const subject = seed && seeded.includes(port) && rumourSubject(seed, seedDayOf(day), port, seeded)
       if (!subject)
         return null
       const rumour: Rumour = { ...subject, price: await readPriceAt(subject, day), heardAt: now.toISOString() }
@@ -73,7 +76,7 @@ export async function hearRumour(tavern: TenantStorage<Rumour>, port: string, da
 
 /** A rumour as the tavern tells it at `now`: with its port's name and its age. */
 export function tellRumour(rumour: Rumour, now = new Date()): TavernRumour {
-  const name = listPorts().find(other => other.id === rumour.port)?.public.name ?? rumour.port
+  const name = listSeededPorts().find(other => other.id === rumour.port)?.public.name ?? rumour.port
   const ageMinutes = Math.max(0, Math.floor((now.getTime() - Date.parse(rumour.heardAt)) / 60_000))
   return { ...rumour, name, ageMinutes }
 }

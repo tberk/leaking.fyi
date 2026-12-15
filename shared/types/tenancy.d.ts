@@ -9,6 +9,8 @@ declare module '#tenancy' {
     /** Where the port sits on the sea chart, in the chart's 1000 × 600 grid. */
     chart: { x: number, y: number }
     produces: GoodId[]
+    /** Set on a port founded at the harbour office; seeded ports leave it out. */
+    founded?: true
   }
 
   /** What stays on the server: it never reaches the browser. */

@@ -1,7 +1,10 @@
 <script setup lang="ts">
-import type { DockingRefusal, DockingRefusalNotice } from '#shared/types/captains'
+import type { DockingRefusal, DockingRefusalNotice, FoundingTicketRefusal } from '#shared/types/captains'
 
-/** What `/dock` says when it turns a docking ticket away, and the way back. */
+/**
+ * What `/dock` says when it turns a docking ticket away, or `/harbour-master`
+ * a founding ticket, and the way back.
+ */
 const props = defineProps<{ refusal: DockingRefusalNotice }>()
 
 const { data: ports } = await useFetch('/api/ports', { key: 'ports', default: () => [] })
@@ -21,6 +24,16 @@ const REASONS: Record<DockingRefusal, string> = {
   'no-captain': 'The captain this ticket was for has left the sea.',
   'closed': 'The harbour takes no ships at the moment. The ship stays at sea, and the port it left hands out another ticket later.',
 }
+
+const FOUNDING_REASONS: Record<FoundingTicketRefusal, string> = {
+  invalid: 'This is no ticket of the harbour office, or it was changed on the way.',
+  elsewhere: 'This ticket makes the harbour master of another port: a ticket counts only at the host it names.',
+  expired: 'A founding ticket holds for a minute, and this one ran out. The port stands, without a harbour master on this browser.',
+  used: 'This ticket has made a harbour master already, and a port has one.',
+  closed: 'The harbour office hands over no port at the moment.',
+}
+
+const reason = computed(() => props.refusal.founding ? FOUNDING_REASONS[props.refusal.docking] : REASONS[props.refusal.docking])
 </script>
 
 <template>
@@ -34,8 +47,9 @@ const REASONS: Record<DockingRefusal, string> = {
     <p
       class="mt-4 max-w-xl text-lg text-muted"
       :data-reason="refusal.docking"
+      :data-founding="refusal.founding ? '' : undefined"
     >
-      {{ REASONS[refusal.docking] }}
+      {{ reason }}
     </p>
     <div class="mt-8 flex flex-wrap gap-3">
       <UButton

@@ -31,9 +31,13 @@ export function seedDayOf(day: string): string {
   return parseSeedDay(useRuntimeConfig().seaSeedDay) ?? day
 }
 
-/** The event at sea on `day`, or `null` when there is none, or no seed to draw it from. */
+/**
+ * The event at sea on `day`, or `null` when there is none, or no seed to draw
+ * it from. Events fall on seeded ports only, so founding a port changes no
+ * day's draw.
+ */
 export function seaEventOn(day: string): SeaEvent | null {
-  const ports = listPorts().map(port => port.id)
+  const ports = listSeededPorts().map(port => port.id)
   const pinned = parseSeaEvent(useRuntimeConfig().seaEvent, ports)
   if (pinned !== undefined)
     return pinned

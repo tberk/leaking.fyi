@@ -32,6 +32,20 @@ function matchedBy(value: Tenancy): string {
   return `Nothing (${value.reason})`
 }
 
+/**
+ * Whether the lookup resolver, which finds founded ports, was asked. The
+ * module does not tell whether its answer came from the cache.
+ */
+function describeLookup(value: Tenancy): string {
+  if (value.state === 'tenant' && value.resolver === 'lookup')
+    return 'Used: a founded port, read from the database and kept in memory for a minute'
+  if (value.state === 'tenant')
+    return `Not asked: the ${value.resolver} resolver found a seeded port first`
+  if (value.state === 'apex')
+    return 'Not asked for the apex'
+  return 'No port, seeded or founded, has this host'
+}
+
 function describeScope(page: TenancyScope | null, rule: TenancyScope | null): string {
   const parts = [
     page && `"${page}" from definePageMeta`,
@@ -58,7 +72,7 @@ const rows = computed(() => {
       value: value.state === 'tenant' && value.pathPrefix ? value.pathPrefix : 'None: the host alone names the port',
       guide: '/guide/path-tenants',
     },
-    { label: 'Lookup cache', value: 'Not used: the seeded ports come from config', guide: '/guide/lookup-resolver#caching' },
+    { label: 'Lookup resolver', value: describeLookup(value), guide: '/guide/lookup-resolver#caching' },
     { label: 'Route scope', value: describeScope(scope.value.page, scope.value.rule), guide: '/guide/route-scoping' },
   ] satisfies { label: string, value: string, guide: `/${string}` }[]
 })

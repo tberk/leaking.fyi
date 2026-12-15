@@ -48,9 +48,22 @@ export interface VoyageResponse {
  */
 export type DockingRefusal = 'invalid' | 'elsewhere' | 'expired' | 'used' | 'no-captain' | 'closed'
 
-/** A ticket `/dock` turned away, as the page it sends the browser to tells it. */
-export interface DockingRefusalNotice {
-  docking: DockingRefusal
-  /** The port the ticket was issued in, where an expired ticket is issued again. */
-  from?: string
-}
+/**
+ * Why `/harbour-master` turned a founding ticket away: as for a docking
+ * ticket, without a captain to have left.
+ */
+export type FoundingTicketRefusal = Exclude<DockingRefusal, 'no-captain'>
+
+/**
+ * A ticket turned away, as the page it sends the browser to tells it: a
+ * docking ticket at `/dock`, or with `founding` set, a founding ticket at
+ * `/harbour-master`.
+ */
+export type DockingRefusalNotice
+  = | {
+    docking: DockingRefusal
+    /** The port the ticket was issued in, where an expired ticket is issued again. */
+    from?: string
+    founding?: never
+  }
+  | { docking: FoundingTicketRefusal, founding: true, from?: never }

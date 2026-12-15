@@ -57,6 +57,12 @@ const rendered = useState('rendered', () => ({
           class="flex items-center gap-4 text-sm"
         >
           <NuxtLink
+            to="/found"
+            class="text-muted hover:text-highlighted"
+          >
+            Found
+          </NuxtLink>
+          <NuxtLink
             to="/captains"
             class="text-muted hover:text-highlighted"
           >

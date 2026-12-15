@@ -1,4 +1,4 @@
-import { index, integer, primaryKey, sqliteTable, text } from 'drizzle-orm/sqlite-core'
+import { index, integer, primaryKey, sqliteTable, text, uniqueIndex } from 'drizzle-orm/sqlite-core'
 import type { Hold } from '../../shared/types/captains'
 import type { GoodId } from '../../shared/utils/goods'
 
@@ -107,3 +107,37 @@ export const storage = sqliteTable('storage', {
   /** The value as Nitro's storage serialises it. */
   value: text('value').notNull(),
 })
+
+/**
+ * The ports founded at the harbour office. Seeded ports are in config; these
+ * are found by the lookup resolver (`server/tenancy.ts`), which reads a row by
+ * its id, the first label of the port's host. A founded port's goods, fee and
+ * canary are server-only, as a seeded port's are.
+ */
+export const ports = sqliteTable('ports', {
+  /** The name from the word lists, such as `mistholm`: the tenant id and the first label of the host. */
+  id: text('id').primaryKey(),
+  /** The flag colour, as a hex colour such as `#0e7490`. */
+  flag: text('flag').notNull(),
+  /** The anchorage on the sea chart. */
+  chartX: integer('chart_x').notNull(),
+  chartY: integer('chart_y').notNull(),
+  produces: text('produces', { mode: 'json' }).$type<GoodId[]>().notNull(),
+  wants: text('wants', { mode: 'json' }).$type<GoodId[]>().notNull(),
+  /** Coins a ship pays to dock. */
+  harbourFee: integer('harbour_fee').notNull(),
+  /** The language the port speaks, as a code such as `de`. */
+  language: text('language').notNull(),
+  /** The value the leak report searches every response for, as for a seeded port. */
+  canary: text('canary').notNull(),
+  /**
+   * The id of the founding ticket that may still make its bearer the harbour
+   * master. Taking office clears it, so the port has one harbour master.
+   */
+  ticket: text('ticket'),
+  foundedAt: integer('founded_at', { mode: 'timestamp_ms' }).notNull(),
+}, table => [
+  uniqueIndex('ports_chart_idx').on(table.chartX, table.chartY),
+])
+
+export type PortRow = typeof ports.$inferSelect

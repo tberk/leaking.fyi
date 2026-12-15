@@ -1,4 +1,6 @@
 import type { SeaLeakRun, SeaLeakSummary } from '../../shared/types/leaks'
+import type { RandomIndex } from '../../shared/utils/captain-names'
+import { cryptoRandomIndex } from '../../shared/utils/captain-names'
 import { ROOT_DOMAIN } from '../data/sea'
 import type { PathInit } from './leaks'
 
@@ -7,16 +9,42 @@ const LAST_FAILURE_KEY = 'last-failure'
 
 let running: Promise<SeaLeakRun> | null = null
 
+/** A host of the sea: the apex, its `www`, or a port's, seeded or founded. */
+export interface SeaHost {
+  host: string
+  port: string | null
+  founded: boolean
+}
+
 /**
  * The hosts of the sea under a root domain: the apex, its `www` and every
  * port. A run checks them under `leaking.fyi`.
  */
-export function listSeaHosts(rootDomain: string = ROOT_DOMAIN): { host: string, port: string | null }[] {
+export function listSeaHosts(rootDomain: string = ROOT_DOMAIN): SeaHost[] {
   return [
-    { host: rootDomain, port: null },
-    { host: `www.${rootDomain}`, port: null },
-    ...listPorts().map(port => ({ host: `${port.id}.${rootDomain}`, port: port.id })),
+    { host: rootDomain, port: null, founded: false },
+    { host: `www.${rootDomain}`, port: null, founded: false },
+    ...listPorts().map(port => ({ host: `${port.id}.${rootDomain}`, port: port.id, founded: !!port.public.founded })),
   ]
+}
+
+/** How many founded ports' hosts a cookie check sends this host's cookie to. */
+export const FOUNDED_HOSTS_SAMPLED = 3
+
+/**
+ * The hosts that must refuse the session cookie of `host`: the apex, its
+ * `www`, every seeded port and a random few founded ports. With up to 200
+ * founded ports, sending every host's cookie to every other host would make
+ * a run across the sea quadratic; founded ports are served by the same code,
+ * and a different few are checked each time.
+ */
+export function otherSeaHosts(seaHosts: readonly SeaHost[], host: string, random: RandomIndex = cryptoRandomIndex): string[] {
+  const others = seaHosts.filter(other => other.host !== host)
+  const founded = others.filter(other => other.founded)
+  const sampled: SeaHost[] = []
+  while (sampled.length < FOUNDED_HOSTS_SAMPLED && founded.length)
+    sampled.push(...founded.splice(random(founded.length), 1))
+  return [...others.filter(other => !other.founded), ...sampled].map(other => other.host)
 }
 
 /** Fetches a path of this app in-process as any host, with nobody's cookies. */
@@ -52,7 +80,7 @@ async function run(): Promise<SeaLeakRun> {
       canaries,
       fetch: (path, init) => fetchAsHost(host, path, init),
       fetchAs: fetchAsHost,
-      otherHosts: seaHosts.map(other => other.host).filter(other => other !== host),
+      otherHosts: otherSeaHosts(seaHosts, host),
     }))
   }
   const result: SeaLeakRun = {

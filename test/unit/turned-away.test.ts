@@ -29,3 +29,23 @@ describe('the address of a ticket turned away', () => {
     expect(readTurnedAway({ reason: 'used', from: 'saltwick' })).toEqual({ docking: 'used' })
   })
 })
+
+describe('the address of a founding ticket turned away', () => {
+  it('holds the reason and the kind of ticket, and never a port', () => {
+    expect(turnedAwayPath({ docking: 'used', founding: true })).toBe('/turned-away?reason=used&kind=founding')
+    expect(turnedAwayPath({ docking: 'expired', founding: true })).toBe('/turned-away?reason=expired&kind=founding')
+  })
+
+  it('reads back what it wrote', () => {
+    for (const docking of ['invalid', 'elsewhere', 'expired', 'used', 'closed'] as const) {
+      const query = Object.fromEntries(new URL(turnedAwayPath({ docking, founding: true }), 'http://port.invalid').searchParams)
+      expect(readTurnedAway(query)).toEqual({ docking, founding: true })
+    }
+  })
+
+  it('reads no captain for a founding ticket, nor a port, nor another kind', () => {
+    expect(readTurnedAway({ reason: 'no-captain', kind: 'founding' })).toBeNull()
+    expect(readTurnedAway({ reason: 'expired', kind: 'founding', from: 'saltwick' })).toEqual({ docking: 'expired', founding: true })
+    expect(readTurnedAway({ reason: 'expired', kind: 'charter', from: 'saltwick' })).toEqual({ docking: 'expired', from: 'saltwick' })
+  })
+})
