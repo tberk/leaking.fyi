@@ -194,12 +194,31 @@ export function strayPortBase(tenancy: PortTenancy, requestUrl: URL): string | n
   return strayInPath || strayFromBay ? portBase(requestUrl, id, rootDomain) : null
 }
 
+/** Whether a host is a loopback name, `localhost` or a host below it, served over plain HTTP in development and tests. */
+export function isLoopbackHost(host: string): boolean {
+  return host === 'localhost' || host.endsWith('.localhost')
+}
+
 /**
- * The origin of `host`, with the scheme and port of the current request, so
- * that links work at `https://leaking.fyi` and at `http://localhost:3000` alike.
+ * The scheme of links to `host`: `https:` in production, which is all the sea
+ * is served on, and the request's own in development and on a local host.
+ *
+ * Not the request's alone: the leak report and `tenantFetch` request pages
+ * in-process, as `http:` with no `X-Forwarded-Proto`, and a page they render
+ * into the cache would hand `http:` links to every visitor until it expires.
+ * Site config, and so the canonical URL, follows the same rule (`siteOrigin`).
  */
-export function originFor(requestUrl: URL, host: string): string {
-  return `${requestUrl.protocol}//${host}${requestUrl.port ? `:${requestUrl.port}` : ''}`
+export function schemeFor(host: string, requestProtocol: string, production: boolean = !import.meta.dev): string {
+  return production && !isLoopbackHost(host) ? 'https:' : requestProtocol
+}
+
+/**
+ * The origin of `host`, with the scheme `schemeFor` gives it and the port of
+ * the current request, so that links work at `https://leaking.fyi` and at
+ * `http://localhost:3000` alike, whichever request rendered the page.
+ */
+export function originFor(requestUrl: URL, host: string, production: boolean = !import.meta.dev): string {
+  return `${schemeFor(host, requestUrl.protocol, production)}//${host}${requestUrl.port ? `:${requestUrl.port}` : ''}`
 }
 
 /**

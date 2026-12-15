@@ -1,7 +1,8 @@
 import type { H3Event } from 'h3'
 import type { DashboardRefusal } from '../../shared/types/harbour-office'
 import type { PortRow } from '../database/schema'
-import { isLoopbackHost, requirePortHost, SESSION_MAX_AGE } from './captain-session'
+import { isLoopbackHost } from '../../shared/utils/hosts'
+import { requirePortHost, SESSION_MAX_AGE } from './captain-session'
 import { openToken, signToken, useSeaKey } from './sea-secret'
 
 /**

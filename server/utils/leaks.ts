@@ -2,7 +2,7 @@ import type { CaptainResponse } from '../../shared/types/captains'
 import type { MarketResponse } from '../../shared/types/market'
 import type { HostLeakReport, LeakCheck } from '../../shared/types/leaks'
 import { generateCaptainName } from '../../shared/utils/captain-names'
-import { placeOfUrl, splitPlace } from '../../shared/utils/hosts'
+import { isLoopbackHost, PORT_DOMAINS, placeOfUrl, splitPlace } from '../../shared/utils/hosts'
 import type { SitemapSide } from '../../shared/utils/site'
 import { inSitemapOf } from '../../shared/utils/site'
 
@@ -62,14 +62,56 @@ interface Page {
   body: string
 }
 
+const CANONICAL_RE = /<link rel="canonical" href="([^"]*)"/
+const ABSOLUTE_HREF_RE = /href="(https?:\/\/[^"]*)"/g
+const CUSTOM_HOSTS = new Set(Object.values(PORT_DOMAINS))
+
+/** Reads the canonical URL of a page, or `null` when it names none. */
+export function readCanonical(html: string): string | null {
+  return CANONICAL_RE.exec(html)?.[1] ?? null
+}
+
+/** Whether `hostname` is a host of the sea: the root domain, a host below it, or a port's own domain. */
+function isSeaHostname(hostname: string, rootDomain: string): boolean {
+  return hostname === rootDomain || hostname.endsWith(`.${rootDomain}`) || CUSTOM_HOSTS.has(hostname)
+}
+
+/**
+ * The first link of a page to a host of the sea with another scheme than the
+ * page's canonical URL, or `null`. Links are built per request, so a page
+ * rendered by a request with another scheme, such as the leak report's own
+ * in-process ones, and then cached, would send every visitor there.
+ */
+export function readForeignSchemeLink(html: string, rootDomain: string, production: boolean = !import.meta.dev): string | null {
+  const canonical = URL.parse(readCanonical(html) ?? '')
+  if (!canonical)
+    return null
+  for (const [, href] of html.matchAll(ABSOLUTE_HREF_RE)) {
+    const url = URL.parse(decodeXml(href!))
+    if (!url || url.protocol === canonical.protocol || !isSeaHostname(url.hostname, rootDomain))
+      continue
+    // In development a port's own domain still uses HTTPS, while the
+    // chart and subdomains follow the in-process request over HTTP.
+    if (!production) {
+      const [secure, plain] = url.protocol === 'https:' ? [url, canonical] : [canonical, url]
+      if (CUSTOM_HOSTS.has(secure.hostname) && !CUSTOM_HOSTS.has(plain.hostname))
+        continue
+    }
+    return href!
+  }
+  return null
+}
+
 /**
  * The cached `/` belongs to this host: requested twice, so the second request
  * is answered from the cache, both copies must carry this host's render mark
  * and vary by host. `host` is a place: in the bay, the host and the port's
  * prefix, which the render mark names too, so the apex's cache entry for `/`
- * handed to the bay, which shares its host, fails the check.
+ * handed to the bay, which shares its host, fails the check. In production
+ * both copies must also link to the sea with the scheme of their canonical
+ * URL, as they are handed to every visitor whichever request rendered them.
  */
-async function checkCache(host: string, fetch: PathFetcher): Promise<{ check: LeakCheck, pages: Page[] }> {
+async function checkCache(host: string, rootDomain: string, fetch: PathFetcher): Promise<{ check: LeakCheck, pages: Page[] }> {
   const pages: Page[] = []
   const marks: { host: string, at: string }[] = []
   const fail = (detail: string) => ({ check: { id: 'cache', status: 'fail', detail } satisfies LeakCheck, pages })
@@ -87,6 +129,9 @@ async function checkCache(host: string, fetch: PathFetcher): Promise<{ check: Le
       return fail(`/ was rendered for ${mark.host || 'no host'}.`)
     if (!variesByHost(res.headers.get('vary')))
       return fail('/ is cached without Vary: host.')
+    const foreign = readForeignSchemeLink(body, rootDomain)
+    if (foreign)
+      return fail(`/ links to ${foreign}, with another scheme than its canonical URL.`)
     marks.push(mark)
   }
 
@@ -171,7 +216,7 @@ export function sessionCookieProblem(place: string, cookie: SetCookie): string |
   if (typeof sameSite !== 'string' || !['lax', 'strict'].includes(sameSite.toLowerCase()))
     return `${name} has ${typeof sameSite === 'string' ? `SameSite=${sameSite}` : 'no SameSite'}, so requests from other sites carry it.`
   // `*.localhost` is served over plain HTTP, where the prefix cannot be used.
-  const loopback = host === 'localhost' || host.endsWith('.localhost')
+  const loopback = isLoopbackHost(host)
   const wanted = prefix ? '__Secure-' : '__Host-'
   if (!loopback && !name.startsWith(wanted)) {
     return prefix
@@ -516,7 +561,7 @@ export async function checkHost(options: {
   let pages: Page[] = []
   let cache: LeakCheck
   try {
-    const result = await checkCache(host, fetch)
+    const result = await checkCache(host, site.rootDomain, fetch)
     cache = result.check
     pages = result.pages
   }

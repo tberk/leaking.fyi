@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { seededPorts } from '../../server/data/sea'
 import { readdirSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
-import { BAY_PORTS, OPERATOR_SUBDOMAIN, PORT_DOMAINS, SEA_ROOT_DOMAIN, customDomainsOf, isBayPort, isOperatorHost, originFor, placeOf, placeOfUrl, portAliasPlaces, portBase, portDomainOf, portHost, portOrigin, portPathPrefix, portPlace, rootDomainOf, splitPlace, strayPortBase } from '../../shared/utils/hosts'
+import { BAY_PORTS, OPERATOR_SUBDOMAIN, PORT_DOMAINS, SEA_ROOT_DOMAIN, customDomainsOf, isBayPort, isLoopbackHost, isOperatorHost, originFor, placeOf, placeOfUrl, portAliasPlaces, portBase, portDomainOf, portHost, portOrigin, portPathPrefix, portPlace, rootDomainOf, schemeFor, splitPlace, strayPortBase } from '../../shared/utils/hosts'
 import { PORT_LANGUAGES } from '../../shared/utils/languages'
 import { PORT_NAME_HEADS, PORT_NAME_TAILS, isPortName } from '../../shared/utils/port-names'
 
@@ -39,13 +39,44 @@ describe('rootDomainOf', () => {
   })
 })
 
+describe('isLoopbackHost', () => {
+  it('knows localhost and its subdomains, and nothing that only ends like them', () => {
+    expect(isLoopbackHost('localhost')).toBe(true)
+    expect(isLoopbackHost('saltwick.localhost')).toBe(true)
+    expect(isLoopbackHost('notlocalhost')).toBe(false)
+    expect(isLoopbackHost('localhost.leaking.fyi')).toBe(false)
+  })
+})
+
+describe('schemeFor', () => {
+  it('is https in production, whatever the request came in on', () => {
+    expect(schemeFor('saltwick.leaking.fyi', 'http:', true)).toBe('https:')
+    expect(schemeFor('leaking.fyi', 'https:', true)).toBe('https:')
+  })
+
+  it('is the request\'s own on a loopback host, and in development', () => {
+    expect(schemeFor('saltwick.localhost', 'http:', true)).toBe('http:')
+    expect(schemeFor('saltwick.leaking.fyi', 'http:', false)).toBe('http:')
+  })
+})
+
 describe('originFor', () => {
-  it('keeps the scheme and port of the request', () => {
-    expect(originFor(new URL('http://localhost:3000/leaks'), 'saltwick.localhost')).toBe('http://saltwick.localhost:3000')
+  it('keeps the scheme and port of the request on a loopback host', () => {
+    expect(originFor(new URL('http://localhost:3000/leaks'), 'saltwick.localhost', true)).toBe('http://saltwick.localhost:3000')
   })
 
   it('leaves out a default port', () => {
-    expect(originFor(new URL('https://leaking.fyi/'), 'saltwick.leaking.fyi')).toBe('https://saltwick.leaking.fyi')
+    expect(originFor(new URL('https://leaking.fyi/'), 'saltwick.leaking.fyi', true)).toBe('https://saltwick.leaking.fyi')
+  })
+
+  // The leak report renders `/` in-process over plain HTTP, and the cache
+  // hands that render to every visitor: its links must not say `http:`.
+  it('says https in production for a page rendered by an in-process http request', () => {
+    expect(originFor(new URL('http://saltwick.leaking.fyi/'), 'leaking.fyi', true)).toBe('https://leaking.fyi')
+  })
+
+  it('keeps the request\'s scheme in development', () => {
+    expect(originFor(new URL('http://saltwick.leaking.fyi/'), 'leaking.fyi', false)).toBe('http://leaking.fyi')
   })
 })
 

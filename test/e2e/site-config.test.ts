@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { HostLeakReport, SeaLeakSummary } from '../../shared/types/leaks'
 import { seededPorts } from '../../server/data/sea'
-import { readOgImage, readRobotsSitemaps, readSitemapLocs } from '../../server/utils/leaks'
+import { readCanonical, readForeignSchemeLink, readOgImage, readRobotsSitemaps, readSitemapLocs } from '../../server/utils/leaks'
 import { fetchBytesWithHost, fetchWithHost } from '../utils'
 import { hostOf, html, json } from './sea'
 import { APEX, foundPort } from './harbour'
@@ -37,11 +37,7 @@ async function robotsOf(host: string): Promise<string> {
 /** Whether a `robots.txt` keeps every crawler out of every page. */
 const disallowsAll = (robots: string) => /^Disallow:\s*\/\s*$/m.test(robots)
 
-/** The canonical link of a page. */
-function canonicalOf(page: string): string | null {
-  return /<link rel="canonical" href="([^"]*)"/.exec(page)?.[1] ?? null
-}
-
+/** The content of a page's `<meta>` tag with `attribute` set to `key`. */
 function metaOf(page: string, attribute: 'name' | 'property', key: string): string | null {
   const tag = [...page.matchAll(/<meta\s[^>]*>/g)].map(match => match[0]).find(item => item.includes(` ${attribute}="${key}"`))
   return tag ? /\scontent="([^"]*)"/.exec(tag)?.[1] ?? null : null
@@ -115,10 +111,10 @@ describe('site config per host', async () => {
     it('names each host\'s own site, and www the apex\'s', async () => {
       for (const [host, site] of [[APEX, APEX], [WWW, APEX], [OPERATOR, OPERATOR], ...seededHosts.map(item => [item, item])] as const) {
         const page = (await fetchWithHost('/', host, html)).body
-        expect(canonicalOf(page), host).toBe(quayOf(site))
+        expect(readCanonical(page), host).toBe(quayOf(site))
         expect(metaOf(page, 'property', 'og:url'), host).toBe(quayOf(site))
       }
-      expect(canonicalOf((await fetchWithHost('/captains', APEX, html)).body)).toBe(`https://${APEX}/captains`)
+      expect(readCanonical((await fetchWithHost('/captains', APEX, html)).body)).toBe(`https://${APEX}/captains`)
     })
 
     it('names the port and its description in the page\'s social card', async () => {
@@ -129,11 +125,25 @@ describe('site config per host', async () => {
       expect(metaOf(page, 'name', 'twitter:card')).toBe('summary_large_image')
     })
 
+    // The leak report renders `/` in-process over plain HTTP, as these requests
+    // are, and the cache hands that render to every visitor.
+    it('shares its scheme with every link to the sea, in a render of a plain HTTP request and in its cached copy', async () => {
+      for (const host of [APEX, WWW, ...seededHosts]) {
+        for (let i = 0; i < 2; i++) {
+          const page = (await fetchWithHost('/', host, html)).body
+          expect(readCanonical(page), host).toMatch(/^https:/)
+          expect(readForeignSchemeLink(page, APEX), host).toBeNull()
+        }
+      }
+      expect((await fetchWithHost('/', APEX, html)).body).toContain(`href="https://${hostOf('saltwick')}/"`)
+      expect((await fetchWithHost('/', hostOf('saltwick'), html)).body).toContain(`href="https://${APEX}/"`)
+    })
+
     it('is not moved by X-Forwarded-Host, on the apex or on a port', async () => {
       const forged = { ...html, 'x-forwarded-host': 'evil.example' }
-      expect(canonicalOf((await fetchWithHost('/captains', APEX, forged)).body)).toBe(`https://${APEX}/captains`)
-      expect(canonicalOf((await fetchWithHost('/found', APEX, forged)).body)).toBe(`https://${APEX}/found`)
-      expect(canonicalOf((await fetchWithHost('/market', hostOf('tidemoor'), forged)).body)).toBe(`https://${hostOf('tidemoor')}/market`)
+      expect(readCanonical((await fetchWithHost('/captains', APEX, forged)).body)).toBe(`https://${APEX}/captains`)
+      expect(readCanonical((await fetchWithHost('/found', APEX, forged)).body)).toBe(`https://${APEX}/found`)
+      expect(readCanonical((await fetchWithHost('/market', hostOf('tidemoor'), forged)).body)).toBe(`https://${hostOf('tidemoor')}/market`)
       expect(readRobotsSitemaps(await (await fetchWithHost('/robots.txt', APEX, { 'x-forwarded-host': 'evil.example' })).body))
         .toEqual(apexSitemaps)
     })
@@ -230,7 +240,7 @@ describe('site config per host', async () => {
     it('has a sitemap, a canonical URL and a social image of its own host', async () => {
       expect(await sitemapOf(founded.host)).toEqual([`https://${founded.host}/`])
       const page = (await fetchWithHost('/', founded.host, html)).body
-      expect(canonicalOf(page)).toBe(`https://${founded.host}/`)
+      expect(readCanonical(page)).toBe(`https://${founded.host}/`)
       const name = founded.id[0]!.toUpperCase() + founded.id.slice(1)
       expect(metaOf(page, 'property', 'og:site_name')).toBe(name)
       const { url, path } = await imageOf(founded.host)
@@ -261,11 +271,11 @@ describe('site config per host', async () => {
     })
   })
 
-  it('passes the sitemap and image checks across the sea', async () => {
+  it('passes the sitemap, image and cache checks across the sea, its pages rendered by in-process requests', async () => {
     const summary = JSON.parse((await fetchWithHost('/api/leaks/sea', APEX)).body) as SeaLeakSummary
     expect(summary.latest?.passed).toBe(true)
     for (const report of summary.latest!.hosts) {
-      for (const id of ['sitemap', 'image'])
+      for (const id of ['sitemap', 'image', 'cache'])
         expect(report.checks.find(check => check.id === id)?.status, `${id} on ${report.host}`).toBe('pass')
     }
   })

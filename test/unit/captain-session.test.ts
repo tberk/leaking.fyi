@@ -3,7 +3,6 @@ import type { CaptainClaims } from '../../server/utils/captain-session'
 import {
   captainCookie,
   deriveSessionKey,
-  isLoopbackHost,
   SESSION_MAX_AGE,
   signCaptainToken,
   verifyCaptainToken,
@@ -39,15 +38,6 @@ describe('captainCookie', () => {
 
   it('scopes the cookie of a port in the bay to its prefix, with __Secure-, as __Host- needs the root path', () => {
     expect(captainCookie('leaking.fyi', '/calmcove')).toEqual({ name: '__Secure-captain', secure: true, path: '/calmcove' })
-  })
-})
-
-describe('isLoopbackHost', () => {
-  it('knows localhost and its subdomains, and nothing that only ends like them', () => {
-    expect(isLoopbackHost('localhost')).toBe(true)
-    expect(isLoopbackHost('saltwick.localhost')).toBe(true)
-    expect(isLoopbackHost('notlocalhost')).toBe(false)
-    expect(isLoopbackHost('localhost.leaking.fyi')).toBe(false)
   })
 })
 

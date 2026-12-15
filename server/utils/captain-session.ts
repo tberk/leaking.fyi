@@ -1,4 +1,5 @@
 import type { H3Event } from 'h3'
+import { isLoopbackHost } from '../../shared/utils/hosts'
 import { deriveSeaKey, openToken, signToken, useSeaKey } from './sea-secret'
 
 /**
@@ -47,11 +48,6 @@ export const SESSION_REFRESH_AGE = 24 * 60 * 60
 
 /** The prefix of a session token, which names its format. */
 const TOKEN_PREFIX = 'v1'
-
-/** Whether a host is a loopback name, served over plain HTTP in development. */
-export function isLoopbackHost(host: string): boolean {
-  return host === 'localhost' || host.endsWith('.localhost')
-}
 
 /**
  * The cookie of a host, and of a path prefix in the bay. `__Host-` and
