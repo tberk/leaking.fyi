@@ -1,5 +1,4 @@
 import type { DashboardResponse } from '../../shared/types/harbour-office'
-import type { PortLanguage } from '../../shared/utils/harbour-office'
 import { displayPortName } from '../../shared/utils/port-names'
 import type { SeaQueries } from '../database/open'
 import type { PortRow } from '../database/schema'
@@ -25,7 +24,7 @@ export function toDashboard(db: SeaQueries, row: PortRow, seeded: readonly { id:
       produces: row.produces,
       wants: row.wants,
       fee: row.harbourFee,
-      language: row.language as PortLanguage,
+      language: row.language,
       charter: toFoundedTenant(row).charter,
       foundedAt: row.foundedAt.toISOString(),
     },

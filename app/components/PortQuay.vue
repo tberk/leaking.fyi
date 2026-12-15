@@ -4,10 +4,11 @@ import type { PublicTenant } from '#tenancy'
 const props = defineProps<{ port: PublicTenant }>()
 
 const { chartUrl } = useSeaLinks()
+const { t } = useI18n()
 
 useSeoMeta({
   title: () => props.port.public.name,
-  description: () => `The port of ${props.port.public.name} on leaking.fyi, a trading game in which every port is a tenant.`,
+  description: () => t('quay.description', { port: props.port.public.name }),
 })
 </script>
 
@@ -19,7 +20,7 @@ useSeoMeta({
     />
     <UContainer class="py-12 sm:py-16">
       <p class="text-sm font-medium tracking-wide text-muted uppercase">
-        The quay
+        {{ $t('quay.kicker') }}
       </p>
       <h1 class="mt-2 text-3xl font-bold text-highlighted sm:text-4xl">
         {{ port.public.name }}
@@ -28,7 +29,7 @@ useSeoMeta({
         v-if="port.public.founded"
         class="mt-2 text-sm text-muted"
       >
-        Founded at the harbour office.
+        {{ $t('quay.founded') }}
       </p>
 
       <ClientOnly v-if="port.public.founded">
@@ -55,7 +56,7 @@ useSeoMeta({
           id="quay-produces"
           class="font-semibold text-highlighted"
         >
-          Produced here
+          {{ $t('common.producedHere') }}
         </h2>
         <ul class="mt-3 flex flex-wrap gap-2">
           <li
@@ -64,7 +65,7 @@ useSeoMeta({
           >
             <UBadge
               :icon="GOODS[good].icon"
-              :label="GOODS[good].name"
+              :label="$t(`goods.${good}`)"
               color="neutral"
               variant="soft"
               size="lg"
@@ -81,11 +82,10 @@ useSeoMeta({
           id="quay-market"
           class="font-semibold text-highlighted"
         >
-          The market
+          {{ $t('quay.market.title') }}
         </h2>
         <p class="mt-2 text-muted">
-          Prices, stock and the harbour fee are told only to a ship docked here, at the market.
-          A captain whose ship lies here finds the way in above.
+          {{ $t('quay.market.text') }}
         </p>
         <SeaToday class="mt-4" />
       </section>
@@ -98,7 +98,7 @@ useSeoMeta({
           :to="chartUrl"
           external
           icon="i-lucide-map"
-          label="Back to the sea chart"
+          :label="$t('common.backToChart')"
           color="neutral"
           variant="outline"
         />

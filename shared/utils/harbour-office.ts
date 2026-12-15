@@ -1,6 +1,7 @@
 import type { FoundingRequest, PortSettings } from '../types/harbour-office'
 import type { GoodId } from './goods'
 import { GOODS } from './goods'
+import { isPortLanguage } from './languages'
 import { isPortName } from './port-names'
 
 /**
@@ -28,35 +29,24 @@ export const ABANDONED_AFTER_MS = 24 * HOUR_MS
  */
 export const RETIRED_NAME_REST_MS = 30 * 24 * HOUR_MS
 
-/** The flag colours a founder picks from, by name. */
-export const FLAG_COLOURS: Readonly<Record<string, string>> = {
-  '#b91c1c': 'Red',
-  '#c2410c': 'Orange',
-  '#b45309': 'Amber',
-  '#4d7c0f': 'Olive',
-  '#047857': 'Green',
-  '#0f766e': 'Teal',
-  '#0e7490': 'Cyan',
-  '#1d4ed8': 'Blue',
-  '#6d28d9': 'Violet',
-  '#a21caf': 'Purple',
-  '#be185d': 'Pink',
-  '#44403c': 'Stone',
-}
-
 /**
- * The languages a port can speak. It is kept with the port and takes effect
- * once the sea speaks more than English.
+ * The flag colours a founder picks from, each with the id of its name in the
+ * messages, under `flags`.
  */
-export const PORT_LANGUAGES = {
-  en: 'English',
-  de: 'Deutsch',
-  fr: 'Français',
-  es: 'Español',
-  nl: 'Nederlands',
-} as const
-
-export type PortLanguage = keyof typeof PORT_LANGUAGES
+export const FLAG_COLOURS: Readonly<Record<string, string>> = {
+  '#b91c1c': 'red',
+  '#c2410c': 'orange',
+  '#b45309': 'amber',
+  '#4d7c0f': 'olive',
+  '#047857': 'green',
+  '#0f766e': 'teal',
+  '#0e7490': 'cyan',
+  '#1d4ed8': 'blue',
+  '#6d28d9': 'violet',
+  '#a21caf': 'purple',
+  '#be185d': 'pink',
+  '#44403c': 'stone',
+}
 
 /** The harbour fee a founder may ask, in coins. */
 export const HARBOUR_FEE_RANGE = [1, 10] as const
@@ -166,11 +156,11 @@ export function readFounding(body: unknown): FoundingRequest | null {
     return null
   if (!isFlagColour(flag))
     return null
-  if (typeof language !== 'string' || !Object.hasOwn(PORT_LANGUAGES, language))
+  if (!isPortLanguage(language))
     return null
   if (!isHarbourFee(fee))
     return null
-  return { name, chart, produces, wants, flag, language: language as PortLanguage, fee }
+  return { name, chart, produces, wants, flag, language, fee }
 }
 
 /**

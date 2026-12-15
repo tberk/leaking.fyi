@@ -38,12 +38,12 @@ function toggle(good: GoodId) {
     </p>
     <ul class="mt-2 flex flex-wrap gap-2">
       <li
-        v-for="[good, { name, icon }] in goods"
+        v-for="[good, { icon }] in goods"
         :key="good"
       >
         <UButton
           :icon="icon"
-          :label="name"
+          :label="$t(`goods.${good}`)"
           :aria-pressed="picked.includes(good)"
           :color="picked.includes(good) ? 'primary' : 'neutral'"
           :variant="picked.includes(good) ? 'solid' : 'outline'"

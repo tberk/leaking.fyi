@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import type { FoundingRefusal, FoundingRequest, FoundingResponse, HarbourOfficeStatus } from '#shared/types/harbour-office'
-import type { ChartPoint, PortLanguage } from '#shared/utils/harbour-office'
+import type { ChartPoint } from '#shared/utils/harbour-office'
+import type { PortLanguage } from '#shared/utils/languages'
 import type { GoodId } from '#shared/utils/goods'
 
 // The harbour office, on the apex only: a port gets the 404.
@@ -47,7 +48,7 @@ const founding = useState('founding', () => ({
   chart: pickAtRandom(free.value) ?? null,
   ...randomGoods(),
   flag: pickAtRandom(Object.keys(FLAG_COLOURS))!,
-  language: 'en' as PortLanguage,
+  language: SEA_LANGUAGE as PortLanguage,
   fee: 5,
 }))
 
@@ -231,7 +232,7 @@ async function found() {
         <div class="grid gap-6 sm:grid-cols-2">
           <UFormField
             label="Its language"
-            help="Kept with the port, for when the sea speaks more than English."
+            help="Its pages speak it, from the quay to the dashboard: the game, not the ship's log."
           >
             <USelect
               v-model="founding.language"

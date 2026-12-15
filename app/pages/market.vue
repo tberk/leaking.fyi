@@ -6,6 +6,7 @@ definePageMeta({ tenancy: 'tenant' })
 
 const port = useTenant()
 const { chartUrl, portUrl } = useSeaLinks()
+const { t } = useI18n()
 
 // The market renders on the server, from this port's own `/api/market`, which
 // the server fetches as this port with the captain's cookie (see
@@ -38,8 +39,8 @@ function portName(id: string): string {
 }
 
 useSeoMeta({
-  title: () => `The market of ${port.value?.public.name ?? 'this port'}`,
-  description: 'Prices, stock and the harbour fee, told only to a ship docked here.',
+  title: () => t('market.title', { port: port.value?.public.name ?? '' }),
+  description: () => t('market.description'),
   robots: 'noindex',
 })
 </script>
@@ -52,7 +53,7 @@ useSeoMeta({
     />
     <UContainer class="py-12 sm:py-16">
       <p class="text-sm font-medium tracking-wide text-muted uppercase">
-        The market
+        {{ $t('market.kicker') }}
       </p>
       <h1 class="mt-2 text-3xl font-bold text-highlighted sm:text-4xl">
         {{ port.public.name }}
@@ -75,27 +76,26 @@ useSeoMeta({
       >
         <template #header>
           <h2 class="text-lg font-semibold text-highlighted">
-            The market answers only a ship docked here
+            {{ $t('market.closed.title') }}
           </h2>
         </template>
         <p
           v-if="view.reason === 'no-captain'"
           class="text-muted"
         >
-          No captain is signed on at this host. Prices, stock and the harbour fee of {{ port.public.name }} are told
-          to a ship docked here, and to no one else.
+          {{ $t('market.closed.noCaptain', { port: port.public.name }) }}
         </p>
         <p
           v-else-if="view.reason === 'elsewhere' && view.port"
           class="text-muted"
         >
-          Your ship lies at {{ portName(view.port) }}. Sail here, and the market opens to you.
+          {{ $t('market.closed.elsewhere', { port: portName(view.port) }) }}
         </p>
         <p
           v-else
           class="text-muted"
         >
-          Your ship is at sea. Dock here, and the market opens to you.
+          {{ $t('market.closed.atSea') }}
         </p>
         <template #footer>
           <div class="flex flex-wrap gap-2">
@@ -103,14 +103,14 @@ useSeoMeta({
               to="/"
               external
               icon="i-lucide-anchor"
-              :label="view.reason === 'no-captain' ? 'Sign on at the quay' : 'To the quay'"
+              :label="view.reason === 'no-captain' ? $t('market.closed.signOn') : $t('common.toQuay')"
             />
             <UButton
               v-if="view.reason === 'elsewhere' && view.port && portUrl(view.port)"
               :to="portUrl(view.port)!"
               external
               icon="i-lucide-arrow-right"
-              :label="`To ${portName(view.port)}`"
+              :label="$t('common.toPort', { port: portName(view.port) })"
               color="neutral"
               variant="outline"
             />
@@ -126,7 +126,7 @@ useSeoMeta({
           to="/"
           external
           icon="i-lucide-anchor"
-          label="Back to the quay"
+          :label="$t('common.backToQuay')"
           color="neutral"
           variant="outline"
         />
@@ -134,7 +134,7 @@ useSeoMeta({
           :to="chartUrl"
           external
           icon="i-lucide-map"
-          label="The sea chart"
+          :label="$t('common.seaChart')"
           color="neutral"
           variant="ghost"
         />

@@ -1,4 +1,5 @@
 import type { GoodId } from '../../shared/utils/goods'
+import type { PortLanguage } from '../../shared/utils/languages'
 
 /** The domain the sea is served from. */
 export const ROOT_DOMAIN = 'leaking.fyi'
@@ -19,6 +20,8 @@ export interface SeededPort {
     flag: string
     chart: { x: number, y: number }
     produces: GoodId[]
+    /** The language its pages speak. */
+    language: PortLanguage
   }
   harbourFee: number
   wants: GoodId[]
@@ -35,6 +38,7 @@ export const seededPorts: SeededPort[] = [
       flag: '#c2410c',
       chart: { x: 240, y: 190 },
       produces: ['salt', 'fish'],
+      language: 'en',
     },
     harbourFee: 4,
     wants: ['timber', 'tea'],
@@ -48,6 +52,7 @@ export const seededPorts: SeededPort[] = [
       flag: '#0f766e',
       chart: { x: 690, y: 140 },
       produces: ['timber', 'wool'],
+      language: 'nl',
     },
     harbourFee: 6,
     wants: ['salt', 'iron'],
@@ -61,6 +66,7 @@ export const seededPorts: SeededPort[] = [
       flag: '#7c3aed',
       chart: { x: 520, y: 430 },
       produces: ['tea', 'iron'],
+      language: 'fr',
     },
     harbourFee: 5,
     wants: ['fish', 'wool'],
@@ -74,6 +80,7 @@ export const seededPorts: SeededPort[] = [
       flag: '#be123c',
       chart: { x: 150, y: 440 },
       produces: ['salt', 'iron'],
+      language: 'en',
     },
     harbourFee: 5,
     wants: ['wool', 'tea'],
@@ -87,6 +94,7 @@ export const seededPorts: SeededPort[] = [
       flag: '#1d4ed8',
       chart: { x: 430, y: 110 },
       produces: ['fish', 'wool'],
+      language: 'de',
     },
     harbourFee: 4,
     wants: ['iron', 'timber'],
@@ -100,6 +108,7 @@ export const seededPorts: SeededPort[] = [
       flag: '#4d7c0f',
       chart: { x: 830, y: 330 },
       produces: ['timber', 'tea'],
+      language: 'es',
     },
     harbourFee: 7,
     wants: ['salt', 'fish'],

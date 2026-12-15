@@ -1,0 +1,301 @@
+{
+  "goods": {
+    "salt": "Sal",
+    "fish": "Pescado",
+    "timber": "Madera",
+    "wool": "Lana",
+    "tea": "Té",
+    "iron": "Hierro"
+  },
+  "goodsInText": {
+    "salt": "sal",
+    "fish": "pescado",
+    "timber": "madera",
+    "wool": "lana",
+    "tea": "té",
+    "iron": "hierro"
+  },
+  "flags": {
+    "red": "Rojo",
+    "orange": "Naranja",
+    "amber": "Ámbar",
+    "olive": "Oliva",
+    "green": "Verde",
+    "teal": "Verde azulado",
+    "cyan": "Cian",
+    "blue": "Azul",
+    "violet": "Violeta",
+    "purple": "Púrpura",
+    "pink": "Rosa",
+    "stone": "Piedra"
+  },
+  "amount": {
+    "coins": "{n} moneda | {n} monedas",
+    "goods": "{n} unidad de {good} | {n} unidades de {good}",
+    "ships": "un barco | {n} barcos",
+    "trades": "{n} operación | {n} operaciones"
+  },
+  "trade": {
+    "buy": "Compra de {amount} por {price}",
+    "sell": "Venta de {amount} por {price}"
+  },
+  "common": {
+    "toChart": "A la carta náutica",
+    "backToChart": "Volver a la carta náutica",
+    "seaChart": "La carta náutica",
+    "toQuay": "Al muelle",
+    "backToQuay": "Volver al muelle",
+    "toPort": "A {port}",
+    "producedHere": "Se produce aquí",
+    "coins": "Monedas",
+    "hold": "Bodega",
+    "voyagesLeft": "Travesías que quedan hoy",
+    "ofTotal": "de {total}",
+    "ledger": "El libro de cuentas",
+    "noTrade": "Aquí aún no se ha hecho ninguna operación.",
+    "list": "{items} y {last}"
+  },
+  "frame": {
+    "rendered": "Renderizado para {host} a las {time}",
+    "noHost": "ningún host"
+  },
+  "error": {
+    "uncharted": {
+      "title": "Aguas inexploradas",
+      "text": "No se ha fundado ningún puerto en {host}. La carta náutica muestra los puertos que hay."
+    },
+    "notFound": {
+      "tab": "No encontrado",
+      "title": "Aquí no hay nada amarrado",
+      "text": "No hay ninguna página en esta dirección."
+    },
+    "failed": {
+      "title": "Algo ha salido mal",
+      "text": "El servidor no ha podido responder. Vuelve a intentarlo en un momento."
+    }
+  },
+  "events": {
+    "todayLabel": "Hoy en el mar:",
+    "today": "{label} {event}.",
+    "festival": {
+      "title": "Una fiesta en {port}.",
+      "inText": "una fiesta en {port}",
+      "here": "La ciudad paga más de lo habitual por lo que necesita."
+    },
+    "storm": {
+      "title": "Una tormenta sobre {port}.",
+      "inText": "una tormenta sobre {port}",
+      "here": "Hoy los barcos pagan el doble de tasa portuaria por atracar aquí."
+    },
+    "blockade": {
+      "title": "Un bloqueo de {port}: hoy ningún barco puede navegar hasta allí.",
+      "inText": "un bloqueo de {port}, hoy ningún barco puede navegar hasta allí",
+      "here": "Los barcos atracados aquí aún pueden comerciar y zarpar."
+    }
+  },
+  "map": {
+    "port": "{port}, que produce {first} y {second}",
+    "shipDocked": "Tu barco, atracado en {port}",
+    "shipAtSea": "Tu barco, en el mar de {from} a {to}",
+    "planned": "{port}, por fundar aquí"
+  },
+  "quay": {
+    "kicker": "El muelle",
+    "description": "El puerto de {port} en leaking.fyi, un juego de comercio en el que cada puerto es un inquilino.",
+    "founded": "Fundado en la capitanía.",
+    "market": {
+      "title": "El mercado",
+      "text": "Los precios, las existencias y la tasa portuaria solo se dan a un barco atracado aquí, en el mercado. Un capitán cuyo barco esté aquí encontrará la entrada más arriba."
+    }
+  },
+  "harbourMaster": {
+    "title": "Eres el capitán de puerto de {port}",
+    "text": "Fundaste este puerto, y este navegador guarda la cookie de su capitán de puerto, solo para este host. Un capitán de barco es otra cosa: enrólate abajo para navegar y comerciar.",
+    "open": "Abrir el panel"
+  },
+  "captain": {
+    "yours": "Tu capitán",
+    "dockedAt": "Atracado en {port}",
+    "boundFor": "En el mar, rumbo a {port}",
+    "ofUnits": "de {total} unidad | de {total} unidades",
+    "holdEmpty": "La bodega está vacía.",
+    "openMarket": "Abrir el mercado",
+    "dockedHere": "Tu barco está atracado aquí, así que el mercado de {port} te da sus precios.",
+    "ship": "Tu barco",
+    "shipMap": "Dónde está el barco de {captain}",
+    "sailing": "Zarpar gasta una de las travesías de hoy, y la tasa portuaria se paga al atracar. El barco está en el mar desde que sale, así que el mercado de este puerto se le cierra.",
+    "sailTo": "Navegar a {port}",
+    "sail": "Navegar",
+    "blockaded": "{port} está bloqueado",
+    "foundedPort": "Un puerto fundado",
+    "foundedPortLabel": "Un puerto fundado al que navegar",
+    "leaving": "Tu barco salió de {port} rumbo a {to}. Un billete de atraque vale un minuto: si caducó, o se cerró la pestaña, el puerto entrega otro aquí, y la travesía cuenta una sola vez.",
+    "dockAt": "Atracar en {port}",
+    "atSea": "Tu barco está en el mar de {from} a {to}. Solo {from} entrega un nuevo billete de atraque para él.",
+    "elsewhere": "Tu barco está en {port}. Este host aún conoce a tu capitán, pero un barco está en un solo puerto a la vez: zarpa desde allí.",
+    "cookie": "Este capitán vive solo en una cookie del host de {port}. Bórrala, o abre el juego en otro navegador, y el capitán se pierde.",
+    "leave": {
+      "title": "¿Dejar el mar?",
+      "description": "{captain} y su barco se eliminan para siempre. Puedes volver a enrolarte con otro nombre.",
+      "action": "Dejar el mar",
+      "stay": "Quedarse a bordo"
+    },
+    "signOn": {
+      "title": "Enrolarse en {port}",
+      "text": "No hay ningún capitán enrolado en este host. Un capitán es un nombre, un barco con una bodega de 20 unidades y 100 monedas al día.",
+      "name": "Tu nombre",
+      "reroll": "Otro nombre",
+      "cookie": "No se guarda nada más. El capitán vive solo en una cookie de este host: si la pierdes, pierdes al capitán.",
+      "action": "Enrolarse como {captain}"
+    },
+    "failures": {
+      "signOn": "El puerto no ha podido enrolarte. Vuelve a intentarlo en un momento.",
+      "leave": "El puerto no ha podido dejarte ir. Vuelve a intentarlo en un momento.",
+      "sail": {
+        "noVoyages": "Hoy no quedan travesías. Vuelven a medianoche UTC.",
+        "moved": "Tu barco ya no está donde dice esta página.",
+        "blockaded": "Ese puerto está bloqueado hoy. Ningún barco puede navegar hasta allí antes de medianoche UTC.",
+        "tooMany": "El puerto entrega 30 billetes por minuto. Espera un momento y vuelve a intentarlo.",
+        "other": "El puerto no ha podido entregar un billete. Vuelve a intentarlo en un momento."
+      }
+    }
+  },
+  "market": {
+    "title": "El mercado de {port}",
+    "description": "Los precios, las existencias y la tasa portuaria, solo para un barco atracado aquí.",
+    "kicker": "El mercado",
+    "closed": {
+      "title": "El mercado solo responde a un barco atracado aquí",
+      "noCaptain": "No hay ningún capitán enrolado en este host. Los precios, las existencias y la tasa portuaria de {port} se dan a un barco atracado aquí, y a nadie más.",
+      "elsewhere": "Tu barco está en {port}. Navega hasta aquí y el mercado se te abrirá.",
+      "atSea": "Tu barco está en el mar. Atraca aquí y el mercado se te abrirá.",
+      "signOn": "Enrolarse en el muelle"
+    },
+    "coins": "Monedas de {captain}",
+    "fee": "Tasa portuaria de hoy",
+    "feeUnit": "moneda | monedas",
+    "howPricesMove": "Cada unidad que compras encarece la siguiente, y cada unidad que vendes abarata la siguiente. Las existencias del puerto se recuperan a lo largo del día.",
+    "goods": "Mercancías",
+    "buy": "Comprar",
+    "sell": "Vender",
+    "stock": "Existencias",
+    "aboard": "A bordo",
+    "units": "Unidades de {good}",
+    "buyFor": "Comprar por {total}",
+    "sellFor": "Vender por {total}",
+    "ledger": "Las últimas operaciones hechas en {port}, y en ningún otro puerto.",
+    "failures": {
+      "noCaptain": "Ya no hay ningún capitán enrolado en este host.",
+      "notDocked": "Tu barco ya no está atracado aquí.",
+      "moved": "El precio cambió antes de que tu operación se completara. Estos son los nuevos precios.",
+      "notAllowed": "Tus monedas o tu bodega no permiten esa operación.",
+      "tooMany": "El mercado acepta 60 operaciones por minuto. Espera un momento y vuelve a intentarlo.",
+      "other": "El mercado no ha podido aceptar la operación. Vuelve a intentarlo en un momento."
+    }
+  },
+  "tavern": {
+    "title": "La taberna",
+    "quiet": "La taberna está tranquila hoy: no le ha llegado ningún rumor.",
+    "how": "Un rumor al día, y el precio puede haber cambiado desde que se oyó. El servidor lo leyó del propio mercado de {port} con {code}: el único lugar donde los datos de un puerto pasan a otro, a propósito.",
+    "howLink": "Cómo funciona",
+    "age": {
+      "now": "oído ahora mismo",
+      "minutes": "oído hace {n} min",
+      "hours": "oído hace {n} h"
+    },
+    "rumour": {
+      "buy": "En {port}, la unidad de {good} se vende a {price}.",
+      "sell": "En {port}, pagan {price} por unidad de {good}.",
+      "soldOut": "En {port}, no queda {good}."
+    }
+  },
+  "dashboard": {
+    "title": "El capitán de puerto de {port}",
+    "description": "La tasa portuaria, la bandera, las tasas cobradas y el libro de cuentas de un puerto fundado, solo para su capitán de puerto.",
+    "kicker": "El panel del capitán de puerto",
+    "intro": "Fundado en la capitanía el {day}. Solo tú ves esta página: este navegador guarda la cookie del capitán de puerto de {host}, y ningún otro host la recibe.",
+    "refused": {
+      "title": "Solo el capitán de puerto de {port} puede abrir su panel",
+      "founded": "Quien funda un puerto toma posesión con una cookie de este host solamente. Un capitán de barco no es capitán de puerto, ni tampoco el capitán de puerto de otro puerto: sus cookies pertenecen a otros hosts.",
+      "seeded": "{port} es uno de los puertos originales, que el mar gestiona por sí mismo: no tiene capitán de puerto.",
+      "found": "Funda tu propio puerto"
+    },
+    "saved": {
+      "title": "Guardado",
+      "text": "La próxima petición a este host y a la carta ve la nueva tasa y la nueva bandera: se descartó la respuesta en caché del resolvedor de búsqueda para el puerto."
+    },
+    "fees": {
+      "title": "Tasas cobradas",
+      "text": "de un barco que atracó. No van a ningún capitán. | de {n} barcos que atracaron. No van a ningún capitán."
+    },
+    "trades": {
+      "title": "Operaciones en el libro",
+      "text": "hechas aquí, y en ningún otro puerto."
+    },
+    "charter": {
+      "title": "La patente",
+      "held": "La tiene",
+      "none": "Ninguna",
+      "text": "Los puertos originales tienen la patente del mar y su mercado completo. Un puerto fundado comercia con la mitad de las existencias."
+    },
+    "abandoned": {
+      "title": "Abandonado el",
+      "text": "a menos que antes comercie aquí un barco. Un puerto sin operaciones durante 24 horas queda abandonado, y cada operación vuelve a empezar las 24 horas."
+    },
+    "settings": {
+      "title": "El puerto",
+      "fee": "Tasa portuaria: {fee}",
+      "feeHelp": "Lo que paga un barco por atracar aquí. Solo un barco atracado aquí lo sabe.",
+      "feeLabel": "Tasa portuaria",
+      "flag": "La bandera",
+      "goods": "Sus mercancías",
+      "produced": "{good} (producción)",
+      "wanted": "{good} (demanda)",
+      "goodsText": "Elegidas al fundarlo. Lo que el puerto busca no se le dice a nadie más que a ti.",
+      "save": "Guardar la tasa y la bandera"
+    },
+    "ledger": "Las últimas operaciones hechas en {port}, y en ningún otro puerto, sin los capitanes que las hicieron.",
+    "close": {
+      "title": "Cerrar el puerto",
+      "text": "El puerto desaparece con su libro de cuentas y sus existencias, y su host se convierte en aguas inexploradas. Los barcos que están aquí van al último puerto del que zarpó cada uno, o a {port} si se enroló aquí, y los barcos que vienen hacia aquí dan la vuelta. No se funda ningún puerto con su nombre durante 30 días. Un puerto abandonado desaparece del mismo modo.",
+      "action": "Cerrar {port}",
+      "confirm": "¿Cerrar {port}?",
+      "undone": "Esto no se puede deshacer.",
+      "body": "{port} y su libro de cuentas de {trades} se eliminan para siempre, y no se funda ningún puerto con su nombre durante 30 días. Dejas de ser su capitán de puerto.",
+      "keep": "Mantenerlo abierto",
+      "forGood": "Cerrar {port} para siempre"
+    },
+    "closed": {
+      "title": "{port} está cerrado",
+      "text": "El puerto ya no existe, con su libro de cuentas y sus existencias, y ha salido de la carta. Su host, {host}, es aguas inexploradas desde la próxima petición, y no se funda ningún puerto con su nombre durante 30 días.",
+      "moved": "Los barcos que estaban aquí se fueron, cada uno al último puerto del que zarpó, donde se conoce a su capitán, o al puerto original más cercano si se enroló aquí: {moves}.",
+      "movedTo": "{ships} a {port}",
+      "turnedBack": "Un barco que venía hacia aquí dio la vuelta, sin tasa y sin gastar travesía. | {n} barcos que venían hacia aquí dieron la vuelta, sin tasa y sin gastar travesía."
+    },
+    "failures": {
+      "tooMany": "Son muchos cambios a la vez. Espera un minuto y vuelve a guardar.",
+      "save": "No se ha podido cambiar el puerto. Recarga la página e inténtalo otra vez.",
+      "close": "No se ha podido cerrar el puerto. Recarga la página e inténtalo otra vez."
+    }
+  },
+  "turnedAway": {
+    "tab": "Billete rechazado",
+    "title": "El puerto rechazó el billete",
+    "back": "Volver a {port}",
+    "docking": {
+      "invalid": "Esto no es un billete de atraque del puerto, o se modificó por el camino.",
+      "elsewhere": "Este billete es para otro puerto: un billete solo sirve para atracar en el host que nombra.",
+      "expired": "Un billete de atraque vale un minuto, y este caducó. El puerto del que salió el barco entrega otro, y la travesía cuenta una sola vez.",
+      "used": "Este billete ya se usó para atracar, y un billete solo atraca una vez.",
+      "no-captain": "El capitán para quien era este billete ha dejado el mar.",
+      "closed": "El puerto no admite barcos en este momento. El barco sigue en el mar, y el puerto del que salió entregará otro billete más tarde."
+    },
+    "founding": {
+      "invalid": "Esto no es un billete de la capitanía, o se modificó por el camino.",
+      "elsewhere": "Este billete nombra al capitán de puerto de otro puerto: un billete solo vale en el host que nombra.",
+      "expired": "Un billete de fundación vale un minuto, y este caducó. El puerto sigue en pie, sin capitán de puerto en este navegador.",
+      "used": "Este billete ya nombró a un capitán de puerto, y un puerto tiene uno.",
+      "closed": "La capitanía no entrega ningún puerto en este momento."
+    }
+  }
+}

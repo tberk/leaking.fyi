@@ -5,13 +5,14 @@ const props = defineProps<{ error: NuxtError }>()
 
 const tenancy = useTenancy()
 const { chartUrl } = useSeaLinks()
+const { t } = useI18n()
 
 // An unknown host is a subdomain that is no port: uncharted waters.
 const uncharted = computed(() => props.error.status === 404 && tenancy.value?.state === 'unknown')
 const notFound = computed(() => props.error.status === 404)
 
 useSeoMeta({
-  title: () => uncharted.value ? 'Uncharted waters' : notFound.value ? 'Not found' : 'Something went wrong',
+  title: () => uncharted.value ? t('error.uncharted.title') : notFound.value ? t('error.notFound.tab') : t('error.failed.title'),
   robots: 'noindex',
 })
 </script>
@@ -27,17 +28,17 @@ useSeoMeta({
           class="mt-2 text-3xl font-bold text-highlighted sm:text-4xl"
           data-testid="error-title"
         >
-          {{ uncharted ? 'Uncharted waters' : notFound ? 'Nothing moored here' : 'Something went wrong' }}
+          {{ uncharted ? $t('error.uncharted.title') : notFound ? $t('error.notFound.title') : $t('error.failed.title') }}
         </h1>
         <p class="mt-4 max-w-xl text-lg text-muted">
           <template v-if="uncharted">
-            No port has been founded at {{ tenancy?.host }}. The sea chart shows the ports there are.
+            {{ $t('error.uncharted.text', { host: tenancy?.host }) }}
           </template>
           <template v-else-if="notFound">
-            There is no page at this address.
+            {{ $t('error.notFound.text') }}
           </template>
           <template v-else>
-            The server could not answer. Try again in a moment.
+            {{ $t('error.failed.text') }}
           </template>
         </p>
         <p
@@ -48,7 +49,7 @@ useSeoMeta({
             :to="chartUrl"
             external
             icon="i-lucide-map"
-            label="To the sea chart"
+            :label="$t('common.toChart')"
           />
         </p>
       </UContainer>

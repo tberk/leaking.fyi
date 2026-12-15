@@ -5,7 +5,8 @@ import { deriveSeaKey } from '../../server/utils/sea-secret'
 import type { HostLeakReport, SeaLeakSummary } from '../../shared/types/leaks'
 import type { MarketResponse, TavernRumour, TradeResponse } from '../../shared/types/market'
 import type { GoodId } from '../../shared/utils/goods'
-import { rumourAge, rumourText } from '../../shared/utils/tavern'
+import { rumourAge, rumourText } from '../../app/utils/sea-text'
+import { inHtml, translator } from '../i18n'
 import { fetchWithHost } from '../utils'
 import { hostOf, html, json, signOn } from './sea'
 import { setupApp, TEST_SEA_SECRET, TEST_SEED_DAY } from './setup'
@@ -85,8 +86,10 @@ describe('the tavern', async () => {
     const rumour = rumours.get(port)!
     expect(page.body).toContain('data-testid="tavern"')
     expect(page.body).toContain(`data-rumour-port="${rumour.port}"`)
-    expect(page.body).toContain(rumourText(rumour))
-    expect(page.body).toContain(rumourAge(0))
+    // Told in the port's own language.
+    const t = translator(seededPorts.find(other => other.id === port)!.public.language)
+    expect(page.body).toContain(inHtml(rumourText(t, rumour)))
+    expect(page.body).toContain(inHtml(rumourAge(t, 0)))
   })
 
   it('keeps the rumour as it was heard while the real price moves on', async () => {

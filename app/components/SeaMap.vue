@@ -33,6 +33,7 @@ const emit = defineEmits<{
 }>()
 
 const titleId = useId()
+const { t } = useI18n()
 const svg = useTemplateRef('svg')
 
 /**
@@ -65,7 +66,8 @@ const longitudes = [100, 200, 300, 400, 500, 600, 700, 800, 900]
 const byId = computed(() => new Map(props.ports.map(port => [port.id, port])))
 
 function describe(port: PublicTenant): string {
-  return `${port.public.name}, which produces ${port.public.produces.map(good => GOODS[good].name.toLowerCase()).join(' and ')}`
+  const [first, second] = port.public.produces.map(good => t(`goodsInText.${good}`))
+  return t('map.port', { port: port.public.name, first, second })
 }
 
 /** Where the ship is drawn, and the route it sails, if any. */
@@ -75,7 +77,7 @@ const shipMark = computed(() => {
     return null
   const docked = ship.port ? byId.value.get(ship.port) : undefined
   if (docked)
-    return { x: docked.public.chart.x + 58, y: docked.public.chart.y, route: null, label: `Your ship, docked at ${docked.public.name}` }
+    return { x: docked.public.chart.x + 58, y: docked.public.chart.y, route: null, label: t('map.shipDocked', { port: docked.public.name }) }
   const from = ship.voyage && byId.value.get(ship.voyage.from)
   const to = ship.voyage && byId.value.get(ship.voyage.to)
   if (!from || !to)
@@ -84,7 +86,7 @@ const shipMark = computed(() => {
     x: (from.public.chart.x + to.public.chart.x) / 2,
     y: (from.public.chart.y + to.public.chart.y) / 2,
     route: { from: from.public.chart, to: to.public.chart },
-    label: `Your ship, at sea from ${from.public.name} to ${to.public.name}`,
+    label: t('map.shipAtSea', { from: from.public.name, to: to.public.name }),
   }
 })
 </script>
@@ -235,7 +237,7 @@ const shipMark = computed(() => {
           y="50"
           text-anchor="middle"
           class="fill-neutral-600 text-[15px] dark:fill-neutral-400"
-        >{{ port.public.produces.map(good => GOODS[good].name).join(' · ') }}</text>
+        >{{ port.public.produces.map(good => $t(`goods.${good}`)).join(' · ') }}</text>
       </g>
     </component>
 
@@ -258,7 +260,7 @@ const shipMark = computed(() => {
       v-if="planned"
       :transform="`translate(${planned.chart.x} ${planned.chart.y})`"
       role="img"
-      :aria-label="`${planned.name}, to be founded here`"
+      :aria-label="$t('map.planned', { port: planned.name })"
       data-testid="sea-map-planned"
       :data-chart-x="planned.chart.x"
       :data-chart-y="planned.chart.y"

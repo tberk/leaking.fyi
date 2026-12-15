@@ -1,0 +1,301 @@
+{
+  "goods": {
+    "salt": "Sel",
+    "fish": "Poisson",
+    "timber": "Bois",
+    "wool": "Laine",
+    "tea": "Thé",
+    "iron": "Fer"
+  },
+  "goodsInText": {
+    "salt": "sel",
+    "fish": "poisson",
+    "timber": "bois",
+    "wool": "laine",
+    "tea": "thé",
+    "iron": "fer"
+  },
+  "flags": {
+    "red": "Rouge",
+    "orange": "Orange",
+    "amber": "Ambre",
+    "olive": "Olive",
+    "green": "Vert",
+    "teal": "Sarcelle",
+    "cyan": "Cyan",
+    "blue": "Bleu",
+    "violet": "Violet",
+    "purple": "Pourpre",
+    "pink": "Rose",
+    "stone": "Pierre"
+  },
+  "amount": {
+    "coins": "{n} pièce | {n} pièces",
+    "goods": "{n} unité de {good} | {n} unités de {good}",
+    "ships": "un navire | {n} navires",
+    "trades": "{n} échange | {n} échanges"
+  },
+  "trade": {
+    "buy": "Achat de {amount} pour {price}",
+    "sell": "Vente de {amount} pour {price}"
+  },
+  "common": {
+    "toChart": "Vers la carte marine",
+    "backToChart": "Retour à la carte marine",
+    "seaChart": "La carte marine",
+    "toQuay": "Vers le quai",
+    "backToQuay": "Retour au quai",
+    "toPort": "Vers {port}",
+    "producedHere": "Produit ici",
+    "coins": "Pièces",
+    "hold": "Cale",
+    "voyagesLeft": "Traversées restantes aujourd'hui",
+    "ofTotal": "sur {total}",
+    "ledger": "Le registre",
+    "noTrade": "Aucun échange n'a encore eu lieu ici.",
+    "list": "{items} et {last}"
+  },
+  "frame": {
+    "rendered": "Rendu pour {host} à {time}",
+    "noHost": "aucun hôte"
+  },
+  "error": {
+    "uncharted": {
+      "title": "Eaux inexplorées",
+      "text": "Aucun port n'a été fondé à {host}. La carte marine montre les ports qui existent."
+    },
+    "notFound": {
+      "tab": "Introuvable",
+      "title": "Rien n'est amarré ici",
+      "text": "Il n'y a pas de page à cette adresse."
+    },
+    "failed": {
+      "title": "Quelque chose s'est mal passé",
+      "text": "Le serveur n'a pas pu répondre. Réessayez dans un instant."
+    }
+  },
+  "events": {
+    "todayLabel": "Aujourd'hui en mer :",
+    "today": "{label} {event}.",
+    "festival": {
+      "title": "Une fête à {port}.",
+      "inText": "une fête à {port}",
+      "here": "La ville paie plus que d'habitude ce qu'elle recherche."
+    },
+    "storm": {
+      "title": "Une tempête sur {port}.",
+      "inText": "une tempête sur {port}",
+      "here": "Les navires paient aujourd'hui le double des droits de port pour accoster ici."
+    },
+    "blockade": {
+      "title": "Un blocus de {port} : aucun navire ne peut s'y rendre aujourd'hui.",
+      "inText": "un blocus de {port}, aucun navire ne peut s'y rendre aujourd'hui",
+      "here": "Les navires à quai ici peuvent toujours commercer et repartir."
+    }
+  },
+  "map": {
+    "port": "{port}, producteur de {first} et de {second}",
+    "shipDocked": "Votre navire, à quai à {port}",
+    "shipAtSea": "Votre navire, en mer de {from} à {to}",
+    "planned": "{port}, à fonder ici"
+  },
+  "quay": {
+    "kicker": "Le quai",
+    "description": "Le port de {port} sur leaking.fyi, un jeu de commerce dans lequel chaque port est un locataire.",
+    "founded": "Fondé à la capitainerie.",
+    "market": {
+      "title": "Le marché",
+      "text": "Les prix, les stocks et les droits de port ne sont donnés qu'à un navire à quai ici, au marché. Un capitaine dont le navire mouille ici en trouve l'entrée ci-dessus."
+    }
+  },
+  "harbourMaster": {
+    "title": "Vous êtes le capitaine du port de {port}",
+    "text": "Vous avez fondé ce port, et ce navigateur détient le cookie de son capitaine de port, pour cet hôte seulement. Un capitaine de navire, c'est autre chose : enrôlez-vous ci-dessous pour naviguer et commercer.",
+    "open": "Ouvrir le tableau de bord"
+  },
+  "captain": {
+    "yours": "Votre capitaine",
+    "dockedAt": "À quai à {port}",
+    "boundFor": "En mer, en route vers {port}",
+    "ofUnits": "sur {total} unité | sur {total} unités",
+    "holdEmpty": "La cale est vide.",
+    "openMarket": "Ouvrir le marché",
+    "dockedHere": "Votre navire est à quai ici, donc le marché de {port} vous donne ses prix.",
+    "ship": "Votre navire",
+    "shipMap": "Où se trouve le navire de {captain}",
+    "sailing": "Prendre la mer coûte une des traversées du jour, et les droits de port se paient à l'accostage. Le navire est en mer dès qu'il part, donc le marché de ce port lui est fermé.",
+    "sailTo": "Naviguer vers {port}",
+    "sail": "Naviguer",
+    "blockaded": "{port} est sous blocus",
+    "foundedPort": "Un port fondé",
+    "foundedPortLabel": "Un port fondé vers lequel naviguer",
+    "leaving": "Votre navire a quitté {port} pour {to}. Un billet d'accostage vaut une minute : s'il a expiré, ou si l'onglet a été fermé, le port en délivre un autre ici, et la traversée ne compte qu'une fois.",
+    "dockAt": "Accoster à {port}",
+    "atSea": "Votre navire est en mer de {from} à {to}. Seul {from} délivre un nouveau billet d'accostage pour lui.",
+    "elsewhere": "Votre navire mouille à {port}. Cet hôte connaît encore votre capitaine, mais un navire n'est que dans un port à la fois : c'est de là qu'il prend la mer.",
+    "cookie": "Ce capitaine vit dans un cookie de l'hôte de {port}, et nulle part ailleurs. Effacez-le, ou ouvrez le jeu dans un autre navigateur, et le capitaine est perdu.",
+    "leave": {
+      "title": "Quitter la mer ?",
+      "description": "{captain} et son navire sont supprimés pour de bon. Vous pourrez vous enrôler à nouveau sous un autre nom.",
+      "action": "Quitter la mer",
+      "stay": "Rester à bord"
+    },
+    "signOn": {
+      "title": "S'enrôler à {port}",
+      "text": "Aucun capitaine n'est enrôlé sur cet hôte. Un capitaine, c'est un nom, un navire avec une cale de 20 unités, et 100 pièces par jour.",
+      "name": "Votre nom",
+      "reroll": "Un autre nom",
+      "cookie": "Rien d'autre n'est conservé. Le capitaine vit dans un cookie de cet hôte seulement : perdez-le, et le capitaine est perdu.",
+      "action": "S'enrôler comme {captain}"
+    },
+    "failures": {
+      "signOn": "Le port n'a pas pu vous enrôler. Réessayez dans un instant.",
+      "leave": "Le port n'a pas pu vous laisser partir. Réessayez dans un instant.",
+      "sail": {
+        "noVoyages": "Il ne reste plus de traversées aujourd'hui. Elles reviennent à minuit UTC.",
+        "moved": "Votre navire n'est plus là où cette page l'indique.",
+        "blockaded": "Ce port est sous blocus aujourd'hui. Aucun navire ne peut s'y rendre avant minuit UTC.",
+        "tooMany": "Le port délivre 30 billets par minute. Attendez un instant, puis réessayez.",
+        "other": "Le port n'a pas pu délivrer de billet. Réessayez dans un instant."
+      }
+    }
+  },
+  "market": {
+    "title": "Le marché de {port}",
+    "description": "Les prix, les stocks et les droits de port, donnés seulement à un navire à quai ici.",
+    "kicker": "Le marché",
+    "closed": {
+      "title": "Le marché ne répond qu'à un navire à quai ici",
+      "noCaptain": "Aucun capitaine n'est enrôlé sur cet hôte. Les prix, les stocks et les droits de port de {port} sont donnés à un navire à quai ici, et à personne d'autre.",
+      "elsewhere": "Votre navire mouille à {port}. Naviguez jusqu'ici, et le marché vous est ouvert.",
+      "atSea": "Votre navire est en mer. Accostez ici, et le marché vous est ouvert.",
+      "signOn": "S'enrôler au quai"
+    },
+    "coins": "Pièces de {captain}",
+    "fee": "Droits de port aujourd'hui",
+    "feeUnit": "pièce | pièces",
+    "howPricesMove": "Chaque unité achetée rend la suivante plus chère, et chaque unité vendue rend la suivante moins chère. Les stocks du port se rétablissent au fil de la journée.",
+    "goods": "Marchandises",
+    "buy": "Acheter",
+    "sell": "Vendre",
+    "stock": "Stock",
+    "aboard": "À bord",
+    "units": "Unités de {good}",
+    "buyFor": "Acheter pour {total}",
+    "sellFor": "Vendre pour {total}",
+    "ledger": "Les derniers échanges conclus à {port}, et dans aucun autre port.",
+    "failures": {
+      "noCaptain": "Aucun capitaine n'est plus enrôlé sur cet hôte.",
+      "notDocked": "Votre navire n'est plus à quai ici.",
+      "moved": "Le prix a bougé avant que votre échange ne passe. Voici les nouveaux prix.",
+      "notAllowed": "Vos pièces ou votre cale ne permettent pas cet échange.",
+      "tooMany": "Le marché accepte 60 échanges par minute. Attendez un instant, puis réessayez.",
+      "other": "Le marché n'a pas pu accepter l'échange. Réessayez dans un instant."
+    }
+  },
+  "tavern": {
+    "title": "La taverne",
+    "quiet": "La taverne est calme aujourd'hui : aucune rumeur ne lui est parvenue.",
+    "how": "Une rumeur par jour, et le prix a pu bouger depuis qu'elle a été entendue. Le serveur l'a lue sur le marché même de {port} avec {code} : le seul endroit où les données d'un port passent à un autre, à dessein.",
+    "howLink": "Comment ça marche",
+    "age": {
+      "now": "entendue à l'instant",
+      "minutes": "entendue il y a {n} min",
+      "hours": "entendue il y a {n} h"
+    },
+    "rumour": {
+      "buy": "À {port}, l'unité de {good} se vend {price}.",
+      "sell": "À {port}, on paie {price} l'unité de {good}.",
+      "soldOut": "À {port}, il n'y a plus de {good}."
+    }
+  },
+  "dashboard": {
+    "title": "Le capitaine du port de {port}",
+    "description": "Les droits de port, le pavillon, les droits perçus et le registre d'un port fondé, pour son capitaine de port seulement.",
+    "kicker": "Le tableau de bord du capitaine de port",
+    "intro": "Fondé à la capitainerie le {day}. Vous seul voyez cette page : ce navigateur détient le cookie du capitaine de port de {host}, et aucun autre hôte ne le reçoit.",
+    "refused": {
+      "title": "Seul le capitaine du port de {port} peut ouvrir son tableau de bord",
+      "founded": "Le fondateur d'un port prend ses fonctions avec un cookie de cet hôte seulement. Un capitaine de navire n'est pas capitaine de port, pas plus que le capitaine d'un autre port : leurs cookies appartiennent à d'autres hôtes.",
+      "seeded": "{port} est l'un des ports d'origine, que la mer gère elle-même : il n'a pas de capitaine de port.",
+      "found": "Fonder votre propre port"
+    },
+    "saved": {
+      "title": "Enregistré",
+      "text": "La prochaine requête sur cet hôte et sur la carte voit les nouveaux droits et le nouveau pavillon : la réponse mise en cache du résolveur de recherche pour ce port a été abandonnée."
+    },
+    "fees": {
+      "title": "Droits perçus",
+      "text": "d'un navire qui a accosté. Ils ne vont à aucun capitaine. | de {n} navires qui ont accosté. Ils ne vont à aucun capitaine."
+    },
+    "trades": {
+      "title": "Échanges au registre",
+      "text": "conclus ici, et dans aucun autre port."
+    },
+    "charter": {
+      "title": "La charte",
+      "held": "Détenue",
+      "none": "Aucune",
+      "text": "Les ports d'origine détiennent la charte de la mer et son marché complet. Un port fondé échange la moitié des stocks."
+    },
+    "abandoned": {
+      "title": "Abandonné le",
+      "text": "sauf si un navire commerce ici avant. Un port sans échange pendant 24 heures est abandonné, et chaque échange relance les 24 heures."
+    },
+    "settings": {
+      "title": "Le port",
+      "fee": "Droits de port : {fee}",
+      "feeHelp": "Ce qu'un navire paie pour accoster ici. Seul un navire à quai ici le sait.",
+      "feeLabel": "Droits de port",
+      "flag": "Le pavillon",
+      "goods": "Ses marchandises",
+      "produced": "{good} (production)",
+      "wanted": "{good} (demande)",
+      "goodsText": "Choisies à la fondation. Ce que le port recherche n'est dit qu'à vous.",
+      "save": "Enregistrer les droits et le pavillon"
+    },
+    "ledger": "Les derniers échanges conclus à {port}, et dans aucun autre port, sans les capitaines qui les ont faits.",
+    "close": {
+      "title": "Fermer le port",
+      "text": "Le port disparaît avec son registre et ses stocks, et son hôte devient des eaux inexplorées. Les navires qui mouillent ici repartent vers le dernier port d'où chacun est parti, ou vers {port} s'il s'est enrôlé ici, et les navires en route vers ici font demi-tour. Aucun port de ce nom n'est fondé pendant 30 jours. Un port abandonné disparaît de la même façon.",
+      "action": "Fermer {port}",
+      "confirm": "Fermer {port} ?",
+      "undone": "C'est irréversible.",
+      "body": "{port} et son registre de {trades} sont supprimés pour de bon, et aucun port de ce nom n'est fondé pendant 30 jours. Vous cessez d'être son capitaine de port.",
+      "keep": "Le garder ouvert",
+      "forGood": "Fermer {port} pour de bon"
+    },
+    "closed": {
+      "title": "{port} est fermé",
+      "text": "Le port n'est plus, avec son registre et ses stocks, et il a quitté la carte. Son hôte, {host}, est en eaux inexplorées dès la prochaine requête, et aucun port de ce nom n'est fondé pendant 30 jours.",
+      "moved": "Les navires qui mouillaient ici sont repartis, chacun vers le dernier port d'où il était parti, où son capitaine est connu, ou vers le port d'origine le plus proche s'il s'était enrôlé ici : {moves}.",
+      "movedTo": "{ships} vers {port}",
+      "turnedBack": "Un navire en route vers ici a fait demi-tour, sans droits ni traversée dépensée. | {n} navires en route vers ici ont fait demi-tour, sans droits ni traversée dépensée."
+    },
+    "failures": {
+      "tooMany": "Cela fait beaucoup de changements d'un coup. Attendez une minute, puis enregistrez à nouveau.",
+      "save": "Le port n'a pas pu être modifié. Rechargez la page et réessayez.",
+      "close": "Le port n'a pas pu être fermé. Rechargez la page et réessayez."
+    }
+  },
+  "turnedAway": {
+    "tab": "Billet refusé",
+    "title": "Le port a refusé le billet",
+    "back": "Retour à {port}",
+    "docking": {
+      "invalid": "Ce n'est pas un billet d'accostage du port, ou il a été modifié en chemin.",
+      "elsewhere": "Ce billet est pour un autre port : un billet n'accoste qu'à l'hôte qu'il nomme.",
+      "expired": "Un billet d'accostage vaut une minute, et celui-ci a expiré. Le port que le navire a quitté en délivre un autre, et la traversée ne compte qu'une fois.",
+      "used": "Ce billet a déjà servi à accoster, et un billet n'accoste qu'une fois.",
+      "no-captain": "Le capitaine à qui était ce billet a quitté la mer.",
+      "closed": "Le port n'accueille aucun navire pour le moment. Le navire reste en mer, et le port qu'il a quitté délivrera un autre billet plus tard."
+    },
+    "founding": {
+      "invalid": "Ce n'est pas un billet de la capitainerie, ou il a été modifié en chemin.",
+      "elsewhere": "Ce billet fait le capitaine d'un autre port : un billet ne vaut qu'à l'hôte qu'il nomme.",
+      "expired": "Un billet de fondation vaut une minute, et celui-ci a expiré. Le port existe, sans capitaine de port sur ce navigateur.",
+      "used": "Ce billet a déjà fait un capitaine de port, et un port n'en a qu'un.",
+      "closed": "La capitainerie ne remet aucun port pour le moment."
+    }
+  }
+}

@@ -1,0 +1,301 @@
+{
+  "goods": {
+    "salt": "Salz",
+    "fish": "Fisch",
+    "timber": "Holz",
+    "wool": "Wolle",
+    "tea": "Tee",
+    "iron": "Eisen"
+  },
+  "goodsInText": {
+    "salt": "Salz",
+    "fish": "Fisch",
+    "timber": "Holz",
+    "wool": "Wolle",
+    "tea": "Tee",
+    "iron": "Eisen"
+  },
+  "flags": {
+    "red": "Rot",
+    "orange": "Orange",
+    "amber": "Bernstein",
+    "olive": "Oliv",
+    "green": "Grün",
+    "teal": "Petrol",
+    "cyan": "Cyan",
+    "blue": "Blau",
+    "violet": "Violett",
+    "purple": "Purpur",
+    "pink": "Pink",
+    "stone": "Stein"
+  },
+  "amount": {
+    "coins": "{n} Münze | {n} Münzen",
+    "goods": "{n} Einheit {good} | {n} Einheiten {good}",
+    "ships": "ein Schiff | {n} Schiffe",
+    "trades": "{n} Geschäft | {n} Geschäften"
+  },
+  "trade": {
+    "buy": "{amount} für {price} gekauft",
+    "sell": "{amount} für {price} verkauft"
+  },
+  "common": {
+    "toChart": "Zur Seekarte",
+    "backToChart": "Zurück zur Seekarte",
+    "seaChart": "Die Seekarte",
+    "toQuay": "Zum Kai",
+    "backToQuay": "Zurück zum Kai",
+    "toPort": "Nach {port}",
+    "producedHere": "Hier erzeugt",
+    "coins": "Münzen",
+    "hold": "Laderaum",
+    "voyagesLeft": "Fahrten heute übrig",
+    "ofTotal": "von {total}",
+    "ledger": "Das Handelsbuch",
+    "noTrade": "Hier wurde noch nicht gehandelt.",
+    "list": "{items} und {last}"
+  },
+  "frame": {
+    "rendered": "Gerendert für {host} um {time}",
+    "noHost": "keinen Host"
+  },
+  "error": {
+    "uncharted": {
+      "title": "Unkartierte Gewässer",
+      "text": "Unter {host} wurde kein Hafen gegründet. Die Seekarte zeigt, welche Häfen es gibt."
+    },
+    "notFound": {
+      "tab": "Nicht gefunden",
+      "title": "Hier liegt nichts vor Anker",
+      "text": "Unter dieser Adresse gibt es keine Seite."
+    },
+    "failed": {
+      "title": "Etwas ist schiefgegangen",
+      "text": "Der Server konnte nicht antworten. Versuch es gleich noch einmal."
+    }
+  },
+  "events": {
+    "todayLabel": "Heute auf See:",
+    "today": "{label} {event}.",
+    "festival": {
+      "title": "Ein Fest in {port}.",
+      "inText": "ein Fest in {port}",
+      "here": "Die Stadt zahlt mehr als sonst für das, was sie braucht."
+    },
+    "storm": {
+      "title": "Ein Sturm über {port}.",
+      "inText": "ein Sturm über {port}",
+      "here": "Schiffe zahlen heute die doppelte Hafengebühr, um hier anzulegen."
+    },
+    "blockade": {
+      "title": "Eine Blockade von {port}: Heute darf kein Schiff dorthin segeln.",
+      "inText": "eine Blockade von {port}, heute darf kein Schiff dorthin segeln",
+      "here": "Schiffe, die hier liegen, dürfen weiter handeln und auslaufen."
+    }
+  },
+  "map": {
+    "port": "{port}, erzeugt {first} und {second}",
+    "shipDocked": "Dein Schiff, angelegt in {port}",
+    "shipAtSea": "Dein Schiff, auf See von {from} nach {to}",
+    "planned": "{port}, hier zu gründen"
+  },
+  "quay": {
+    "kicker": "Der Kai",
+    "description": "Der Hafen {port} auf leaking.fyi, einem Handelsspiel, in dem jeder Hafen ein Mandant ist.",
+    "founded": "Gegründet im Hafenamt.",
+    "market": {
+      "title": "Der Markt",
+      "text": "Preise, Vorräte und die Hafengebühr erfährt nur ein Schiff, das hier angelegt hat, auf dem Markt. Wessen Schiff hier liegt, findet oben den Weg hinein."
+    }
+  },
+  "harbourMaster": {
+    "title": "Du bist der Hafenmeister von {port}",
+    "text": "Du hast diesen Hafen gegründet, und dieser Browser hält das Cookie seines Hafenmeisters, für diesen Host allein. Ein Kapitän ist etwas anderes: Heuere unten an, um zu segeln und zu handeln.",
+    "open": "Zum Dashboard"
+  },
+  "captain": {
+    "yours": "Dein Kapitän",
+    "dockedAt": "Angelegt in {port}",
+    "boundFor": "Auf See, unterwegs nach {port}",
+    "ofUnits": "von {total} Einheit | von {total} Einheiten",
+    "holdEmpty": "Der Laderaum ist leer.",
+    "openMarket": "Zum Markt",
+    "dockedHere": "Dein Schiff liegt hier, also nennt dir der Markt von {port} seine Preise.",
+    "ship": "Dein Schiff",
+    "shipMap": "Wo das Schiff von {captain} ist",
+    "sailing": "Jedes Auslaufen kostet eine der heutigen Fahrten, und die Hafengebühr wird beim Anlegen bezahlt. Das Schiff ist auf See, sobald es ablegt, also schließt sich ihm der Markt dieses Hafens.",
+    "sailTo": "Nach {port} segeln",
+    "sail": "Segeln",
+    "blockaded": "{port} ist blockiert",
+    "foundedPort": "Ein gegründeter Hafen",
+    "foundedPortLabel": "Ein gegründeter Hafen als Ziel",
+    "leaving": "Dein Schiff hat {port} in Richtung {to} verlassen. Ein Anlegeschein gilt eine Minute: Ist er abgelaufen oder wurde der Tab geschlossen, stellt der Hafen hier einen neuen aus, und die Fahrt zählt nur einmal.",
+    "dockAt": "In {port} anlegen",
+    "atSea": "Dein Schiff ist auf See von {from} nach {to}. Nur {from} stellt einen neuen Anlegeschein dafür aus.",
+    "elsewhere": "Dein Schiff liegt in {port}. Dieser Host kennt deinen Kapitän noch, aber ein Schiff ist immer nur in einem Hafen: Es läuft von dort aus.",
+    "cookie": "Dieser Kapitän lebt allein in einem Cookie des Hosts von {port}. Lösche es oder öffne das Spiel in einem anderen Browser, und der Kapitän ist verloren.",
+    "leave": {
+      "title": "Die See verlassen?",
+      "description": "{captain} und das Schiff werden endgültig entfernt. Du kannst unter einem neuen Namen wieder anheuern.",
+      "action": "Die See verlassen",
+      "stay": "An Bord bleiben"
+    },
+    "signOn": {
+      "title": "In {port} anheuern",
+      "text": "An diesem Host hat kein Kapitän angeheuert. Ein Kapitän ist ein Name, ein Schiff mit einem Laderaum für 20 Einheiten und 100 Münzen am Tag.",
+      "name": "Dein Name",
+      "reroll": "Anderer Name",
+      "cookie": "Sonst wird nichts gespeichert. Der Kapitän lebt allein in einem Cookie dieses Hosts: Geht es verloren, ist auch der Kapitän verloren.",
+      "action": "Als {captain} anheuern"
+    },
+    "failures": {
+      "signOn": "Der Hafen konnte dich nicht anheuern. Versuch es gleich noch einmal.",
+      "leave": "Der Hafen konnte dich nicht gehen lassen. Versuch es gleich noch einmal.",
+      "sail": {
+        "noVoyages": "Für heute sind keine Fahrten mehr übrig. Um Mitternacht UTC gibt es neue.",
+        "moved": "Dein Schiff ist nicht mehr dort, wo diese Seite es zeigt.",
+        "blockaded": "Dieser Hafen ist heute blockiert. Bis Mitternacht UTC darf kein Schiff dorthin segeln.",
+        "tooMany": "Der Hafen stellt 30 Scheine pro Minute aus. Warte einen Moment und versuch es dann noch einmal.",
+        "other": "Der Hafen konnte keinen Schein ausstellen. Versuch es gleich noch einmal."
+      }
+    }
+  },
+  "market": {
+    "title": "Der Markt von {port}",
+    "description": "Preise, Vorräte und die Hafengebühr, nur für ein Schiff, das hier angelegt hat.",
+    "kicker": "Der Markt",
+    "closed": {
+      "title": "Der Markt antwortet nur einem Schiff, das hier angelegt hat",
+      "noCaptain": "An diesem Host hat kein Kapitän angeheuert. Preise, Vorräte und die Hafengebühr von {port} erfährt ein Schiff, das hier angelegt hat, und niemand sonst.",
+      "elsewhere": "Dein Schiff liegt in {port}. Segle hierher, und der Markt öffnet sich dir.",
+      "atSea": "Dein Schiff ist auf See. Lege hier an, und der Markt öffnet sich dir.",
+      "signOn": "Am Kai anheuern"
+    },
+    "coins": "Münzen von {captain}",
+    "fee": "Hafengebühr heute",
+    "feeUnit": "Münze | Münzen",
+    "howPricesMove": "Jede Einheit, die du kaufst, macht die nächste teurer, und jede, die du verkaufst, die nächste billiger. Die Vorräte des Hafens gleichen sich über den Tag wieder an.",
+    "goods": "Waren",
+    "buy": "Kaufen",
+    "sell": "Verkaufen",
+    "stock": "Vorrat",
+    "aboard": "An Bord",
+    "units": "Einheiten {good}",
+    "buyFor": "Für {total} kaufen",
+    "sellFor": "Für {total} verkaufen",
+    "ledger": "Die letzten Geschäfte in {port}, und in keinem anderen Hafen.",
+    "failures": {
+      "noCaptain": "An diesem Host hat kein Kapitän mehr angeheuert.",
+      "notDocked": "Dein Schiff liegt nicht mehr hier.",
+      "moved": "Der Preis hat sich bewegt, bevor dein Geschäft durchging. Das sind die neuen Preise.",
+      "notAllowed": "Deine Münzen oder dein Laderaum lassen dieses Geschäft nicht zu.",
+      "tooMany": "Der Markt nimmt 60 Geschäfte pro Minute an. Warte einen Moment und versuch es dann noch einmal.",
+      "other": "Der Markt konnte das Geschäft nicht annehmen. Versuch es gleich noch einmal."
+    }
+  },
+  "tavern": {
+    "title": "Die Taverne",
+    "quiet": "In der Taverne ist es heute still: Kein Gerücht hat sie erreicht.",
+    "how": "Ein Gerücht am Tag, und der Preis kann sich bewegt haben, seit es zu hören war. Der Server hat ihn mit {code} vom Markt von {port} selbst gelesen: die eine Stelle, an der die Daten eines Hafens absichtlich zu einem anderen gelangen.",
+    "howLink": "So funktioniert es",
+    "age": {
+      "now": "gerade eben gehört",
+      "minutes": "vor {n} Min. gehört",
+      "hours": "vor {n} Std. gehört"
+    },
+    "rumour": {
+      "buy": "In {port} kostet {good} {price} pro Einheit.",
+      "sell": "In {port} zahlt man {price} pro Einheit {good}.",
+      "soldOut": "In {port} ist {good} ausverkauft."
+    }
+  },
+  "dashboard": {
+    "title": "Der Hafenmeister von {port}",
+    "description": "Die Hafengebühr, die Flagge, die eingenommenen Gebühren und das Handelsbuch eines gegründeten Hafens, nur für seinen Hafenmeister.",
+    "kicker": "Das Dashboard des Hafenmeisters",
+    "intro": "Gegründet im Hafenamt am {day}. Nur du siehst diese Seite: Dieser Browser hält das Cookie des Hafenmeisters von {host}, und kein anderer Host bekommt es.",
+    "refused": {
+      "title": "Nur der Hafenmeister von {port} darf dieses Dashboard öffnen",
+      "founded": "Wer einen Hafen gründet, tritt das Amt mit einem Cookie dieses Hosts allein an. Ein Kapitän ist kein Hafenmeister, und der Hafenmeister eines anderen Hafens auch nicht: Ihre Cookies gehören zu anderen Hosts.",
+      "seeded": "{port} ist einer der angestammten Häfen, die die See selbst führt: Er hat keinen Hafenmeister.",
+      "found": "Gründe einen eigenen Hafen"
+    },
+    "saved": {
+      "title": "Gespeichert",
+      "text": "Die nächste Anfrage an diesen Host und an die Karte sieht die neue Gebühr und Flagge: Die zwischengespeicherte Antwort des Lookup-Resolvers für den Hafen wurde verworfen."
+    },
+    "fees": {
+      "title": "Eingenommene Gebühren",
+      "text": "von einem Schiff, das angelegt hat. Sie gehen an keinen Kapitän. | von {n} Schiffen, die angelegt haben. Sie gehen an keinen Kapitän."
+    },
+    "trades": {
+      "title": "Geschäfte im Handelsbuch",
+      "text": "hier gemacht, und in keinem anderen Hafen."
+    },
+    "charter": {
+      "title": "Der Freibrief",
+      "held": "Vorhanden",
+      "none": "Keiner",
+      "text": "Die angestammten Häfen halten den Freibrief der See und ihren vollen Markt. Ein gegründeter Hafen handelt mit dem halben Vorrat."
+    },
+    "abandoned": {
+      "title": "Aufgegeben am",
+      "text": "wenn nicht vorher ein Schiff hier handelt. Ein Hafen ohne Geschäft in 24 Stunden wird aufgegeben, und jedes Geschäft lässt die 24 Stunden neu beginnen."
+    },
+    "settings": {
+      "title": "Der Hafen",
+      "fee": "Hafengebühr: {fee}",
+      "feeHelp": "Was ein Schiff zahlt, um hier anzulegen. Nur ein Schiff, das hier angelegt hat, erfährt sie.",
+      "feeLabel": "Hafengebühr",
+      "flag": "Die Flagge",
+      "goods": "Seine Waren",
+      "produced": "{good}, erzeugt",
+      "wanted": "{good}, gesucht",
+      "goodsText": "Bei der Gründung gewählt. Was der Hafen sucht, erfährt niemand außer dir.",
+      "save": "Gebühr und Flagge speichern"
+    },
+    "ledger": "Die letzten Geschäfte in {port}, und in keinem anderen Hafen, ohne die Kapitäne, die sie gemacht haben.",
+    "close": {
+      "title": "Den Hafen schließen",
+      "text": "Der Hafen verschwindet mit seinem Handelsbuch und seinem Vorrat, und sein Host wird zu unkartierten Gewässern. Schiffe, die hier liegen, fahren zu dem Hafen, von dem sie zuletzt ausgelaufen sind, oder nach {port}, wenn sie hier angeheuert haben, und Schiffe auf dem Weg hierher kehren um. 30 Tage lang wird kein Hafen dieses Namens gegründet. Ein aufgegebener Hafen geht auf dieselbe Weise.",
+      "action": "{port} schließen",
+      "confirm": "{port} schließen?",
+      "undone": "Das lässt sich nicht rückgängig machen.",
+      "body": "{port} und sein Handelsbuch mit {trades} werden endgültig entfernt, und 30 Tage lang wird kein Hafen dieses Namens gegründet. Du bist dann nicht mehr sein Hafenmeister.",
+      "keep": "Offen lassen",
+      "forGood": "{port} endgültig schließen"
+    },
+    "closed": {
+      "title": "{port} ist geschlossen",
+      "text": "Der Hafen ist fort, mit seinem Handelsbuch und seinem Vorrat, und er ist nicht mehr auf der Karte. Sein Host, {host}, ist ab der nächsten Anfrage unkartiertes Gewässer, und 30 Tage lang wird kein Hafen dieses Namens gegründet.",
+      "moved": "Schiffe, die hier lagen, sind gefahren, jedes zu dem Hafen, von dem es zuletzt ausgelaufen ist und wo sein Kapitän bekannt ist, oder zum nächsten angestammten Hafen, wenn es hier angeheuert hatte: {moves}.",
+      "movedTo": "{ships} nach {port}",
+      "turnedBack": "Ein Schiff auf dem Weg hierher ist umgekehrt, ohne Gebühr und ohne verbrauchte Fahrt. | {n} Schiffe auf dem Weg hierher sind umgekehrt, ohne Gebühr und ohne verbrauchte Fahrt."
+    },
+    "failures": {
+      "tooMany": "Das sind viele Änderungen auf einmal. Warte eine Minute und speichere dann noch einmal.",
+      "save": "Der Hafen konnte nicht geändert werden. Lade die Seite neu und versuch es noch einmal.",
+      "close": "Der Hafen konnte nicht geschlossen werden. Lade die Seite neu und versuch es noch einmal."
+    }
+  },
+  "turnedAway": {
+    "tab": "Schein abgewiesen",
+    "title": "Der Hafen hat den Schein abgewiesen",
+    "back": "Zurück nach {port}",
+    "docking": {
+      "invalid": "Das ist kein Anlegeschein des Hafens, oder er wurde unterwegs verändert.",
+      "elsewhere": "Dieser Schein gilt für einen anderen Hafen: Ein Schein gilt nur an dem Host, den er nennt.",
+      "expired": "Ein Anlegeschein gilt eine Minute, und dieser ist abgelaufen. Der Hafen, den das Schiff verlassen hat, stellt einen neuen aus, und die Fahrt zählt nur einmal.",
+      "used": "Mit diesem Schein wurde schon angelegt, und ein Schein gilt nur einmal.",
+      "no-captain": "Der Kapitän, für den dieser Schein war, hat die See verlassen.",
+      "closed": "Der Hafen nimmt gerade keine Schiffe an. Das Schiff bleibt auf See, und der Hafen, den es verlassen hat, stellt später einen neuen Schein aus."
+    },
+    "founding": {
+      "invalid": "Das ist kein Schein des Hafenamts, oder er wurde unterwegs verändert.",
+      "elsewhere": "Dieser Schein macht zum Hafenmeister eines anderen Hafens: Ein Schein gilt nur an dem Host, den er nennt.",
+      "expired": "Ein Gründungsschein gilt eine Minute, und dieser ist abgelaufen. Der Hafen steht, ohne Hafenmeister in diesem Browser.",
+      "used": "Dieser Schein hat schon einen Hafenmeister gemacht, und ein Hafen hat einen.",
+      "closed": "Das Hafenamt übergibt gerade keinen Hafen."
+    }
+  }
+}

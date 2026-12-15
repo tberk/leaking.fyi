@@ -2,10 +2,11 @@ import { fileURLToPath } from 'node:url'
 import { readMigrationFiles } from 'drizzle-orm/migrator'
 import { ROOT_DOMAIN, seededPorts } from './server/data/sea'
 import { OPERATOR_SUBDOMAIN } from './shared/utils/hosts'
+import { PORT_LANGUAGES, SEA_LANGUAGE } from './shared/utils/languages'
 
 // https://nuxt.com/docs/api/configuration/nuxt-config
 export default defineNuxtConfig({
-  modules: ['@nuxt/eslint', '@nuxt/ui', 'nuxt-tenancy'],
+  modules: ['@nuxt/eslint', '@nuxt/ui', 'nuxt-tenancy', '@nuxtjs/i18n'],
 
   $development: {
     runtimeConfig: {
@@ -119,6 +120,17 @@ export default defineNuxtConfig({
     },
   },
 
+  // A port's pages speak its language, and every other host English. The
+  // locale comes from the port alone (`app/plugins/port-language.ts`): not
+  // from the path, the browser or a cookie, so the cached quay stays one
+  // entry per host, and a page is in its port's language from the first paint.
+  i18n: {
+    strategy: 'no_prefix',
+    defaultLocale: SEA_LANGUAGE,
+    detectBrowserLanguage: false,
+    locales: Object.entries(PORT_LANGUAGES).map(([code, name]) => ({ code, language: code, name, file: `${code}.json` })),
+  },
+
   tenancy: {
     // `localhost` serves the ports in development at `<port>.localhost:3000`.
     rootDomains: [ROOT_DOMAIN, 'localhost'],
@@ -130,7 +142,10 @@ export default defineNuxtConfig({
     // served what is scoped to the apex or to a port.
     reservedSubdomains: [OPERATOR_SUBDOMAIN],
     // Coolify's health check calls the container by IP address, which is
-    // neither a port nor the apex.
-    ignorePaths: ['/healthz'],
+    // neither a port nor the apex. The browser loads a language's messages
+    // from `/_i18n` on the page's own host, uncharted waters included, whose
+    // error page would otherwise get the module's 404 and show bare keys; the
+    // messages are the same on every host.
+    ignorePaths: ['/healthz', '/_i18n'],
   },
 })

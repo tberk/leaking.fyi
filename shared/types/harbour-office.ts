@@ -1,5 +1,6 @@
 import type { PublicTenant } from '#tenancy'
-import type { ChartPoint, PortLanguage } from '../utils/harbour-office'
+import type { ChartPoint } from '../utils/harbour-office'
+import type { PortLanguage } from '../utils/languages'
 import type { GoodId } from '../utils/goods'
 import type { LedgerEntry } from './market'
 

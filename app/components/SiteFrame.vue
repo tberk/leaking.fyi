@@ -2,20 +2,22 @@
 const tenant = useTenant()
 const tenancy = useTenancy()
 const { chartUrl } = useSeaLinks()
+const { locale } = useI18n()
 
 // The operator host resolves to the apex state too, but is a reserved
 // subdomain, which is not served the apex's pages.
 const isApex = computed(() => tenancy.value?.state === 'apex' && !tenancy.value.reserved)
 const isOperator = computed(() => isOperatorHost(tenancy.value))
 
-// A port's flag colours the page from the first paint: the server renders it
-// on <html>, so nothing changes on hydration. This frame wraps the error page
-// too, which Nuxt renders in place of app.vue.
+// A port's flag colours the page and its language names it from the first
+// paint: the server renders both on <html>, so nothing changes on hydration.
+// This frame wraps the error page too, which Nuxt renders in place of app.vue.
 useHead(() => ({
   titleTemplate: title => title && title !== 'leaking.fyi' ? `${title} · leaking.fyi` : 'leaking.fyi',
-  htmlAttrs: tenant.value
-    ? { 'data-port': tenant.value.id, 'style': { '--flag': tenant.value.public.flag } }
-    : {},
+  htmlAttrs: {
+    lang: locale.value,
+    ...tenant.value && { 'data-port': tenant.value.id, 'style': { '--flag': tenant.value.public.flag } },
+  },
 }))
 
 // When and for which host this page was rendered on the server. A cached page
@@ -99,8 +101,17 @@ const rendered = useState('rendered', () => ({
           :data-rendered-host="rendered.host"
           :data-rendered-at="rendered.at"
         >
-          Rendered for <span class="font-mono">{{ rendered.host || 'no host' }}</span>
-          at <time :datetime="rendered.at">{{ rendered.at.slice(11, 19) }} UTC</time>
+          <i18n-t
+            keypath="frame.rendered"
+            scope="global"
+          >
+            <template #host>
+              <span class="font-mono">{{ rendered.host || $t('frame.noHost') }}</span>
+            </template>
+            <template #time>
+              <time :datetime="rendered.at">{{ rendered.at.slice(11, 19) }} UTC</time>
+            </template>
+          </i18n-t>
         </p>
         <ShipLog />
       </UContainer>

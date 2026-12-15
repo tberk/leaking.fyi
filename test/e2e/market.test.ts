@@ -8,6 +8,7 @@ import type { GoodId } from '../../shared/utils/goods'
 import { fetchWithHost } from '../utils'
 import { captainAt, hostOf, html, json, requestTicket, signOn, voyage } from './sea'
 import { setupApp, TEST_SEA_SECRET, TEST_SEED_DAY } from './setup'
+import { translator } from '../i18n'
 
 const saltwick = hostOf('saltwick')
 const gullhaven = hostOf('gullhaven')
@@ -58,8 +59,9 @@ describe('the market', async () => {
       const res = await fetchWithHost('/api/today', host)
       expect(JSON.parse(res.body) as TodayResponse).toEqual({ day: today(), event: { kind: 'storm', port: 'gullhaven', name: 'Gullhaven' } })
     }
-    for (const host of ['leaking.fyi', tidemoor])
-      expect((await fetchWithHost('/', host, html)).body).toContain('a storm over Gullhaven')
+    // Each in its own language: Tidemoor speaks French.
+    expect((await fetchWithHost('/', 'leaking.fyi', html)).body).toContain('a storm over Gullhaven')
+    expect((await fetchWithHost('/', tidemoor, html)).body).toContain(translator('fr')('events.storm.inText', { port: 'Gullhaven' }))
   })
 
   it('tells a stranger nothing: no prices, no stock, no fee, no ledger', async () => {

@@ -1,0 +1,301 @@
+{
+  "goods": {
+    "salt": "Salt",
+    "fish": "Fish",
+    "timber": "Timber",
+    "wool": "Wool",
+    "tea": "Tea",
+    "iron": "Iron"
+  },
+  "goodsInText": {
+    "salt": "salt",
+    "fish": "fish",
+    "timber": "timber",
+    "wool": "wool",
+    "tea": "tea",
+    "iron": "iron"
+  },
+  "flags": {
+    "red": "Red",
+    "orange": "Orange",
+    "amber": "Amber",
+    "olive": "Olive",
+    "green": "Green",
+    "teal": "Teal",
+    "cyan": "Cyan",
+    "blue": "Blue",
+    "violet": "Violet",
+    "purple": "Purple",
+    "pink": "Pink",
+    "stone": "Stone"
+  },
+  "amount": {
+    "coins": "{n} coin | {n} coins",
+    "goods": "{n} {good} | {n} {good}",
+    "ships": "one ship | {n} ships",
+    "trades": "{n} trade | {n} trades"
+  },
+  "trade": {
+    "buy": "Bought {amount} for {price}",
+    "sell": "Sold {amount} for {price}"
+  },
+  "common": {
+    "toChart": "To the sea chart",
+    "backToChart": "Back to the sea chart",
+    "seaChart": "The sea chart",
+    "toQuay": "To the quay",
+    "backToQuay": "Back to the quay",
+    "toPort": "To {port}",
+    "producedHere": "Produced here",
+    "coins": "Coins",
+    "hold": "Hold",
+    "voyagesLeft": "Voyages left today",
+    "ofTotal": "of {total}",
+    "ledger": "The ledger",
+    "noTrade": "No trade has been made here yet.",
+    "list": "{items} and {last}"
+  },
+  "frame": {
+    "rendered": "Rendered for {host} at {time}",
+    "noHost": "no host"
+  },
+  "error": {
+    "uncharted": {
+      "title": "Uncharted waters",
+      "text": "No port has been founded at {host}. The sea chart shows the ports there are."
+    },
+    "notFound": {
+      "tab": "Not found",
+      "title": "Nothing moored here",
+      "text": "There is no page at this address."
+    },
+    "failed": {
+      "title": "Something went wrong",
+      "text": "The server could not answer. Try again in a moment."
+    }
+  },
+  "events": {
+    "todayLabel": "Today at sea:",
+    "today": "{label} {event}.",
+    "festival": {
+      "title": "A festival in {port}.",
+      "inText": "a festival in {port}",
+      "here": "The town pays more than usual for what it wants."
+    },
+    "storm": {
+      "title": "A storm over {port}.",
+      "inText": "a storm over {port}",
+      "here": "Ships pay twice the harbour fee to dock here today."
+    },
+    "blockade": {
+      "title": "A blockade of {port}: no ship may sail there today.",
+      "inText": "a blockade of {port}: no ship may sail there today",
+      "here": "Ships docked here may still trade and leave."
+    }
+  },
+  "map": {
+    "port": "{port}, which produces {first} and {second}",
+    "shipDocked": "Your ship, docked at {port}",
+    "shipAtSea": "Your ship, at sea from {from} to {to}",
+    "planned": "{port}, to be founded here"
+  },
+  "quay": {
+    "kicker": "The quay",
+    "description": "The port of {port} on leaking.fyi, a trading game in which every port is a tenant.",
+    "founded": "Founded at the harbour office.",
+    "market": {
+      "title": "The market",
+      "text": "Prices, stock and the harbour fee are told only to a ship docked here, at the market. A captain whose ship lies here finds the way in above."
+    }
+  },
+  "harbourMaster": {
+    "title": "You are the harbour master of {port}",
+    "text": "You founded this port, and this browser holds its harbour master's cookie, for this host alone. A captain is apart from it: sign on below to sail and trade.",
+    "open": "Open the dashboard"
+  },
+  "captain": {
+    "yours": "Your captain",
+    "dockedAt": "Docked at {port}",
+    "boundFor": "At sea, bound for {port}",
+    "ofUnits": "of {total} unit | of {total} units",
+    "holdEmpty": "The hold is empty.",
+    "openMarket": "Open the market",
+    "dockedHere": "Your ship is docked here, so {port}'s market tells you its prices.",
+    "ship": "Your ship",
+    "shipMap": "Where {captain}'s ship is",
+    "sailing": "Setting sail uses one of today's voyages, and the harbour fee is paid on docking. The ship is at sea from the moment it leaves, so this port's market closes to it.",
+    "sailTo": "Sail to {port}",
+    "sail": "Sail",
+    "blockaded": "{port} is blockaded",
+    "foundedPort": "A founded port",
+    "foundedPortLabel": "A founded port to sail to",
+    "leaving": "Your ship left {port} for {to}. A docking ticket holds for a minute: if it ran out, or the tab was closed, the harbour hands out another here, and the voyage counts once.",
+    "dockAt": "Dock at {port}",
+    "atSea": "Your ship is at sea from {from} to {to}. Only {from} hands out a new docking ticket for it.",
+    "elsewhere": "Your ship lies at {port}. This host still knows your captain, but a ship is in one port at a time: it sets sail from there.",
+    "cookie": "This captain lives in a cookie of {port}'s host alone. Clear it, or open the game in another browser, and the captain is lost.",
+    "leave": {
+      "title": "Leave the sea?",
+      "description": "{captain} and their ship are removed for good. You can sign on again under a new name.",
+      "action": "Leave the sea",
+      "stay": "Stay aboard"
+    },
+    "signOn": {
+      "title": "Sign on at {port}",
+      "text": "No captain is signed on at this host. A captain is a name, a ship with a hold of 20 units, and 100 coins a day.",
+      "name": "Your name",
+      "reroll": "Another name",
+      "cookie": "Nothing else is kept. The captain lives in a cookie of this host alone: lose it, and the captain is lost.",
+      "action": "Sign on as {captain}"
+    },
+    "failures": {
+      "signOn": "The harbour could not sign you on. Try again in a moment.",
+      "leave": "The harbour could not let you go. Try again in a moment.",
+      "sail": {
+        "noVoyages": "No voyages are left today. They come back at midnight UTC.",
+        "moved": "Your ship is no longer where this page says it is.",
+        "blockaded": "That port is blockaded today. No ship may sail there until midnight UTC.",
+        "tooMany": "The harbour hands out 30 tickets a minute. Wait a moment, and try again.",
+        "other": "The harbour could not hand out a ticket. Try again in a moment."
+      }
+    }
+  },
+  "market": {
+    "title": "The market of {port}",
+    "description": "Prices, stock and the harbour fee, told only to a ship docked here.",
+    "kicker": "The market",
+    "closed": {
+      "title": "The market answers only a ship docked here",
+      "noCaptain": "No captain is signed on at this host. Prices, stock and the harbour fee of {port} are told to a ship docked here, and to no one else.",
+      "elsewhere": "Your ship lies at {port}. Sail here, and the market opens to you.",
+      "atSea": "Your ship is at sea. Dock here, and the market opens to you.",
+      "signOn": "Sign on at the quay"
+    },
+    "coins": "{captain}'s coins",
+    "fee": "Harbour fee today",
+    "feeUnit": "coin | coins",
+    "howPricesMove": "Each unit you buy makes the next one dearer, and each unit you sell makes the next one cheaper. The port's stock drifts back over the day.",
+    "goods": "Goods",
+    "buy": "Buy",
+    "sell": "Sell",
+    "stock": "Stock",
+    "aboard": "Aboard",
+    "units": "Units of {good}",
+    "buyFor": "Buy for {total}",
+    "sellFor": "Sell for {total}",
+    "ledger": "The latest trades made in {port}, and in no other port.",
+    "failures": {
+      "noCaptain": "No captain is signed on at this host any more.",
+      "notDocked": "Your ship is no longer docked here.",
+      "moved": "The price moved before your trade went through. These are the new prices.",
+      "notAllowed": "Your coins or your hold do not allow that trade.",
+      "tooMany": "The market takes 60 trades a minute. Wait a moment, and try again.",
+      "other": "The market could not take the trade. Try again in a moment."
+    }
+  },
+  "tavern": {
+    "title": "The tavern",
+    "quiet": "The tavern is quiet today: no rumour has reached it.",
+    "how": "One rumour a day, and the price may have moved since it was heard. The server read it from {port}'s own market with {code}: the one place where a port's data crosses to another, on purpose.",
+    "howLink": "How it works",
+    "age": {
+      "now": "heard just now",
+      "minutes": "heard {n} min ago",
+      "hours": "heard {n} h ago"
+    },
+    "rumour": {
+      "buy": "At {port}, {good} sells for {price} a unit.",
+      "sell": "At {port}, they pay {price} a unit for {good}.",
+      "soldOut": "At {port}, {good} is sold out."
+    }
+  },
+  "dashboard": {
+    "title": "The harbour master of {port}",
+    "description": "The harbour fee, the flag, the fees earned and the ledger of a founded port, for its harbour master only.",
+    "kicker": "The harbour master's dashboard",
+    "intro": "Founded at the harbour office on {day}. Only you see this page: this browser holds the harbour master's cookie of {host}, and no other host is sent it.",
+    "refused": {
+      "title": "Only the harbour master of {port} may open its dashboard",
+      "founded": "The founder of a port takes office with a cookie of this host alone. A captain is no harbour master, and neither is the harbour master of another port: their cookies belong to other hosts.",
+      "seeded": "{port} is one of the seeded ports, which the sea runs itself: it has no harbour master.",
+      "found": "Found a port of your own"
+    },
+    "saved": {
+      "title": "Saved",
+      "text": "The next request on this host and on the chart sees the new fee and flag: the lookup resolver's cached answer for the port was dropped."
+    },
+    "fees": {
+      "title": "Fees earned",
+      "text": "from one ship docked. They go to no captain. | from {n} ships docked. They go to no captain."
+    },
+    "trades": {
+      "title": "Trades in the ledger",
+      "text": "made here, and in no other port."
+    },
+    "charter": {
+      "title": "The charter",
+      "held": "Held",
+      "none": "None",
+      "text": "Seeded ports hold the sea's charter and its full market. A founded port trades half the stock."
+    },
+    "abandoned": {
+      "title": "Abandoned at",
+      "text": "unless a ship trades here first. A port with no trade for 24 hours is abandoned, and every trade starts the 24 hours again."
+    },
+    "settings": {
+      "title": "The port",
+      "fee": "Harbour fee: {fee}",
+      "feeHelp": "What a ship pays to dock here. Only a ship docked here is told it.",
+      "feeLabel": "Harbour fee",
+      "flag": "The flag",
+      "goods": "Its goods",
+      "produced": "{good}, produced",
+      "wanted": "{good}, wanted",
+      "goodsText": "Chosen at the founding. What the port wants is told to no one but you.",
+      "save": "Save the fee and the flag"
+    },
+    "ledger": "The latest trades made in {port}, and in no other port, without the captains who made them.",
+    "close": {
+      "title": "Close the port",
+      "text": "The port goes with its ledger and its stock, and its host turns into uncharted waters. Ships lying here move to the port each last sailed from, or to {port} if it signed on here, and ships bound here turn back. No port of its name is founded for 30 days. An abandoned port goes the same way.",
+      "action": "Close {port}",
+      "confirm": "Close {port}?",
+      "undone": "This cannot be undone.",
+      "body": "{port} and its ledger of {trades} are removed for good, and no port of its name is founded for 30 days. You stop being its harbour master.",
+      "keep": "Keep it open",
+      "forGood": "Close {port} for good"
+    },
+    "closed": {
+      "title": "{port} is closed",
+      "text": "The port is gone, with its ledger and its stock, and it is off the chart. Its host, {host}, is uncharted waters from the next request on, and no port of its name is founded for 30 days.",
+      "moved": "Ships lying here moved, each to the port it last sailed from, where its captain is known, or to the nearest seeded port if it signed on here: {moves}.",
+      "movedTo": "{ships} to {port}",
+      "turnedBack": "One ship bound here turned back, with no fee and no voyage spent. | {n} ships bound here turned back, with no fee and no voyage spent."
+    },
+    "failures": {
+      "tooMany": "That is a lot of changes at once. Wait a minute, then save again.",
+      "save": "The port could not be changed. Load the page again and try once more.",
+      "close": "The port could not be closed. Load the page again and try once more."
+    }
+  },
+  "turnedAway": {
+    "tab": "Ticket turned away",
+    "title": "The harbour turned the ticket away",
+    "back": "Back to {port}",
+    "docking": {
+      "invalid": "This is no docking ticket of the harbour, or it was changed on the way.",
+      "elsewhere": "This ticket is for another port: a ticket docks only at the host it names.",
+      "expired": "A docking ticket holds for a minute, and this one ran out. The port the ship left hands out another, and the voyage counts once.",
+      "used": "This ticket has docked already, and a ticket docks once.",
+      "no-captain": "The captain this ticket was for has left the sea.",
+      "closed": "The harbour takes no ships at the moment. The ship stays at sea, and the port it left hands out another ticket later."
+    },
+    "founding": {
+      "invalid": "This is no ticket of the harbour office, or it was changed on the way.",
+      "elsewhere": "This ticket makes the harbour master of another port: a ticket counts only at the host it names.",
+      "expired": "A founding ticket holds for a minute, and this one ran out. The port stands, without a harbour master on this browser.",
+      "used": "This ticket has made a harbour master already, and a port has one.",
+      "closed": "The harbour office hands over no port at the moment."
+    }
+  }
+}

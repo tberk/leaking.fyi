@@ -10,6 +10,10 @@ import { deriveTicketKey, signTicket } from '../../server/utils/docking-tickets'
 import { fetchWithHost } from '../utils'
 import { captainAt, cookieOf, dock, hostOf, html, json, refusalOf, requestTicket, setCookies, signOn, ticketFor, voyage } from './sea'
 import { setupApp, TEST_SEA_SECRET } from './setup'
+import { inHtml, translator } from '../i18n'
+
+/** Gullhaven, where these tickets are turned away, speaks Dutch. */
+const dutch = translator('nl')
 
 const saltwick = 'saltwick.leaking.fyi'
 const gullhaven = 'gullhaven.leaking.fyi'
@@ -134,9 +138,10 @@ describe('docking tickets that are refused', async () => {
     const res = await fetchWithHost(location, gullhaven, html)
     expect(res.status).toBe(410)
     expect(res.headers['cache-control']).toBe('no-store')
-    expect(res.body).toContain('The harbour turned the ticket away')
+    // Told in Gullhaven's language, Dutch.
+    expect(res.body).toContain(inHtml(dutch('turnedAway.title')))
     expect(res.body).toContain('data-reason="expired"')
-    expect(res.body).toContain('Back to Saltwick')
+    expect(res.body).toContain(dutch('turnedAway.back', { port: 'Saltwick' }))
     expect(res.body).not.toContain(expired)
   })
 
@@ -185,11 +190,12 @@ describe('docking tickets that are refused', async () => {
   })
 
   it.each([
-    ['used', 409, 'This ticket has docked already'],
-    ['invalid', 400, 'This is no docking ticket of the harbour'],
-    ['no-captain', 410, 'has left the sea'],
-    ['closed', 503, 'The harbour takes no ships at the moment'],
-  ])('tells a ticket refused as %s with its status', async (reason, status, text) => {
+    ['used', 409],
+    ['invalid', 400],
+    ['no-captain', 410],
+    ['closed', 503],
+  ])('tells a ticket refused as %s with its status', async (reason, status) => {
+    const text = inHtml(dutch(`turnedAway.docking.${reason}`))
     const res = await fetchWithHost(`/turned-away?reason=${reason}`, gullhaven, html)
     expect(res.status).toBe(status)
     expect(res.body).toContain(`data-reason="${reason}"`)
@@ -198,12 +204,13 @@ describe('docking tickets that are refused', async () => {
 
   it('names only a port of the sea, and only for a refusal that tells one', async () => {
     const at = (query: string) => fetchWithHost(`/turned-away?${query}`, gullhaven, html)
-    expect((await at('reason=elsewhere&from=saltwick')).body).toContain('Back to Saltwick')
-    expect((await at('reason=used&from=saltwick')).body).not.toContain('Back to Saltwick')
+    const back = dutch('turnedAway.back', { port: 'Saltwick' })
+    expect((await at('reason=elsewhere&from=saltwick')).body).toContain(back)
+    expect((await at('reason=used&from=saltwick')).body).not.toContain(back)
     const unknown = await at(`reason=expired&from=${encodeURIComponent('<b>nowhere</b>')}`)
     expect(unknown.status).toBe(410)
     expect(unknown.body).not.toContain('<b>nowhere</b>')
-    expect(unknown.body).not.toContain('Back to')
+    expect(unknown.body).not.toContain(dutch('turnedAway.back', { port: '' }).trim())
   })
 
   it.each([

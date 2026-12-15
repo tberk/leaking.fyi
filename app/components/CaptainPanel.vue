@@ -17,6 +17,7 @@ const captain = computed(() => data.value?.captain ?? null)
 const { data: ports } = useFetch('/api/ports', { key: 'ports', server: false, default: () => [] })
 const { data: today } = useFetch<TodayResponse>('/api/today', { key: 'today' })
 const { portUrl } = useSeaLinks()
+const { t } = useI18n()
 
 const name = ref(generateCaptainName())
 const busy = ref(false)
@@ -27,14 +28,14 @@ function reroll() {
   name.value = rerollCaptainName(name.value)
 }
 
-async function act(request: () => Promise<unknown>, message: string) {
+async function act(request: () => Promise<unknown>, message: () => string) {
   busy.value = true
   failure.value = null
   try {
     await request()
   }
   catch {
-    failure.value = message
+    failure.value = message()
   }
   finally {
     busy.value = false
@@ -45,12 +46,12 @@ async function act(request: () => Promise<unknown>, message: string) {
 function signOn() {
   return act(
     () => $fetch('/api/captain', { method: 'POST', body: { name: name.value } }),
-    'The harbour could not sign you on. Try again in a moment.',
+    () => t('captain.failures.signOn'),
   )
 }
 
 async function leaveTheSea() {
-  await act(() => $fetch('/api/captain', { method: 'DELETE' }), 'The harbour could not let you go. Try again in a moment.')
+  await act(() => $fetch('/api/captain', { method: 'DELETE' }), () => t('captain.failures.leave'))
   leaving.value = false
   reroll()
 }
@@ -59,11 +60,12 @@ function statusOf(error: unknown): number | undefined {
   return (error as { statusCode?: number } | null)?.statusCode
 }
 
+/** What a refused ticket's status means for the captain, as a key of `captain.failures.sail`. */
 const SAIL_FAILURES: Record<number, string> = {
-  403: 'No voyages are left today. They come back at midnight UTC.',
-  409: 'Your ship is no longer where this page says it is.',
-  423: 'That port is blockaded today. No ship may sail there until midnight UTC.',
-  429: 'The harbour hands out 30 tickets a minute. Wait a moment, and try again.',
+  403: 'noVoyages',
+  409: 'moved',
+  423: 'blockaded',
+  429: 'tooMany',
 }
 
 /**
@@ -79,7 +81,7 @@ async function sail(to: string) {
     window.location.assign(url)
   }
   catch (error) {
-    failure.value = SAIL_FAILURES[statusOf(error) ?? 0] ?? 'The harbour could not hand out a ticket. Try again in a moment.'
+    failure.value = t(`captain.failures.sail.${SAIL_FAILURES[statusOf(error) ?? 0] ?? 'other'}`)
     busy.value = false
     await refresh()
   }
@@ -140,7 +142,7 @@ const unitsAboard = computed(() => cargo.value.reduce((sum, item) => sum + item.
         <div class="flex flex-wrap items-center justify-between gap-3">
           <div>
             <p class="text-sm text-muted">
-              Your captain
+              {{ $t('captain.yours') }}
             </p>
             <h2
               id="captain-title"
@@ -153,7 +155,7 @@ const unitsAboard = computed(() => cargo.value.reduce((sum, item) => sum + item.
           <UBadge
             v-if="captain.port"
             icon="i-lucide-anchor"
-            :label="`Docked at ${portName(captain.port)}`"
+            :label="$t('captain.dockedAt', { port: portName(captain.port) })"
             color="neutral"
             variant="subtle"
             size="lg"
@@ -162,7 +164,7 @@ const unitsAboard = computed(() => cargo.value.reduce((sum, item) => sum + item.
           <UBadge
             v-else-if="captain.voyage"
             icon="i-lucide-sailboat"
-            :label="`At sea, bound for ${portName(captain.voyage.to)}`"
+            :label="$t('captain.boundFor', { port: portName(captain.voyage.to) })"
             color="primary"
             variant="subtle"
             size="lg"
@@ -174,7 +176,7 @@ const unitsAboard = computed(() => cargo.value.reduce((sum, item) => sum + item.
       <dl class="grid grid-cols-2 gap-6 sm:grid-cols-3">
         <div>
           <dt class="text-sm text-muted">
-            Coins
+            {{ $t('common.coins') }}
           </dt>
           <dd
             class="mt-1 flex items-center gap-2 text-2xl font-semibold text-highlighted tabular-nums"
@@ -190,24 +192,24 @@ const unitsAboard = computed(() => cargo.value.reduce((sum, item) => sum + item.
         </div>
         <div>
           <dt class="text-sm text-muted">
-            Voyages left today
+            {{ $t('common.voyagesLeft') }}
           </dt>
           <dd
             class="mt-1 text-2xl font-semibold text-highlighted tabular-nums"
             data-testid="captain-voyages"
           >
-            {{ voyagesLeft }} <span class="text-base font-normal text-muted">of {{ captain.voyagesPerDay }}</span>
+            {{ voyagesLeft }} <span class="text-base font-normal text-muted">{{ $t('common.ofTotal', { total: captain.voyagesPerDay }) }}</span>
           </dd>
         </div>
         <div class="col-span-2 sm:col-span-1">
           <dt class="text-sm text-muted">
-            Hold
+            {{ $t('common.hold') }}
           </dt>
           <dd
             class="mt-1 text-2xl font-semibold text-highlighted tabular-nums"
             data-testid="captain-hold"
           >
-            {{ unitsAboard }} <span class="text-base font-normal text-muted">of {{ captain.holdSize }} units</span>
+            {{ unitsAboard }} <span class="text-base font-normal text-muted">{{ $t('captain.ofUnits', { total: captain.holdSize }, captain.holdSize) }}</span>
           </dd>
           <dd class="mt-2 text-sm text-muted">
             <ul
@@ -220,14 +222,14 @@ const unitsAboard = computed(() => cargo.value.reduce((sum, item) => sum + item.
               >
                 <UBadge
                   :icon="GOODS[item.good].icon"
-                  :label="`${item.units} ${GOODS[item.good].name.toLowerCase()}`"
+                  :label="$t('amount.goods', { n: item.units, good: $t(`goodsInText.${item.good}`) }, item.units)"
                   color="neutral"
                   variant="soft"
                 />
               </li>
             </ul>
             <template v-else>
-              The hold is empty.
+              {{ $t('captain.holdEmpty') }}
             </template>
           </dd>
         </div>
@@ -241,11 +243,11 @@ const unitsAboard = computed(() => cargo.value.reduce((sum, item) => sum + item.
           to="/market"
           external
           icon="i-lucide-store"
-          label="Open the market"
+          :label="$t('captain.openMarket')"
           data-testid="captain-market"
         />
         <p class="text-sm text-muted">
-          Your ship is docked here, so {{ props.port.public.name }}'s market tells you its prices.
+          {{ $t('captain.dockedHere', { port: props.port.public.name }) }}
         </p>
       </div>
 
@@ -258,12 +260,12 @@ const unitsAboard = computed(() => cargo.value.reduce((sum, item) => sum + item.
           id="captain-ship"
           class="font-semibold text-highlighted"
         >
-          Your ship
+          {{ $t('captain.ship') }}
         </h3>
         <SeaMap
           class="mt-3"
           :ports="ports"
-          :title="`Where ${captain.name}'s ship is`"
+          :title="$t('captain.shipMap', { captain: captain.name })"
           :here="props.port.id"
           :ship="captain"
         />
@@ -274,11 +276,10 @@ const unitsAboard = computed(() => cargo.value.reduce((sum, item) => sum + item.
         >
           <p class="text-sm text-muted">
             <template v-if="voyagesLeft">
-              Setting sail uses one of today's voyages, and the harbour fee is paid on docking.
-              The ship is at sea from the moment it leaves, so this port's market closes to it.
+              {{ $t('captain.sailing') }}
             </template>
             <template v-else>
-              No voyages are left today. They come back at midnight UTC.
+              {{ $t('captain.failures.sail.noVoyages') }}
             </template>
           </p>
           <ul class="mt-3 flex flex-wrap gap-2">
@@ -288,7 +289,7 @@ const unitsAboard = computed(() => cargo.value.reduce((sum, item) => sum + item.
             >
               <UButton
                 :icon="destination.blockaded ? 'i-lucide-ban' : 'i-lucide-sailboat'"
-                :label="destination.blockaded ? `${destination.public.name} is blockaded` : `Sail to ${destination.public.name}`"
+                :label="destination.blockaded ? $t('captain.blockaded', { port: destination.public.name }) : $t('captain.sailTo', { port: destination.public.name })"
                 :color="destination.blockaded ? 'neutral' : 'primary'"
                 :variant="destination.blockaded ? 'outline' : 'solid'"
                 :disabled="busy || !voyagesLeft || destination.blockaded"
@@ -305,13 +306,13 @@ const unitsAboard = computed(() => cargo.value.reduce((sum, item) => sum + item.
             <USelect
               v-model="foundedDestination"
               :items="foundedDestinations"
-              placeholder="A founded port"
-              aria-label="A founded port to sail to"
+              :placeholder="$t('captain.foundedPort')"
+              :aria-label="$t('captain.foundedPortLabel')"
               class="w-48"
             />
             <UButton
               icon="i-lucide-sailboat"
-              :label="foundedDestination ? `Sail to ${portName(foundedDestination)}` : 'Sail'"
+              :label="foundedDestination ? $t('captain.sailTo', { port: portName(foundedDestination) }) : $t('captain.sail')"
               :disabled="busy || !voyagesLeft || !foundedDestination"
               :loading="busy && !!foundedDestination"
               @click="foundedDestination && sail(foundedDestination)"
@@ -324,13 +325,12 @@ const unitsAboard = computed(() => cargo.value.reduce((sum, item) => sum + item.
           class="mt-4"
         >
           <p class="text-sm text-muted">
-            Your ship left {{ props.port.public.name }} for {{ portName(whereabouts.to) }}. A docking ticket holds for a minute:
-            if it ran out, or the tab was closed, the harbour hands out another here, and the voyage counts once.
+            {{ $t('captain.leaving', { port: props.port.public.name, to: portName(whereabouts.to) }) }}
           </p>
           <UButton
             class="mt-3"
             icon="i-lucide-anchor"
-            :label="`Dock at ${portName(whereabouts.to)}`"
+            :label="$t('captain.dockAt', { port: portName(whereabouts.to) })"
             :loading="busy"
             @click="sail(whereabouts.to)"
           />
@@ -341,8 +341,7 @@ const unitsAboard = computed(() => cargo.value.reduce((sum, item) => sum + item.
           class="mt-4"
         >
           <p class="text-sm text-muted">
-            Your ship is at sea from {{ portName(whereabouts.from) }} to {{ portName(whereabouts.to) }}.
-            Only {{ portName(whereabouts.from) }} hands out a new docking ticket for it.
+            {{ $t('captain.atSea', { from: portName(whereabouts.from), to: portName(whereabouts.to) }) }}
           </p>
           <UButton
             v-if="portUrl(whereabouts.from)"
@@ -350,7 +349,7 @@ const unitsAboard = computed(() => cargo.value.reduce((sum, item) => sum + item.
             :to="portUrl(whereabouts.from)!"
             external
             icon="i-lucide-arrow-right"
-            :label="`To ${portName(whereabouts.from)}`"
+            :label="$t('common.toPort', { port: portName(whereabouts.from) })"
             color="neutral"
             variant="outline"
           />
@@ -361,8 +360,7 @@ const unitsAboard = computed(() => cargo.value.reduce((sum, item) => sum + item.
           class="mt-4"
         >
           <p class="text-sm text-muted">
-            Your ship lies at {{ portName(whereabouts.port) }}. This host still knows your captain, but a ship is in one port at a time:
-            it sets sail from there.
+            {{ $t('captain.elsewhere', { port: portName(whereabouts.port) }) }}
           </p>
           <UButton
             v-if="portUrl(whereabouts.port)"
@@ -370,7 +368,7 @@ const unitsAboard = computed(() => cargo.value.reduce((sum, item) => sum + item.
             :to="portUrl(whereabouts.port)!"
             external
             icon="i-lucide-arrow-right"
-            :label="`To ${portName(whereabouts.port)}`"
+            :label="$t('common.toPort', { port: portName(whereabouts.port) })"
             color="neutral"
             variant="outline"
           />
@@ -390,16 +388,15 @@ const unitsAboard = computed(() => cargo.value.reduce((sum, item) => sum + item.
       <template #footer>
         <div class="flex flex-wrap items-center justify-between gap-3">
           <p class="max-w-md text-sm text-muted">
-            This captain lives in a cookie of {{ props.port.public.name }}'s host alone.
-            Clear it, or open the game in another browser, and the captain is lost.
+            {{ $t('captain.cookie', { port: props.port.public.name }) }}
           </p>
           <UModal
             v-model:open="leaving"
-            title="Leave the sea?"
-            :description="`${captain.name} and their ship are removed for good. You can sign on again under a new name.`"
+            :title="$t('captain.leave.title')"
+            :description="$t('captain.leave.description', { captain: captain.name })"
           >
             <UButton
-              label="Leave the sea"
+              :label="$t('captain.leave.action')"
               icon="i-lucide-log-out"
               color="neutral"
               variant="ghost"
@@ -408,13 +405,13 @@ const unitsAboard = computed(() => cargo.value.reduce((sum, item) => sum + item.
             <template #footer>
               <div class="flex w-full justify-end gap-2">
                 <UButton
-                  label="Stay aboard"
+                  :label="$t('captain.leave.stay')"
                   color="neutral"
                   variant="outline"
                   @click="leaving = false"
                 />
                 <UButton
-                  label="Leave the sea"
+                  :label="$t('captain.leave.action')"
                   color="error"
                   :loading="busy"
                   @click="leaveTheSea"
@@ -435,15 +432,15 @@ const unitsAboard = computed(() => cargo.value.reduce((sum, item) => sum + item.
           id="captain-title"
           class="text-lg font-semibold text-highlighted"
         >
-          Sign on at {{ props.port.public.name }}
+          {{ $t('captain.signOn.title', { port: props.port.public.name }) }}
         </h2>
         <p class="mt-1 text-sm text-muted">
-          No captain is signed on at this host. A captain is a name, a ship with a hold of 20 units, and 100 coins a day.
+          {{ $t('captain.signOn.text') }}
         </p>
       </template>
 
       <p class="text-sm text-muted">
-        Your name
+        {{ $t('captain.signOn.name') }}
       </p>
       <div class="mt-1 flex flex-wrap items-center gap-3">
         <p
@@ -455,7 +452,7 @@ const unitsAboard = computed(() => cargo.value.reduce((sum, item) => sum + item.
         </p>
         <UButton
           icon="i-lucide-dices"
-          label="Another name"
+          :label="$t('captain.signOn.reroll')"
           color="neutral"
           variant="outline"
           size="sm"
@@ -476,11 +473,11 @@ const unitsAboard = computed(() => cargo.value.reduce((sum, item) => sum + item.
       <template #footer>
         <div class="flex flex-wrap items-center justify-between gap-3">
           <p class="max-w-md text-sm text-muted">
-            Nothing else is kept. The captain lives in a cookie of this host alone: lose it, and the captain is lost.
+            {{ $t('captain.signOn.cookie') }}
           </p>
           <UButton
             icon="i-lucide-anchor"
-            :label="`Sign on as ${name}`"
+            :label="$t('captain.signOn.action', { captain: name })"
             :loading="busy"
             @click="signOn"
           />

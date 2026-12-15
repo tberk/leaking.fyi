@@ -16,9 +16,9 @@ const { data } = useFetch<HarbourMasterResponse>('/api/harbour-master', { server
     color="primary"
     variant="subtle"
     icon="i-lucide-flag"
-    :title="`You are the harbour master of ${port.public.name}`"
-    description="You founded this port, and this browser holds its harbour master's cookie, for this host alone. A captain is apart from it: sign on below to sail and trade."
-    :actions="[{ label: 'Open the dashboard', to: '/dashboard', icon: 'i-lucide-gauge', color: 'primary', variant: 'solid', size: 'sm' }]"
+    :title="$t('harbourMaster.title', { port: port.public.name })"
+    :description="$t('harbourMaster.text')"
+    :actions="[{ label: $t('harbourMaster.open'), to: '/dashboard', icon: 'i-lucide-gauge', color: 'primary', variant: 'solid', size: 'sm' }]"
     data-testid="harbour-master"
   />
 </template>

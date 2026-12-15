@@ -24,6 +24,7 @@ export function toFoundedTenant(row: PortRow): Tenant {
       flag: row.flag,
       chart: { x: row.chartX, y: row.chartY },
       produces: row.produces,
+      language: row.language,
       founded: true,
     },
     harbourFee: row.harbourFee,
