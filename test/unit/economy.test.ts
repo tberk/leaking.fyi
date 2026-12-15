@@ -31,11 +31,12 @@ const ports = seededPorts.map(port => port.id)
 const saltwick: EconomyPort = { id: 'saltwick', produces: ['salt', 'fish'], wants: ['timber', 'tea'], charter: true }
 
 describe('the seeded ports', () => {
-  it('produce and want every good at two ports each, and never want what they produce', () => {
-    expect(seededPorts).toHaveLength(6)
+  it('produce and want every good at two ports each on the sea\'s subdomains, and never want what they produce', () => {
+    expect(seededPorts).toHaveLength(7)
+    const subdomainPorts = seededPorts.filter(port => port.id !== 'farisle')
     for (const good of GOOD_IDS) {
-      expect(seededPorts.filter(port => port.public.produces.includes(good)), `${good} produced`).toHaveLength(2)
-      expect(seededPorts.filter(port => port.wants.includes(good)), `${good} wanted`).toHaveLength(2)
+      expect(subdomainPorts.filter(port => port.public.produces.includes(good)), `${good} produced`).toHaveLength(2)
+      expect(subdomainPorts.filter(port => port.wants.includes(good)), `${good} wanted`).toHaveLength(2)
     }
     for (const port of seededPorts) {
       expect(port.public.produces).toHaveLength(2)

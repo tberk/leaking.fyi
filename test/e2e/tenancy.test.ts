@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { seededPorts } from '../../server/data/sea'
 import { fetchWithHost } from '../utils'
 import { setupApp } from './setup'
+import { hostOf } from './sea'
 
 const html = { accept: 'text/html' }
 
@@ -23,7 +24,7 @@ describe('tenancy', async () => {
   })
 
   it.each(seededPorts.map(port => [port.id, port.public.name]))('serves the quay of %s on its subdomain', async (id, name) => {
-    const res = await fetchWithHost('/', `${id}.leaking.fyi`)
+    const res = await fetchWithHost('/', hostOf(id))
     expect(res.status).toBe(200)
     expect(res.body).toContain(`<title>${name} · leaking.fyi</title>`)
     expect(res.body).toMatch(new RegExp(`<html[^>]* data-port="${id}"`))
@@ -71,7 +72,7 @@ describe('tenant data', async () => {
     expect(JSON.parse(res.body)).toEqual(seededPorts.map(port => ({ id: port.id, public: port.public })))
   })
 
-  it.each(['leaking.fyi', ...seededPorts.map(port => `${port.id}.leaking.fyi`)])('keeps every server-only field out of the page on %s', async (host) => {
+  it.each(['leaking.fyi', ...seededPorts.map(port => hostOf(port.id))])('keeps every server-only field out of the page on %s', async (host) => {
     const res = await fetchWithHost('/', host)
     expect(res.status).toBe(200)
     for (const port of seededPorts) {
@@ -85,7 +86,7 @@ describe('caching', async () => {
   await setupApp()
 
   it('keeps a cache entry of / per host', async () => {
-    const hosts = ['leaking.fyi', ...seededPorts.map(port => `${port.id}.leaking.fyi`)]
+    const hosts = ['leaking.fyi', ...seededPorts.map(port => hostOf(port.id))]
     // Twice in turn, so every host after the first is requested right after
     // another host's page was cached.
     for (let round = 0; round < 2; round++) {

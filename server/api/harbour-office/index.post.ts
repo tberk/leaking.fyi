@@ -38,12 +38,12 @@ export default defineEventHandler(async (event): Promise<FoundingResponse> => {
     refuse(result.reason)
 
   // The host may have been asked about before, and its "no port here" cached.
-  const host = `${result.row.id}.${rootDomain}`
+  const host = portHost(result.row.id, rootDomain)
   await invalidatePortLookup({ host })
 
   const expiresAt = Math.floor(now.getTime() / 1000) + FOUNDING_TICKET_LIFETIME
   const ticket = signFoundingTicket({ id: result.ticket, port: result.row.id, host, expiresAt }, key)
-  const url = new URL('/harbour-master', originFor(getRequestURL(event), host))
+  const url = new URL('/harbour-master', portOrigin(getRequestURL(event), result.row.id, rootDomain))
   url.searchParams.set('ticket', ticket)
 
   const port = toFoundedTenant(result.row)

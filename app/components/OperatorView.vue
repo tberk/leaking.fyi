@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import type { PublicTenant } from '#tenancy'
 import type { OperatorResponse } from '#shared/types/operator'
 
 /**
@@ -72,9 +73,16 @@ const tiles = computed(() => {
   ]
 })
 
-function portHost(id: string): string {
+function quayHost(id: string): string {
   const url = portUrl(id)
   return url ? new URL(url).host : id
+}
+
+/** The resolver that finds a port on the host it is linked to. */
+function resolverOf(port: PublicTenant): string {
+  if (port.public.founded)
+    return 'lookup'
+  return quayHost(port.id) === portDomainOf(port.id) ? 'customDomain' : 'subdomain'
 }
 
 function formatTime(iso: string): string {
@@ -257,14 +265,14 @@ defineOgImage('Sea')
                   />
                   {{ port.public.name }}
                 </a>
-                <span class="mt-0.5 block font-mono text-xs text-dimmed sm:hidden">{{ portHost(port.id) }}</span>
+                <span class="mt-0.5 block font-mono text-xs text-dimmed sm:hidden">{{ quayHost(port.id) }}</span>
               </th>
               <td class="hidden py-2.5 pr-3 font-mono text-xs text-muted sm:table-cell">
-                {{ portHost(port.id) }}
+                {{ quayHost(port.id) }}
               </td>
               <td class="py-2.5 pr-3">
                 <UBadge
-                  :label="port.public.founded ? 'lookup' : 'subdomain'"
+                  :label="resolverOf(port)"
                   :color="port.public.founded ? 'primary' : 'neutral'"
                   variant="soft"
                 />
@@ -287,8 +295,9 @@ defineOgImage('Sea')
         </table>
         <p class="mt-3 text-sm text-muted">
           Seeded ports come from the <span class="font-mono">tenants</span> option and are found by the
-          <span class="font-mono">subdomain</span> resolver; ports founded at the harbour office are found by the
-          lookup resolver, from the database.
+          <span class="font-mono">subdomain</span> resolver, apart from the far island, which the
+          <span class="font-mono">customDomain</span> resolver finds on a domain of its own; ports founded at the
+          harbour office are found by the lookup resolver, from the database.
         </p>
       </section>
     </template>

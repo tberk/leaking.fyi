@@ -6,8 +6,9 @@ import type { HostLeakReport, SeaLeakRun, SeaLeakSummary } from '../../shared/ty
 import { seededPorts } from '../../server/data/sea'
 import { fetchWithHost } from '../utils'
 import { setupApp } from './setup'
+import { hostOf } from './sea'
 
-const hosts = ['leaking.fyi', 'www.leaking.fyi', 'harbourmaster.leaking.fyi', ...seededPorts.map(port => `${port.id}.leaking.fyi`)]
+const hosts = ['leaking.fyi', 'www.leaking.fyi', 'harbourmaster.leaking.fyi', ...seededPorts.map(port => hostOf(port.id))]
 
 function statuses(report: HostLeakReport) {
   return Object.fromEntries(report.checks.map(check => [check.id, check.status]))

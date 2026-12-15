@@ -1,14 +1,16 @@
 import type { GoodId } from '../../shared/utils/goods'
 import type { PortLanguage } from '../../shared/utils/languages'
+import { PORT_DOMAINS, SEA_ROOT_DOMAIN } from '../../shared/utils/hosts'
 import type { PortSite } from '../../shared/utils/site'
 import { portSite } from '../../shared/utils/site'
 
 /** The domain the sea is served from. */
-export const ROOT_DOMAIN = 'leaking.fyi'
+export const ROOT_DOMAIN = SEA_ROOT_DOMAIN
 
 /**
  * A port seeded from config: a tenant of the `subdomain` resolver, served at
- * `<id>.leaking.fyi`.
+ * `<id>.leaking.fyi`, or of the `customDomain` resolver on a domain of its
+ * own (`PORT_DOMAINS`), with its subdomain redirecting there.
  *
  * `nuxt.config.ts` passes these to the `tenants` option, and the server reads
  * them back from the module with `getTenants()`, so the running app has one
@@ -124,5 +126,23 @@ export const seededPorts: SeededPort[] = [
     charter: true,
     canary: 'canary-foamwell-e2b59a16d8c3',
     site: portSite('Foamwell'),
+  },
+  {
+    // The far island, on a domain of its own outside the sea's root domain
+    // (`PORT_DOMAINS`), drawn at the far edge of the chart. Its goods and its
+    // fee, the sea's dearest, were picked with the simulation (`pnpm simulate`).
+    id: 'farisle',
+    public: {
+      name: 'Farisle',
+      flag: '#a21caf',
+      chart: { x: 900, y: 80 },
+      produces: ['tea', 'wool'],
+      language: 'en',
+    },
+    harbourFee: 8,
+    wants: ['fish', 'iron'],
+    charter: true,
+    canary: 'canary-farisle-3f8d0b6e2a91',
+    site: { ...portSite('Farisle'), url: `https://${PORT_DOMAINS.farisle}` },
   },
 ]

@@ -10,7 +10,7 @@ export function useSeaLinks() {
   return {
     /** The sea chart on the apex, or `null` when the host is under no root domain. */
     chartUrl: computed(() => rootDomain.value ? `${originFor(requestUrl, rootDomain.value)}/` : null),
-    /** The quay of a port. */
-    portUrl: (id: string) => rootDomain.value ? `${originFor(requestUrl, `${id}.${rootDomain.value}`)}/` : null,
+    /** The quay of a port, on the host `portHost` names. */
+    portUrl: (id: string) => rootDomain.value ? `${portOrigin(requestUrl, id, rootDomain.value)}/` : null,
   }
 }
