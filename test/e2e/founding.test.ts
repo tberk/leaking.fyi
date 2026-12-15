@@ -1,4 +1,3 @@
-import { fileURLToPath } from 'node:url'
 import type { PublicTenant } from '#tenancy'
 import { describe, expect, it } from 'vitest'
 import type { CaptainResponse } from '../../shared/types/captains'
@@ -78,10 +77,7 @@ function refusalOf(res: { status: number, body: string }) {
 
 describe('founding a port', async () => {
   await setupApp({
-    // A route that runs a task now, in this suite's build only.
-    nitro: {
-      handlers: [{ route: '/__test/tasks/:name', handler: fileURLToPath(new URL('fixtures/run-task.ts', import.meta.url)) }],
-    },
+    build: 'tasks',
   })
 
   let port: string

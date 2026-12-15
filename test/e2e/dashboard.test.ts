@@ -1,4 +1,3 @@
-import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
 import type { ClosedPortResponse, DashboardResponse, FoundingRequest, HarbourOfficeStatus, PortSettings } from '../../shared/types/harbour-office'
 import type { HostLeakReport } from '../../shared/types/leaks'
@@ -43,10 +42,7 @@ async function marketAt(host: string, cookie: string): Promise<MarketResponse> {
 
 describe('the harbour master\'s dashboard', async () => {
   await setupApp({
-    // A route that runs a task now, in this suite's build only.
-    nitro: {
-      handlers: [{ route: '/__test/tasks/:name', handler: fileURLToPath(new URL('fixtures/run-task.ts', import.meta.url)) }],
-    },
+    build: 'tasks',
   })
 
   let port: string
