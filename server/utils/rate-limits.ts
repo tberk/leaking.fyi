@@ -62,9 +62,13 @@ export const TICKET_LIMIT = { limit: 30, windowMs: 60 * 1000 }
 /** Trades: 60 per captain a minute. */
 export const TRADE_LIMIT = { limit: 60, windowMs: 60 * 1000 }
 
+/** Founded ports: 3 per client address an hour. */
+export const FOUNDING_LIMIT = { limit: 3, windowMs: 60 * 60 * 1000 }
+
 const signOns = createRateLimiter(SIGN_ON_LIMIT)
 const tickets = createRateLimiter(TICKET_LIMIT)
 const trades = createRateLimiter(TRADE_LIMIT)
+const foundings = createRateLimiter(FOUNDING_LIMIT)
 
 /**
  * The visitor's address, as Cloudflare names it in `CF-Connecting-IP`, or
@@ -108,4 +112,21 @@ export function limitTrades(event: H3Event, captain: string): void {
   const result = trades.take(captain)
   if (!result.allowed)
     refuse(event, result.retryAfter, 'Too many trades')
+}
+
+/**
+ * Counts a founding against the visitor's address, and answers whether the
+ * limit allows it; when it does not, the answer says when to try again. The
+ * harbour office calls it once the founding is sure to go ahead, so a
+ * founding refused for another reason is not counted. Requests without an
+ * address are not counted, as for sign-ons.
+ */
+export function takeFounding(event: H3Event): boolean {
+  const address = clientAddress(event)
+  if (address === null)
+    return true
+  const result = foundings.take(address)
+  if (!result.allowed)
+    setResponseHeader(event, 'retry-after', result.retryAfter)
+  return result.allowed
 }

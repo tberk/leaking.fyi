@@ -15,8 +15,11 @@ export default defineTask({
   async run() {
     const day = utcDay(new Date())
     const restocked: string[] = []
-    for (const { id } of listPorts()) {
-      await runWithTenant(id, async () => {
+    // Founded ports are not in the module's `tenants`, so each port is passed
+    // as the tenant itself rather than by its id.
+    for (const port of seaPorts()) {
+      const { id } = port
+      await runWithTenant(port, async () => {
         const prices = await getDayMarket(undefined, day)
         if (!prices)
           return

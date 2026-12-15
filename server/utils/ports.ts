@@ -1,9 +1,22 @@
 import type { PublicTenant, Tenant } from '#tenancy'
+import { listFoundedPortRows, toFoundedTenant } from './founded-ports'
 import type { Canary } from './leaks'
 
-/** Every port, with its server-only fields: the tenants of the module's `tenants` option. */
-function seaPorts(): readonly Readonly<Tenant>[] {
+/**
+ * The seeded ports, with their server-only fields: the tenants of the
+ * module's `tenants` option. Events and rumours are drawn among these alone.
+ */
+export function listSeededPorts(): readonly Readonly<Tenant>[] {
   return getTenants() ?? []
+}
+
+/**
+ * Every port, with its server-only fields: the seeded ports, then the ports
+ * founded at the harbour office, which the module does not list, as only its
+ * lookup resolver knows them.
+ */
+export function seaPorts(): readonly Readonly<Tenant>[] {
+  return [...listSeededPorts(), ...listFoundedPortRows(useDatabase()).map(toFoundedTenant)]
 }
 
 /** The public part of every port, for the sea chart and anything else a visitor may see. */

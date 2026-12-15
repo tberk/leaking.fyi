@@ -1,6 +1,14 @@
 <script setup lang="ts">
-const { data: ports } = await useFetch('/api/ports', { default: () => [] })
+const { data: ports, refresh } = await useFetch('/api/ports', { default: () => [] })
 const { portUrl } = useSeaLinks()
+
+// The chart is cached for a minute per host, so a port founded since it was
+// rendered is fetched in the browser: a new port is on the chart at once.
+// Not before hydration ends, when `useFetch` would answer from the payload.
+onNuxtReady(() => refresh())
+
+const seeded = computed(() => ports.value.filter(port => !port.public.founded))
+const founded = computed(() => ports.value.filter(port => port.public.founded))
 
 function portHost(id: string): string {
   const url = portUrl(id)
@@ -25,7 +33,16 @@ useSeoMeta({
       </p>
     </div>
 
-    <SeaToday class="mt-6" />
+    <div class="mt-6 flex flex-wrap items-center gap-3">
+      <SeaToday class="flex-1" />
+      <UButton
+        to="/found"
+        icon="i-lucide-flag"
+        label="Found a port"
+        color="neutral"
+        variant="outline"
+      />
+    </div>
 
     <figure class="mt-6">
       <SeaMap
@@ -40,7 +57,7 @@ useSeoMeta({
 
     <ul class="mt-10 grid gap-4 sm:grid-cols-3">
       <li
-        v-for="port in ports"
+        v-for="port in seeded"
         :key="port.id"
       >
         <a
@@ -69,5 +86,41 @@ useSeoMeta({
         </a>
       </li>
     </ul>
+
+    <section
+      v-if="founded.length"
+      class="mt-10"
+      aria-labelledby="chart-founded"
+      data-testid="founded-ports"
+    >
+      <h2
+        id="chart-founded"
+        class="font-semibold text-highlighted"
+      >
+        Founded ports
+      </h2>
+      <p class="mt-1 text-sm text-muted">
+        Founded by visitors at the harbour office, and found by the lookup resolver on their first request.
+      </p>
+      <ul class="mt-3 flex flex-wrap gap-2">
+        <li
+          v-for="port in founded"
+          :key="port.id"
+        >
+          <a
+            :href="portUrl(port.id) ?? undefined"
+            class="flex items-center gap-2 rounded-md border border-default px-3 py-1.5 text-sm transition-colors hover:bg-elevated"
+            :data-founded-port="port.id"
+          >
+            <span
+              class="size-2.5 rounded-sm"
+              :style="{ backgroundColor: port.public.flag }"
+              aria-hidden="true"
+            />
+            {{ port.public.name }}
+          </a>
+        </li>
+      </ul>
+    </section>
   </UContainer>
 </template>

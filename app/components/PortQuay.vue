@@ -24,6 +24,19 @@ useSeoMeta({
       <h1 class="mt-2 text-3xl font-bold text-highlighted sm:text-4xl">
         {{ port.public.name }}
       </h1>
+      <p
+        v-if="port.public.founded"
+        class="mt-2 text-sm text-muted"
+      >
+        Founded at the harbour office.
+      </p>
+
+      <ClientOnly v-if="port.public.founded">
+        <HarbourMasterNotice
+          class="mt-6 max-w-2xl"
+          :port="port"
+        />
+      </ClientOnly>
 
       <div class="mt-10 max-w-2xl">
         <ClientOnly>

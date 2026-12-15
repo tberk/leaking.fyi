@@ -1,11 +1,15 @@
 <script setup lang="ts">
 import type { PublicTenant } from '#tenancy'
 import type { Voyage } from '#shared/types/captains'
+import type { ChartPoint } from '#shared/utils/harbour-office'
 
 /**
  * The sea drawn as a chart: every port where its public data places it and,
  * when a captain's ship is given, the ship, docked at a port or at sea on the
- * route between two.
+ * route between two. Founded ports are drawn smaller than seeded ones, and
+ * named where their names have room. For the harbour office, it can
+ * also show the free anchorages and a port about to be founded on one, and
+ * tell where it was tapped.
  */
 const props = defineProps<{
   ports: PublicTenant[]
@@ -17,9 +21,43 @@ const props = defineProps<{
   here?: string
   /** The ship of the captain signed on at this host. */
   ship?: { port: string | null, voyage: Voyage | null } | null
+  /** Free anchorages to draw, where a port can be founded. */
+  anchorages?: ChartPoint[]
+  /** A port about to be founded, drawn where it would lie. */
+  planned?: { name: string, flag: string, chart: ChartPoint } | null
+}>()
+
+const emit = defineEmits<{
+  /** Where on the chart it was tapped or clicked, in the chart's grid. */
+  pick: [point: ChartPoint]
 }>()
 
 const titleId = useId()
+const svg = useTemplateRef('svg')
+
+/**
+ * Founded ports lie as close as the anchorages, so a founded port is named on
+ * the chart only when no other founded port is close enough for the names to
+ * run into each other. The others are named on hover, and on their own quay.
+ */
+const crowded = computed(() => {
+  const founded = props.ports.filter(port => port.public.founded).map(port => ({ id: port.id, ...port.public.chart }))
+  return new Set(founded
+    .filter(port => founded.some(other => other.id !== port.id && Math.abs(other.x - port.x) < 110 && Math.abs(other.y - port.y) < 30))
+    .map(port => port.id))
+})
+
+function isNamed(port: PublicTenant): boolean {
+  return !crowded.value.has(port.id) || port.id === props.here || port.id === props.ship?.port
+}
+
+function onClick(event: MouseEvent) {
+  const matrix = svg.value?.getScreenCTM()
+  if (!matrix || !props.anchorages)
+    return
+  const point = new DOMPoint(event.clientX, event.clientY).matrixTransform(matrix.inverse())
+  emit('pick', { x: point.x, y: point.y })
+}
 
 const latitudes = [100, 200, 300, 400, 500]
 const longitudes = [100, 200, 300, 400, 500, 600, 700, 800, 900]
@@ -53,10 +91,13 @@ const shipMark = computed(() => {
 
 <template>
   <svg
+    ref="svg"
     viewBox="0 0 1000 600"
     class="w-full rounded-lg border border-default"
+    :class="anchorages && 'cursor-crosshair'"
     role="group"
     :aria-labelledby="titleId"
+    @click="onClick"
   >
     <title :id="titleId">{{ title }}</title>
     <rect
@@ -131,7 +172,43 @@ const shipMark = computed(() => {
       :data-port-link="portUrl ? port.id : undefined"
       :data-chart-port="port.id"
     >
-      <g :transform="`translate(${port.public.chart.x} ${port.public.chart.y})`">
+      <g
+        v-if="port.public.founded"
+        :transform="`translate(${port.public.chart.x} ${port.public.chart.y})`"
+      >
+        <title>{{ port.public.name }}</title>
+        <circle
+          r="15"
+          :fill="port.public.flag"
+          opacity="0.15"
+          class="transition-opacity group-hover:opacity-30"
+        />
+        <circle
+          v-if="port.id === here"
+          r="12"
+          fill="none"
+          :stroke="port.public.flag"
+          stroke-width="2.5"
+        />
+        <rect
+          x="-6"
+          y="-6"
+          width="12"
+          height="12"
+          rx="2"
+          :fill="port.public.flag"
+        />
+        <text
+          y="-16"
+          text-anchor="middle"
+          class="fill-neutral-900 text-[16px] font-semibold transition-opacity dark:fill-neutral-100"
+          :class="!isNamed(port) && 'opacity-0 group-hover:opacity-100 group-focus:opacity-100'"
+        >{{ port.public.name }}</text>
+      </g>
+      <g
+        v-else
+        :transform="`translate(${port.public.chart.x} ${port.public.chart.y})`"
+      >
         <circle
           r="26"
           :fill="port.public.flag"
@@ -161,6 +238,57 @@ const shipMark = computed(() => {
         >{{ port.public.produces.map(good => GOODS[good].name).join(' · ') }}</text>
       </g>
     </component>
+
+    <g
+      v-if="anchorages?.length"
+      class="fill-sky-400/60 dark:fill-sky-600/70"
+      aria-hidden="true"
+      data-testid="sea-map-anchorages"
+    >
+      <circle
+        v-for="spot in anchorages"
+        :key="`${spot.x}-${spot.y}`"
+        :cx="spot.x"
+        :cy="spot.y"
+        r="3"
+      />
+    </g>
+
+    <g
+      v-if="planned"
+      :transform="`translate(${planned.chart.x} ${planned.chart.y})`"
+      role="img"
+      :aria-label="`${planned.name}, to be founded here`"
+      data-testid="sea-map-planned"
+      :data-chart-x="planned.chart.x"
+      :data-chart-y="planned.chart.y"
+    >
+      <circle
+        r="20"
+        :fill="planned.flag"
+        opacity="0.2"
+      />
+      <circle
+        r="14"
+        fill="none"
+        :stroke="planned.flag"
+        stroke-width="2.5"
+        stroke-dasharray="5 4"
+      />
+      <rect
+        x="-7"
+        y="-7"
+        width="14"
+        height="14"
+        rx="2"
+        :fill="planned.flag"
+      />
+      <text
+        y="-26"
+        text-anchor="middle"
+        class="fill-neutral-900 text-[18px] font-semibold dark:fill-neutral-100"
+      >{{ planned.name }}</text>
+    </g>
 
     <g
       v-if="shipMark"

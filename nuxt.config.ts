@@ -37,6 +37,9 @@ export default defineNuxtConfig({
     // seed draws every day's prices, event and rumours from, so tests that
     // depend on them pass on any date. Empty: each day draws from its own.
     seaSeedDay: '',
+    // NUXT_HARBOUR_OFFICE_CLOSED=true closes the harbour office on the apex:
+    // no port is founded until it is unset. Ports already founded stay.
+    harbourOfficeClosed: false,
   },
 
   routeRules: {
@@ -63,6 +66,14 @@ export default defineNuxtConfig({
     '/dock': { tenancy: 'tenant', headers: { 'cache-control': 'no-store', 'referrer-policy': 'no-referrer' } },
     // Why a ticket was turned away, for the captain it belonged to.
     '/turned-away': { headers: { 'cache-control': 'no-store' } },
+    // The harbour office founds ports on the apex only, and counts them as it goes.
+    '/api/harbour-office': { tenancy: 'apex', headers: { 'cache-control': 'no-store' } },
+    '/found': { headers: { 'cache-control': 'no-store' } },
+    // Where a founding ticket is swapped for the harbour master's cookie of a
+    // founded port's host: the ticket is in the address, as at `/dock`.
+    '/harbour-master': { tenancy: 'tenant', headers: { 'cache-control': 'no-store', 'referrer-policy': 'no-referrer' } },
+    // Whether this browser holds the harbour master's cookie, on a port only.
+    '/api/harbour-master': { tenancy: 'tenant', headers: { 'cache-control': 'no-store' } },
   },
 
   compatibilityDate: '2026-12-01',
@@ -102,7 +113,9 @@ export default defineNuxtConfig({
   tenancy: {
     // `localhost` serves the ports in development at `<port>.localhost:3000`.
     rootDomains: [ROOT_DOMAIN, 'localhost'],
-    // Only these are ports: any other subdomain is uncharted waters, a 404.
+    // The seeded ports. Ports founded at the harbour office are found by the
+    // lookup resolver in `server/tenancy.ts`; any other subdomain is
+    // uncharted waters, a 404.
     tenants: seededPorts,
     // Coolify's health check calls the container by IP address, which is
     // neither a port nor the apex.

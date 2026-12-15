@@ -106,8 +106,14 @@ const whereabouts = computed(() => {
 })
 
 const destinations = computed(() => ports.value
-  .filter(port => port.id !== props.port.id)
+  .filter(port => port.id !== props.port.id && !port.public.founded)
   .map(port => ({ ...port, blockaded: today.value?.event?.kind === 'blockade' && today.value.event.port === port.id })))
+// Founded ports may be many, so they are picked from a list. Events fall on
+// seeded ports only, so none of them is blockaded.
+const foundedDestinations = computed(() => ports.value
+  .filter(port => port.id !== props.port.id && port.public.founded)
+  .map(port => ({ label: port.public.name, value: port.id })))
+const foundedDestination = ref<string | undefined>()
 const voyagesLeft = computed(() => captain.value ? Math.max(0, captain.value.voyagesPerDay - captain.value.voyages) : 0)
 
 const cargo = computed(() => Object.entries(captain.value?.hold ?? {})
@@ -291,6 +297,26 @@ const unitsAboard = computed(() => cargo.value.reduce((sum, item) => sum + item.
               />
             </li>
           </ul>
+          <div
+            v-if="foundedDestinations.length"
+            class="mt-3 flex flex-wrap items-center gap-2"
+            data-testid="founded-destinations"
+          >
+            <USelect
+              v-model="foundedDestination"
+              :items="foundedDestinations"
+              placeholder="A founded port"
+              aria-label="A founded port to sail to"
+              class="w-48"
+            />
+            <UButton
+              icon="i-lucide-sailboat"
+              :label="foundedDestination ? `Sail to ${portName(foundedDestination)}` : 'Sail'"
+              :disabled="busy || !voyagesLeft || !foundedDestination"
+              :loading="busy && !!foundedDestination"
+              @click="foundedDestination && sail(foundedDestination)"
+            />
+          </div>
         </div>
 
         <div
