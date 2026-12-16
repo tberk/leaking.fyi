@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { SeaHost } from '../../server/utils/sea-leaks'
-import { FOUNDED_HOSTS_SAMPLED, otherSeaHosts } from '../../server/utils/sea-leaks'
+import { FOUNDED_HOSTS_SAMPLED, otherSeaHosts, visitorProtocol } from '../../server/utils/sea-leaks'
 
 const seaHosts: SeaHost[] = [
   { host: 'leaking.fyi', port: null, founded: false },
@@ -47,5 +47,19 @@ describe('the hosts a cookie check sends a cookie to', () => {
     ])
     expect(otherSeaHosts(island, 'saltwick.leaking.fyi', undefined, ['farisle.leaking.fyi'])).toContain('farisle.tberk.com')
     expect(otherSeaHosts(island, 'farisle.leaking.fyi', undefined, ['farisle.leaking.fyi'])).not.toContain('farisle.leaking.fyi')
+  })
+})
+
+describe('the scheme an in-process request names', () => {
+  it('is https for a host of the sea in production, as its visitors use', () => {
+    expect(visitorProtocol('leaking.fyi', true)).toBe('https')
+    expect(visitorProtocol('saltwick.leaking.fyi', true)).toBe('https')
+    expect(visitorProtocol('farisle.tberk.com', true)).toBe('https')
+  })
+
+  it('is http on a local host and in development', () => {
+    expect(visitorProtocol('localhost', true)).toBe('http')
+    expect(visitorProtocol('saltwick.localhost', true)).toBe('http')
+    expect(visitorProtocol('leaking.fyi', false)).toBe('http')
   })
 })

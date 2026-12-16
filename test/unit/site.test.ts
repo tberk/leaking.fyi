@@ -49,19 +49,27 @@ describe('inSitemapOf', () => {
 describe('hostSiteOf', () => {
   const apex: Tenancy = { state: 'apex', tenantId: null, host: 'leaking.fyi', rootDomain: 'leaking.fyi' }
 
-  it('names the root domain on the apex and on www, which search engines may index', () => {
-    expect(hostSiteOf(apex)).toEqual({ host: 'leaking.fyi' })
+  it('adds nothing on the apex, whose URL Nuxt Tenancy names', () => {
+    expect(hostSiteOf(apex)).toBeNull()
+  })
+
+  it('names the root domain on www, so it points at the apex', () => {
     expect(hostSiteOf({ ...apex, host: 'www.leaking.fyi', subdomain: 'www' })).toEqual({ host: 'leaking.fyi' })
   })
 
-  it('names the operator host itself, and keeps it out of search engines', () => {
+  it('names the operator host and keeps it out of search engines, leaving its URL to Nuxt Tenancy', () => {
     expect(hostSiteOf({ ...apex, host: 'harbourmaster.leaking.fyi', subdomain: 'harbourmaster', reserved: true }))
-      .toEqual({ host: 'harbourmaster.leaking.fyi', ...OPERATOR_SITE, indexable: false })
+      .toEqual({ ...OPERATOR_SITE, indexable: false })
   })
 
-  it('keeps another reserved subdomain and an unknown host out of search engines', () => {
-    expect(hostSiteOf({ ...apex, host: 'admin.leaking.fyi', subdomain: 'admin', reserved: true })).toEqual({ host: 'admin.leaking.fyi', indexable: false })
-    expect(hostSiteOf({ state: 'unknown', tenantId: null, host: 'nowhere.leaking.fyi', reason: 'no-match' })).toEqual({ host: 'nowhere.leaking.fyi', indexable: false })
+  it('keeps another reserved subdomain out of search engines', () => {
+    expect(hostSiteOf({ ...apex, host: 'admin.leaking.fyi', subdomain: 'admin', reserved: true })).toEqual({ indexable: false })
+  })
+
+  it('names an unknown host itself, under a root domain or not, and keeps it out of search engines', () => {
+    expect(hostSiteOf({ state: 'unknown', tenantId: null, host: 'nowhere.leaking.fyi', rootDomain: 'leaking.fyi', subdomain: 'nowhere', reason: 'no-match' }))
+      .toEqual({ host: 'nowhere.leaking.fyi', indexable: false })
+    expect(hostSiteOf({ state: 'unknown', tenantId: null, host: 'example.com', reason: 'no-match' })).toEqual({ host: 'example.com', indexable: false })
   })
 
   it('leaves a port, a request without a host and one without a resolution alone', () => {

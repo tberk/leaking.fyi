@@ -80,7 +80,7 @@ Being in `tenants`, every seeded port also resolves in the path, and the bay's p
 
 **The operator host.** `harbourmaster.leaking.fyi` is in `reservedSubdomains`: it resolves to the apex state marked `reserved`, so it is never a port and no resolver is asked about it, and it is served neither the apex's pages and routes nor a port's, only those with no scope. Its `/` lists every port, seeded and founded, by public data only, with the lookup resolver's cache: lookups, resolver calls, hit rate and the hosts it holds. `/api/operator`, which the page reads in the browser, has no scope either, and turns every other host away itself.
 
-The module keeps no numbers on its cache, so the app counts them on each server since it started: a lookup is a request whose host the cache was asked about (every host that is no seeded port, the root domain included, and once more for an error page), a call is the resolver running on a miss, and the hosts held are mirrored from the calls with the cache's own times.
+The numbers are Nuxt Tenancy's own, read with `getTenantCacheStats()` and counted on each server since it started: a lookup is one question to the cache about a host (every host that is no seeded port, the root domain included, and once more for an error page), a call is the resolver running on a miss, and the rest were answered from the cache. They hold no host and no port.
 
 ## Languages
 
@@ -102,7 +102,7 @@ The language is public tenant data, and `@nuxtjs/i18n` takes the locale from the
 Every host has a site config of its own, set through Nuxt Tenancy's integration with `nuxt-site-config`:
 
 - A port's URL is the origin it was requested on (the far island's is its own domain, on every host), and its name and description come from its tenant's `site` field, which the lookup resolver gives a founded port too, with `indexable: false`.
-- The apex, `www` and the operator host get theirs from a server middleware, from the host they were resolved from rather than from `X-Forwarded-Host`; `www` names the apex, and the operator host is kept out of search engines.
+- The apex and the operator host name the origin of the host they were resolved from, which Nuxt Tenancy sets too, never from `X-Forwarded-Host`. A server middleware adds the rest: `www` names the apex, the operator host has a name of its own and is kept out of search engines, and so is an unknown host, which names itself.
 
 So each host's canonical URL, `sitemap.xml` (`@nuxtjs/sitemap`) and `robots.txt` (`@nuxtjs/robots`) name that host only. Each sitemap lists only the pages its host serves, as the module's 404 takes the pages of the other side away; a founded port's `robots.txt` and pages keep search engines out. Each host's social image is drawn by `nuxt-og-image` from that host's site config, with a port's flag, so one template serves every host and the image's cache keeps one entry per host.
 
@@ -116,6 +116,8 @@ Every page has a ship's log: how the request was resolved, and a live leak repor
 - the ledger holds this port's trades only;
 - the sitemap and `robots.txt` name this host's site only;
 - the social image is this host's own: requested twice on this host it is the same image, and the same URL requested on another host is another.
+
+The server sits behind a proxy that ends TLS, so `trustForwardedProto` is on: a cached page keeps one entry per scheme as well as per host, and the report, whose requests never leave the server, names `https` as the proxy would (`tenantFetchAs()`), so it reads the entries that visitors are handed.
 
 For the cookie and ledger checks the report signs on a captain of its own, sends the cookie to the apex, the operator host, every seeded port, the far island's subdomain, the bay's subdomain and the bay on `www`, and three founded ports drawn at random, reads the ledger as that captain, checks that a stranger is told no prices, and removes the captain again.
 
