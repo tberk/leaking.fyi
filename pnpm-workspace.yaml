@@ -4,4 +4,4 @@ allowBuilds:
   vue-demi: false
 minimumReleaseAgeExclude:
   # The module this app showcases, taken as soon as it is released.
-  - nuxt-tenancy@0.5.1
+  - nuxt-tenancy@0.6.0
