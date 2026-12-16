@@ -50,14 +50,11 @@ export default defineNuxtConfig({
 
   css: ['~/assets/css/main.css'],
 
-  // The site config of the apex. Nuxt Tenancy gives each port its own: the
-  // origin it was requested on as `url`, and the port's `site` field. The
-  // apex's own `url` is set per request too, from the host it was requested
-  // on (`server/middleware/site-config.ts`); this one names it for the build.
-  site: {
-    url: `https://${ROOT_DOMAIN}`,
-    ...SEA_SITE,
-  },
+  // The site config of the apex. It names no `url`: Nuxt Tenancy sets one
+  // per request from the host it resolved, the origin a port, the apex or
+  // the operator host was requested on, with a port's `site` field on top.
+  // `server/middleware/site-config.ts` adds what the module cannot know.
+  site: SEA_SITE,
 
   runtimeConfig: {
     // NUXT_DATABASE_PATH. In the image, `/app/data` is a persistent volume. The
@@ -86,11 +83,13 @@ export default defineNuxtConfig({
     // The chart on the apex and the quay on a port. Each host keeps its own
     // cache entry: the module adds `host` to `cache.varies`.
     '/': { swr: 60 },
-    // Each host's sitemap, cached per host like `/`, as the site config guide
-    // says: Nuxt Tenancy turns off the sitemap module's own cache, which is
-    // not kept apart per host. With that cache off, the sitemap module answers
-    // `Cache-Control: no-cache, no-store`, which Nitro does not store, so for
-    // now each sitemap is generated per request; the leak report says which.
+    // Each host's sitemap, kept apart per host like `/`. Nuxt Tenancy turns
+    // off the sitemap module's own cache, which is not kept apart per host,
+    // and with that cache off the sitemap module answers `Cache-Control:
+    // no-cache, no-store`, which Nitro does not store: each sitemap is
+    // generated per request, as the site config guide says, and the rule
+    // only takes effect if a later version lets Nitro keep it. The leak
+    // report says which of the two happened.
     '/sitemap.xml': { swr: 600 },
     // Live checks, never kept by a cache.
     '/api/leaks/**': { headers: { 'cache-control': 'no-store' } },
@@ -205,6 +204,12 @@ export default defineNuxtConfig({
     // The operator host, `harbourmaster.leaking.fyi`: never a port, and never
     // served what is scoped to the apex or to a port.
     reservedSubdomains: [OPERATOR_SUBDOMAIN],
+    // Traefik, the only way in, ends TLS and overwrites `X-Forwarded-Proto`
+    // on every request, so the header is the scheme the visitor used. With
+    // it, `tenantFetch` passes the scheme on, and a cached route keeps one
+    // entry per scheme as well as per host: a page that an in-process
+    // request renders over plain HTTP is never handed to an HTTPS visitor.
+    trustForwardedProto: true,
     // Coolify's health check calls the container by IP address, which is
     // neither a port nor the apex. The browser loads a language's messages
     // from `/_i18n` on the page's own host, uncharted waters included, whose

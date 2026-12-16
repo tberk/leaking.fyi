@@ -4,7 +4,8 @@ import { isOperatorHost } from '../../shared/utils/hosts'
 
 /**
  * The operator host's numbers: every port by its public data, and how the
- * lookup resolver's cache is doing on this server. Public and read-only.
+ * lookup resolver's cache is doing on this server, as the module counts it.
+ * Public and read-only: the numbers hold no host and no port.
  *
  * The route has no scope, as the operator host is neither the apex nor a
  * port, and a route with no scope is served on every host. The module has no
@@ -13,9 +14,12 @@ import { isOperatorHost } from '../../shared/utils/hosts'
 export default defineEventHandler((event): OperatorResponse => {
   if (!isOperatorHost(getTenancy(event)))
     throw createError({ status: 404 })
+  const stats = getTenantCacheStats()
+  if (!stats)
+    throw createError({ status: 500, statusText: 'The sea has no lookup resolver' })
   return {
     ports: listPorts(),
     foundedLimit: FOUNDED_PORTS_LIMIT,
-    lookup: lookupCounter.read(),
+    lookup: toLookupStats(stats),
   }
 })

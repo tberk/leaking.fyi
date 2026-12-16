@@ -26,14 +26,15 @@ describe('rootDomainOf', () => {
     expect(rootDomainOf({ state: 'apex', host: 'farisle.tberk.com' })).toBeNull()
   })
 
-  it('drops the first label of an uncharted subdomain, whose resolution names no root domain', () => {
-    expect(rootDomainOf({ state: 'unknown', host: 'nowhere.leaking.fyi' })).toBe('leaking.fyi')
-    expect(rootDomainOf({ state: 'unknown', host: 'nowhere.localhost' })).toBe('localhost')
+  it('takes the root domain of an unknown host from its resolution', () => {
+    expect(rootDomainOf({ state: 'unknown', host: 'nowhere.leaking.fyi', rootDomain: 'leaking.fyi' })).toBe('leaking.fyi')
+    expect(rootDomainOf({ state: 'unknown', host: 'nowhere.localhost', rootDomain: 'localhost' })).toBe('localhost')
+    expect(rootDomainOf({ state: 'unknown', host: 'far.nowhere.leaking.fyi', rootDomain: 'leaking.fyi' })).toBe('leaking.fyi')
   })
 
-  it('finds none for a bare domain or a missing host', () => {
+  it('finds none for an unknown host under no root domain, or a missing host', () => {
     expect(rootDomainOf({ state: 'unknown', host: 'example.com' })).toBeNull()
-    expect(rootDomainOf({ state: 'unknown', host: 'localhost' })).toBeNull()
+    expect(rootDomainOf({ state: 'unknown', host: 'nowhere.example.com' })).toBeNull()
     expect(rootDomainOf({ state: 'unknown', host: null })).toBeNull()
     expect(rootDomainOf(null)).toBeNull()
   })
@@ -69,8 +70,6 @@ describe('originFor', () => {
     expect(originFor(new URL('https://leaking.fyi/'), 'saltwick.leaking.fyi', true)).toBe('https://saltwick.leaking.fyi')
   })
 
-  // The leak report renders `/` in-process over plain HTTP, and the cache
-  // hands that render to every visitor: its links must not say `http:`.
   it('says https in production for a page rendered by an in-process http request', () => {
     expect(originFor(new URL('http://saltwick.leaking.fyi/'), 'leaking.fyi', true)).toBe('https://leaking.fyi')
   })

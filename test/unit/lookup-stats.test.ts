@@ -1,96 +1,51 @@
 import { describe, expect, it } from 'vitest'
-import { LOOKUP_CACHE } from '../../server/data/lookup-cache'
-import { askedLookup, createLookupCounter } from '../../server/utils/lookup-stats'
+import type { TenantCacheStats } from '#tenancy'
+import { toLookupStats } from '../../server/utils/lookup-stats'
 
-function clock(start = Date.parse('2026-12-15T12:00:00.000Z')) {
-  let time = start
-  return { now: () => time, advance: (ms: number) => void (time += ms) }
+const since = '2026-12-16T12:00:00.000Z'
+
+function stats(lookups: Partial<TenantCacheStats['lookups']> = {}, entries: Partial<TenantCacheStats['entries']> = {}): TenantCacheStats {
+  return {
+    entries: { hosts: 0, unknownHosts: 0, paths: 0, unknownPaths: 0, ...entries },
+    maxEntries: 1000,
+    maxAge: 60,
+    unknownMaxAge: 10,
+    lookups: { memory: 0, shared: 0, store: 0, resolver: 0, failed: 0, ...lookups },
+  }
 }
 
-describe('askedLookup', () => {
-  it('is true for a founded port, which the lookup resolver found', () => {
-    expect(askedLookup({ state: 'tenant', tenantId: 'mistholm', host: 'mistholm.leaking.fyi', resolver: 'lookup', rootDomain: 'leaking.fyi', subdomain: 'mistholm' })).toBe(true)
-  })
-
-  it('is false for a seeded port, which the subdomain resolver found first', () => {
-    expect(askedLookup({ state: 'tenant', tenantId: 'saltwick', host: 'saltwick.leaking.fyi', resolver: 'subdomain', rootDomain: 'leaking.fyi', subdomain: 'saltwick' })).toBe(false)
-  })
-
-  it('is true for the root domain, which no resolver before it matches', () => {
-    expect(askedLookup({ state: 'apex', tenantId: null, host: 'leaking.fyi', rootDomain: 'leaking.fyi' })).toBe(true)
-  })
-
-  it('is false for www and the operator host, which never reach a resolver', () => {
-    expect(askedLookup({ state: 'apex', tenantId: null, host: 'www.leaking.fyi', rootDomain: 'leaking.fyi', subdomain: 'www' })).toBe(false)
-    expect(askedLookup({ state: 'apex', tenantId: null, host: 'harbourmaster.leaking.fyi', rootDomain: 'leaking.fyi', subdomain: 'harbourmaster', reserved: true })).toBe(false)
-  })
-
-  it('is true for an unknown host, and false for a malformed one or none', () => {
-    expect(askedLookup({ state: 'unknown', tenantId: null, host: 'nowhere.leaking.fyi', reason: 'no-match' })).toBe(true)
-    expect(askedLookup({ state: 'unknown', tenantId: null, host: null, reason: 'malformed-host' })).toBe(false)
-    expect(askedLookup(null)).toBe(false)
-  })
-})
-
-describe('the lookup counter', () => {
-  it('starts at nothing, with no hit rate', () => {
-    const { now } = clock()
-    expect(createLookupCounter(now).read()).toEqual({
-      since: '2026-12-15T12:00:00.000Z',
+describe('the operator host\'s numbers on the lookup cache', () => {
+  it('start at nothing, with no hit rate', () => {
+    expect(toLookupStats(stats(), since)).toEqual({
+      since,
       lookups: 0,
       calls: 0,
       hits: 0,
       hitRate: null,
       cached: { ports: 0, empty: 0 },
-      cache: { ...LOOKUP_CACHE },
+      cache: { maxAge: 60, unknownMaxAge: 10, maxEntries: 1000 },
     })
   })
 
-  it('counts the lookups not answered by a call as hits', () => {
-    const counter = createLookupCounter(clock().now)
-    for (let i = 0; i < 4; i++)
-      counter.countLookup()
-    counter.countCall('mistholm.leaking.fyi', 'mistholm')
-    expect(counter.read()).toMatchObject({ lookups: 4, calls: 1, hits: 3, hitRate: 0.75 })
+  it('count an answer from memory, a concurrent lookup or the store as a hit', () => {
+    expect(toLookupStats(stats({ memory: 6, shared: 2, store: 1, resolver: 3 }), since)).toMatchObject({ lookups: 12, hits: 9, calls: 3, hitRate: 0.75 })
   })
 
-  it('keeps a host with a port for a minute, and one without for ten seconds', () => {
-    const { now, advance } = clock()
-    const counter = createLookupCounter(now)
-    counter.countCall('mistholm.leaking.fyi', 'mistholm')
-    counter.countCall('nowhere.leaking.fyi', null)
-    counter.countCall('leaking.fyi', null)
-    expect(counter.read().cached).toEqual({ ports: 1, empty: 2 })
-    advance(LOOKUP_CACHE.unknownMaxAge * 1000)
-    expect(counter.read().cached).toEqual({ ports: 1, empty: 0 })
-    advance((LOOKUP_CACHE.maxAge - LOOKUP_CACHE.unknownMaxAge) * 1000)
-    expect(counter.read().cached).toEqual({ ports: 0, empty: 0 })
+  it('count a call of the resolver that threw as a call, not a hit', () => {
+    expect(toLookupStats(stats({ memory: 1, resolver: 2, failed: 1 }), since)).toMatchObject({ lookups: 4, hits: 1, calls: 3, hitRate: 0.25 })
   })
 
-  it('moves a host from empty to a port when it is founded and asked again', () => {
-    const counter = createLookupCounter(clock().now)
-    counter.countCall('mistholm.leaking.fyi', null)
-    counter.forget({ host: 'mistholm.leaking.fyi' })
-    expect(counter.read().cached).toEqual({ ports: 0, empty: 0 })
-    counter.countCall('mistholm.leaking.fyi', 'mistholm')
-    expect(counter.read().cached).toEqual({ ports: 1, empty: 0 })
+  it('tell the hosts the cache holds with a port from those with none', () => {
+    expect(toLookupStats(stats({}, { hosts: 4, unknownHosts: 7 }), since).cached).toEqual({ ports: 4, empty: 7 })
   })
 
-  it('forgets every host of a port by its id, and no other', () => {
-    const counter = createLookupCounter(clock().now)
-    counter.countCall('mistholm.leaking.fyi', 'mistholm')
-    counter.countCall('mistholm.localhost', 'mistholm')
-    counter.countCall('fogport.leaking.fyi', 'fogport')
-    counter.countCall('nowhere.leaking.fyi', null)
-    counter.forget({ id: 'mistholm' })
-    expect(counter.read().cached).toEqual({ ports: 1, empty: 1 })
+  it('pass the cache\'s own times and bound on', () => {
+    expect(toLookupStats({ ...stats(), maxAge: 300, unknownMaxAge: 5, maxEntries: 50 }, since).cache).toEqual({ maxAge: 300, unknownMaxAge: 5, maxEntries: 50 })
   })
 
-  it('holds at most as many hosts of each kind as the cache does', () => {
-    const counter = createLookupCounter(clock().now)
-    for (let i = 0; i < LOOKUP_CACHE.maxEntries + 50; i++)
-      counter.countCall(`nowhere${i}.leaking.fyi`, null)
-    counter.countCall('mistholm.leaking.fyi', 'mistholm')
-    expect(counter.read().cached).toEqual({ ports: 1, empty: LOOKUP_CACHE.maxEntries })
+  it('date the count from the start of this server', () => {
+    const started = Date.parse(toLookupStats(stats()).since)
+    expect(started).toBeLessThanOrEqual(Date.now())
+    expect(started).toBeGreaterThan(Date.now() - 60 * 60 * 1000)
   })
 })

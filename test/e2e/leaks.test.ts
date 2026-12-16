@@ -46,6 +46,20 @@ describe('the leak report', async () => {
     expect(summary.lastFailure).toBeNull()
   })
 
+  it('checks the cache entries that visitors are handed, over HTTPS', async () => {
+    const summary = JSON.parse((await fetchWithHost('/api/leaks/sea', 'leaking.fyi')).body) as SeaLeakSummary
+    const host = hostOf('saltwick')
+    const detail = summary.latest!.hosts.find(report => report.host === host)!.checks.find(check => check.id === 'cache')!.detail
+    const checkedAt = /rendered at (\S+?)\.?$/.exec(detail)?.[1]
+    expect(checkedAt).toBeTruthy()
+    const renderedAt = async (headers: Record<string, string>) =>
+      /data-rendered-at="([^"]+)"/.exec((await fetchWithHost('/', host, headers)).body)?.[1]
+    // The run names each host's scheme as its proxy would, so it reads the
+    // entry of an HTTPS visitor, not one of its own over plain HTTP.
+    expect(await renderedAt({ 'x-forwarded-proto': 'https' })).toBe(checkedAt)
+    expect(await renderedAt({})).not.toBe(checkedAt)
+  })
+
   it('shows the run on /leaks', async () => {
     const res = await fetchWithHost('/leaks', 'leaking.fyi', { accept: 'text/html' })
     expect(res.body).toContain('Nothing leaks.')

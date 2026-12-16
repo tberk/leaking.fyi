@@ -3,7 +3,8 @@ import type { Tenancy, TenancyScope } from '#tenancy'
 
 const tenant = useTenant()
 const tenancy = useTenancy()
-const scope = useRouteScope()
+// The scope of the current route: a route rule's and the page's own, apart.
+const scopes = useTenancyScopes()
 
 const open = ref(false)
 
@@ -31,7 +32,9 @@ function matchedBy(value: Tenancy): string {
       ? `The root domain ${value.rootDomain}, with ${value.subdomain} as a reserved subdomain`
       : `The root domain ${value.rootDomain}, with ${value.subdomain} as an apex subdomain`
   }
-  return `Nothing (${value.reason})`
+  return value.rootDomain
+    ? `Nothing (${value.reason}) under the root domain ${value.rootDomain}`
+    : `Nothing (${value.reason})`
 }
 
 /**
@@ -50,7 +53,7 @@ function describeLookup(value: Tenancy): string {
   return 'No port, seeded or founded, has this host'
 }
 
-function describeScope(page: TenancyScope | null, rule: TenancyScope | null): string {
+function describeScope({ page, rule }: { page?: TenancyScope, rule?: TenancyScope }): string {
   const parts = [
     page && `"${page}" from definePageMeta`,
     rule && `"${rule}" from a route rule`,
@@ -79,7 +82,7 @@ const rows = computed(() => {
       guide: '/guide/path-tenants',
     },
     { label: 'Lookup resolver', value: describeLookup(value), guide: '/guide/lookup-resolver#caching' },
-    { label: 'Route scope', value: describeScope(scope.value.page, scope.value.rule), guide: '/guide/route-scoping' },
+    { label: 'Route scope', value: describeScope(scopes.value), guide: '/guide/route-scoping' },
   ] satisfies { label: string, value: string, guide: `/${string}` }[]
 })
 </script>

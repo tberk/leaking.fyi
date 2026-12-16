@@ -1,21 +1,21 @@
 import type { PublicTenant } from '#tenancy'
 
 /**
- * How the lookup resolver's cache is doing on this server, as the app counts
- * it: the module keeps no numbers on its cache.
+ * How the lookup resolver's cache is doing on this server, from the module's
+ * own count (`getTenantCacheStats()`).
  */
 export interface LookupStats {
-  /** When this server started counting, as an ISO time. */
+  /** When this server started, and the count with it, as an ISO time. */
   since: string
-  /** Requests whose host the cache was asked about. */
+  /** Times the cache was asked about a host. */
   lookups: number
-  /** Times the resolver ran, as the cache had no answer: the misses. */
+  /** Times the resolver ran, as the cache had no answer: the misses, those that threw included. */
   calls: number
-  /** Lookups answered from the cache. */
+  /** Lookups answered from the cache: from memory, a concurrent lookup or the cache's store. */
   hits: number
   /** `hits / lookups`, from 0 to 1, or `null` before the first lookup. */
   hitRate: number | null
-  /** Hosts the cache holds now: with a founded port, and with no port. */
+  /** Hosts held in memory, including expired entries until the next lookup or eviction. */
   cached: { ports: number, empty: number }
   /** The cache's settings: seconds kept with a port and without, and the most hosts of each. */
   cache: { maxAge: number, unknownMaxAge: number, maxEntries: number }

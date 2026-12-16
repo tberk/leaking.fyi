@@ -1,7 +1,7 @@
 import type { SeaLeakRun, SeaLeakSummary } from '../../shared/types/leaks'
 import type { RandomIndex } from '../../shared/utils/captain-names'
 import { cryptoRandomIndex } from '../../shared/utils/captain-names'
-import { BAY_PORTS, OPERATOR_SUBDOMAIN, portAliasPlaces, portDomainOf, portPlace, splitPlace } from '../../shared/utils/hosts'
+import { BAY_PORTS, OPERATOR_SUBDOMAIN, portAliasPlaces, portDomainOf, portPlace, schemeFor, splitPlace } from '../../shared/utils/hosts'
 import type { SitemapSide } from '../../shared/utils/site'
 import { ROOT_DOMAIN } from '../data/sea'
 import type { PathInit } from './leaks'
@@ -93,12 +93,31 @@ export function otherSeaHosts(seaHosts: readonly SeaHost[], host: string, random
 }
 
 /**
+ * The scheme an in-process request names for `host`: the one its visitors
+ * use, `https` in production and `http` in development and on a local host.
+ * Cached routes keep an entry per scheme (`trustForwardedProto`), so the leak
+ * report must ask for the entries that visitors are handed.
+ */
+export function visitorProtocol(host: string, production: boolean = !import.meta.dev): 'http' | 'https' {
+  return schemeFor(host, 'http:', production) === 'https:' ? 'https' : 'http'
+}
+
+/**
  * Fetches a path of this app in-process as any host, with nobody's cookies.
  * The host is a place: a port in the bay is reached below its path prefix.
+ *
+ * A plain `GET` goes through the module's `tenantFetchAs()`, a request of
+ * its own with no visitor's cookies and no enclosing tenant. It sends no
+ * method, header or body of the caller's, so the checks that sign a captain
+ * on, or show one host the cookie of another, go to Nitro's `localFetch`
+ * with the host and the scheme in their headers.
  */
 export function fetchAsHost(place: string, path: string, init: PathInit = {}): Promise<Response> {
   const { host, prefix } = splitPlace(place)
-  return useNitroApp().localFetch(prefix + path, { ...init, headers: { ...init.headers, host } })
+  const protocol = visitorProtocol(host)
+  if (!init.method && !init.headers && !init.body)
+    return tenantFetchAs(host, prefix + path, { protocol })
+  return useNitroApp().localFetch(prefix + path, { ...init, headers: { ...init.headers, host, 'x-forwarded-proto': protocol } })
 }
 
 /**
@@ -106,8 +125,8 @@ export function fetchAsHost(place: string, path: string, init: PathInit = {}): P
  *
  * Hosts are checked one after another, each requesting the cached `/` right
  * after the host before it did, so a cache that mixed up hosts would hand one
- * host's page to the next. Requests stay in-process, with the host in the
- * `Host` header, as there is no request of a visitor to take a tenant from.
+ * host's page to the next. Requests stay in-process, as each host by name
+ * (`fetchAsHost`), as there is no request of a visitor to take a tenant from.
  * A run that is under way is shared rather than started twice.
  */
 export function runSeaLeakCheck(): Promise<SeaLeakRun> {
