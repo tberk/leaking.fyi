@@ -43,34 +43,31 @@ export function portPathPrefix(id: string): string {
 }
 
 /** How a host resolved, as far as links between the hosts of the sea need it. */
-export type SeaTenancy
-  = | { state: 'apex' | 'tenant', host?: string | null, rootDomain?: string, pathPrefix?: string }
-    | { state: 'unknown', host: string | null }
+export interface SeaTenancy {
+  state: 'apex' | 'tenant' | 'unknown'
+  host?: string | null
+  rootDomain?: string
+  pathPrefix?: string
+}
 
 /**
  * The root domain of the sea a host belongs to, for links between the apex
  * and the ports.
  *
- * The apex and a port take it from their resolution, which names the root
- * domain the host is or is below. A port on a domain of its own has none
- * there, and belongs to the sea of `leaking.fyi`, the only one its domain is
- * served for. An unknown host's resolution names no root domain, so for an
- * uncharted subdomain, one label under it, it is the host without its first
- * label. A host that is a bare domain, such as `example.com`, has none.
+ * The resolution names the root domain the host is or is below: for the
+ * apex, for a port, and for an unknown host that the module matched under a
+ * root domain, such as an uncharted subdomain. A port on a domain of its own
+ * has none there, and belongs to the sea of `leaking.fyi`, the only one its
+ * domain is served for. Any other host, such as an unknown `example.com`,
+ * has none.
  */
 export function rootDomainOf(tenancy: SeaTenancy | null): string | null {
   if (!tenancy)
     return null
-  if (tenancy.state !== 'unknown') {
-    if (tenancy.rootDomain)
-      return tenancy.rootDomain
-    const onOwnDomain = tenancy.state === 'tenant' && !!tenancy.host && Object.values(PORT_DOMAINS).includes(tenancy.host)
-    return onOwnDomain ? SEA_ROOT_DOMAIN : null
-  }
-  const rest = tenancy.host?.slice(tenancy.host.indexOf('.') + 1)
-  if (!tenancy.host?.includes('.') || !rest || (!rest.includes('.') && rest !== 'localhost'))
-    return null
-  return rest
+  if (tenancy.rootDomain)
+    return tenancy.rootDomain
+  const onOwnDomain = tenancy.state === 'tenant' && !!tenancy.host && Object.values(PORT_DOMAINS).includes(tenancy.host)
+  return onOwnDomain ? SEA_ROOT_DOMAIN : null
 }
 
 /**
