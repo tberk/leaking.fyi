@@ -200,10 +200,9 @@ export function isLoopbackHost(host: string): boolean {
  * The scheme of links to `host`: `https:` in production, which is all the sea
  * is served on, and the request's own in development and on a local host.
  *
- * Not the request's alone: the leak report and `tenantFetch` request pages
- * in-process, as `http:` with no `X-Forwarded-Proto`, and a page they render
- * into the cache would hand `http:` links to every visitor until it expires.
- * Site config, and so the canonical URL, follows the same rule (`siteOrigin`).
+ * The sea-wide leak check requests the HTTPS cache entry in production.
+ * Even a request without a forwarded scheme should render HTTPS links
+ * between production hosts.
  */
 export function schemeFor(host: string, requestProtocol: string, production: boolean = !import.meta.dev): string {
   return production && !isLoopbackHost(host) ? 'https:' : requestProtocol

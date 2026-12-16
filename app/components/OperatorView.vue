@@ -180,8 +180,10 @@ defineOgImage('Sea')
           <time :datetime="data.lookup.since">{{ data.lookup.since.slice(0, 10) }} {{ formatTime(data.lookup.since) }}</time>,
           and read with <span class="font-mono">getTenantCacheStats()</span>. The cache is asked about every host that is no seeded port,
           the apex included, but never about <span class="font-mono">www</span> or this host.
-          It keeps a host with a port for {{ data.lookup.cache.maxAge }} seconds and a host with none for
-          {{ data.lookup.cache.unknownMaxAge }}, at most {{ count.format(data.lookup.cache.maxEntries) }} of each.
+          Answers expire after {{ data.lookup.cache.maxAge }} seconds for hosts with a port and
+          {{ data.lookup.cache.unknownMaxAge }} seconds for hosts without one.
+          The cache holds up to {{ count.format(data.lookup.cache.maxEntries) }} of each.
+          Expired entries still count until the next lookup for that host or until the cache removes them.
           <a
             :href="docsUrl('/guide/lookup-resolver#watching-the-cache')"
             class="text-default underline hover:text-highlighted"

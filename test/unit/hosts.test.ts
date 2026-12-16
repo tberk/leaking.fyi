@@ -70,8 +70,6 @@ describe('originFor', () => {
     expect(originFor(new URL('https://leaking.fyi/'), 'saltwick.leaking.fyi', true)).toBe('https://saltwick.leaking.fyi')
   })
 
-  // The leak report renders `/` in-process over plain HTTP, and the cache
-  // hands that render to every visitor: its links must not say `http:`.
   it('says https in production for a page rendered by an in-process http request', () => {
     expect(originFor(new URL('http://saltwick.leaking.fyi/'), 'leaking.fyi', true)).toBe('https://leaking.fyi')
   })

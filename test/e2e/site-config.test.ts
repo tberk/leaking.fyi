@@ -125,8 +125,8 @@ describe('site config per host', async () => {
       expect(metaOf(page, 'name', 'twitter:card')).toBe('summary_large_image')
     })
 
-    // The leak report renders `/` in-process over plain HTTP, as these requests
-    // are, and the cache hands that render to every visitor.
+    // These requests omit X-Forwarded-Proto, so they exercise the HTTP cache
+    // entry. Production links must still use HTTPS.
     it('shares its scheme with every link to the sea, in a render of a plain HTTP request and in its cached copy', async () => {
       for (const host of [APEX, WWW, ...seededHosts]) {
         for (let i = 0; i < 2; i++) {

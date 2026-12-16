@@ -15,7 +15,7 @@ export interface LookupStats {
   hits: number
   /** `hits / lookups`, from 0 to 1, or `null` before the first lookup. */
   hitRate: number | null
-  /** Hosts the cache holds now: with a founded port, and with no port. */
+  /** Hosts held in memory, including expired entries until the next lookup or eviction. */
   cached: { ports: number, empty: number }
   /** The cache's settings: seconds kept with a port and without, and the most hosts of each. */
   cache: { maxAge: number, unknownMaxAge: number, maxEntries: number }
