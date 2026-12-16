@@ -56,7 +56,7 @@ const tiles = computed(() => {
       id: 'lookups',
       label: 'Lookups',
       value: count.format(lookup.lookups),
-      note: 'Requests whose host the cache was asked about',
+      note: 'Times the cache was asked about a host',
     },
     {
       id: 'calls',
@@ -176,18 +176,18 @@ defineOgImage('Sea')
         </dl>
 
         <p class="mt-4 max-w-3xl text-sm text-muted">
-          Counted by this app on this server since
+          Counted by Nuxt Tenancy on this server since it started, at
           <time :datetime="data.lookup.since">{{ data.lookup.since.slice(0, 10) }} {{ formatTime(data.lookup.since) }}</time>,
-          as the module keeps no numbers on its cache. The cache is asked about every host that is no seeded port,
+          and read with <span class="font-mono">getTenantCacheStats()</span>. The cache is asked about every host that is no seeded port,
           the apex included, but never about <span class="font-mono">www</span> or this host.
           It keeps a host with a port for {{ data.lookup.cache.maxAge }} seconds and a host with none for
           {{ data.lookup.cache.unknownMaxAge }}, at most {{ count.format(data.lookup.cache.maxEntries) }} of each.
           <a
-            :href="docsUrl('/guide/lookup-resolver#caching')"
+            :href="docsUrl('/guide/lookup-resolver#watching-the-cache')"
             class="text-default underline hover:text-highlighted"
             target="_blank"
             rel="noopener"
-          >How the cache works</a>
+          >Watching the cache</a>
         </p>
       </section>
 
