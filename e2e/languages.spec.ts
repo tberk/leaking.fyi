@@ -75,6 +75,8 @@ test('speaks German on a German port from the first paint, and French once the s
   await recordTexts(page)
   await signOn(page, kelpford, de)
   await expect(page.locator('html')).toHaveAttribute('lang', 'de')
+  await expect(page.locator('link[rel="canonical"]')).toHaveAttribute('href', `${kelpford}/`)
+  await expect(page.locator('meta[property="og:description"]')).toHaveAttribute('content', de('quay.description', { port: 'Kelpford' }))
   await expect(page.getByText(de('quay.kicker'), { exact: true })).toBeVisible()
   await expect(page.getByRole('heading', { name: de('common.producedHere') })).toBeVisible()
   await expect(page.getByTestId('captain-voyages')).toHaveText(`12 ${de('common.ofTotal', { total: 12 })}`)
@@ -89,6 +91,8 @@ test('speaks German on a German port from the first paint, and French once the s
 
   // The ship's log stays English: it is for developers, and links to English guides.
   await openShipsLog(page)
+  await expect(page.getByText('Deutsch', { exact: true })).toBeVisible()
+  await expect(page.getByText(kelpford, { exact: true })).toBeVisible()
   await expect(page.getByTestId('leak-report').locator('[data-check="cache"]')).toHaveAttribute('data-status', 'pass')
   await page.keyboard.press('Escape')
 
@@ -99,6 +103,8 @@ test('speaks German on a German port from the first paint, and French once the s
   await expect(page.locator('html')).toHaveAttribute('lang', 'fr')
   await expect(page.getByTestId('captain-whereabouts')).toHaveText(fr('captain.dockedAt', { port: 'Tidemoor' }))
   await expect(page.getByTestId('captain-market')).toHaveText(fr('captain.openMarket'))
+  await expect(page.locator('link[rel="canonical"]')).toHaveAttribute('href', `${tidemoor}/`)
+  await expect(page.locator('meta[property="og:description"]')).toHaveAttribute('content', fr('quay.description', { port: 'Tidemoor' }))
   await expect(page.getByText(de('quay.kicker'), { exact: true })).toHaveCount(0)
   await noEnglishShown(page)
 })

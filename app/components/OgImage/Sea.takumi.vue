@@ -1,9 +1,8 @@
 <script setup lang="ts">
 /**
  * The social image of a host: the port's name on its flag, or the sea's on
- * the apex. Everything it shows comes from the request's site config, which
- * Nuxt Tenancy sets per port, so one template serves every host and the
- * image's cache must keep hosts apart.
+ * the apex. Nuxt Tenancy sets the site name and URL. The image hook in
+ * server/plugins/port-images.ts checks the flag against the current owner.
  *
  * A port's flag and durable ID are part of the image URL cached by the
  * server, browsers and Cloudflare. Only the flag determines the colour.

@@ -1,10 +1,9 @@
 import type { SeaLeakRun, SeaLeakSummary } from '../../shared/types/leaks'
 import type { RandomIndex } from '../../shared/utils/captain-names'
 import { cryptoRandomIndex } from '../../shared/utils/captain-names'
-import { FARISLE_DOMAIN, OPERATOR_SUBDOMAIN, SEA_ROOT_DOMAIN, isLoopbackHost } from '../../shared/utils/hosts'
-import type { SitemapSide } from '../../shared/utils/site'
-import type { Canary, PathInit } from './leaks'
-import { SCANNED_PATHS, TIDE_PATHS } from './leaks'
+import { FARISLE_DOMAIN, OPERATOR_SUBDOMAIN, SEA_ROOT_DOMAIN } from '../../shared/utils/hosts'
+import type { Canary, LeakSite, PathInit } from './leaks'
+import { SCANNED_PATHS, TIDE_PATHS, visitorProtocol } from './leaks'
 
 const LATEST_KEY = 'latest'
 const LAST_FAILURE_KEY = 'last-failure'
@@ -31,13 +30,6 @@ export function listSeaHosts(rootDomain: string): SeaHost[] {
     }),
     ...(rootDomain === SEA_ROOT_DOMAIN ? [{ host: `farisle.${rootDomain}`, port: 'farisle', founded: false }] : []),
   ]
-}
-
-export interface LeakSite {
-  host: string
-  side: SitemapSide
-  compareHost: string
-  rootDomain: string
 }
 
 export function leakSiteOf(seaHost: { host: string, port: string | null }, rootDomain: string, comparePort: string): LeakSite {
@@ -70,17 +62,10 @@ export function otherSeaHosts(seaHosts: readonly SeaHost[], host: string, random
   return [...others.filter(other => !other.founded), ...sampled].map(other => other.host)
 }
 
-/**
- * The scheme an in-process request names for `host`: the one its visitors
- * use, `https` in production and `http` in development and on a local host.
- * Cached routes keep an entry per scheme (`trustForwardedProto`), so the leak
- * report must ask for the entries that visitors are handed.
- */
-export function visitorProtocol(host: string, production: boolean = !import.meta.dev): 'http' | 'https' {
-  return production && !isLoopbackHost(host) ? 'https' : 'http'
-}
-
 const reads = new Set([...TIDE_PATHS, '/', '/robots.txt', '/sitemap.xml', '/api/captain', '/api/market', ...SCANNED_PATHS])
+
+if (import.meta.dev)
+  reads.add('/sitemap.xml?canonical')
 
 /** Dispatch only report operations. Never copy a visitor's headers or request context. */
 export function createSeaProbe(hosts: readonly SeaHost[], root: string, localPort = '') {

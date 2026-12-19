@@ -80,7 +80,7 @@ describe('sailing between ports', async () => {
     expect(await captainAt(tidemoor, docked)).toBeNull()
   })
 
-  it('never puts the captain in the cached quay of the destination', async () => {
+  it('never puts the captain in the public quay of the destination', async () => {
     const cookie = await voyage(await signOn(), 'saltwick', 'tidemoor')
     const name = (await captainAt(tidemoor, cookie))!.name
     const res = await fetchWithHost('/', tidemoor, { cookie })

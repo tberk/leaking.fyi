@@ -4,6 +4,8 @@ import type { Tenancy } from '#tenancy'
 const tenant = useTenant()
 const tenancy = useTenancy()
 const route = useRoute()
+const site = useSiteConfig()
+const { locale } = useI18n()
 
 const { data: tide } = useNuxtData<TideObservation>('tide')
 const open = ref(false)
@@ -74,6 +76,12 @@ const rows = computed(() => {
           guide: '/guide/resolving-tenants#primary-hosts' as const,
         }]
       : []),
+    ...(value.state === 'unknown'
+      ? []
+      : [
+          { label: 'Canonical site', value: site.url, guide: '/guide/site-config' as const },
+          { label: 'Page language', value: PORT_LANGUAGES[locale.value], guide: '/recipes/i18n#one-locale-per-tenant' as const },
+        ]),
     { label: 'Lookup resolver', value: describeLookup(value), guide: '/guide/lookup-resolver#caching' },
     { label: 'Route scope', value: route.meta.tenancy ? `"${route.meta.tenancy}" from definePageMeta` : 'No page scope', guide: '/guide/route-scoping' },
   ] satisfies { label: string, value: string, guide: `/${string}` }[]

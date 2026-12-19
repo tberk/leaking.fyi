@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import type { VoyageResponse } from '../../shared/types/captains'
 import type { FoundingResponse } from '../../shared/types/harbour-office'
 import { freeAnchorages } from '../../shared/utils/harbour-office'
+import { readCanonical, readOgImage, readSitemapLocs } from '../../server/utils/leaks'
 import { seededPorts } from '../../server/data/sea'
 import { fetchWithHost } from '../utils'
 import { captainAt, cookieOf, dock, html, json, requestTicket, signOn } from './sea'
@@ -16,6 +17,20 @@ for (const build of ['standard', 'local'] as const) {
 
   describe(`host routing on ${root}`, async () => {
     await setupApp({ build })
+
+    it('publishes canonical XML and signed image URLs with this deployment’s scheme and port', async () => {
+      for (const [host, site] of [[`www.${root}`, root], [calmcove, calmcove], [saltwick, saltwick]] as const) {
+        const [page, xml] = await Promise.all([fetchWithHost('/', host, html), fetchWithHost('/sitemap.xml', host)])
+        const origin = `${scheme}://${site}`
+        expect(readCanonical(page.body)).toBe(`${origin}/`)
+        expect(xml.headers['cache-control']).toContain('no-store')
+        const paths = site === root ? ['/', '/captains', '/found', '/leaks'] : ['/', '/tides']
+        expect(readSitemapLocs(xml.body).sort()).toEqual(paths.map(path => origin + path))
+        const image = new URL(readOgImage(page.body)!)
+        expect(image.origin).toBe(origin)
+        expect((await fetchWithHost(image.pathname, site)).headers['content-type']).toBe('image/png')
+      }
+    })
 
     it('serves Calmcove on its own host with a host-only session', async () => {
       const quay = await fetchWithHost('/', calmcove, html)
@@ -87,7 +102,7 @@ for (const build of ['standard', 'local'] as const) {
 
     it('blocks gameplay on unknown hosts and leaves the health check available', async () => {
       const host = `nowhere.${root}`
-      for (const path of ['/', '/api/today', '/api/ports', '/api/market', '/api/operator', '/api/leaks', '/__tenancy']) {
+      for (const path of ['/', '/robots.txt', '/sitemap.xml', '/api/today', '/api/ports', '/api/market', '/api/operator', '/api/leaks', '/__tenancy']) {
         const res = await fetchWithHost(path, host, html)
         expect(res.status, path).toBe(404)
         expect(res.headers['cache-control'], path).toContain('no-store')

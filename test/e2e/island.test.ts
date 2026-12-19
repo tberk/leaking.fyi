@@ -54,6 +54,26 @@ describe('the far island', async () => {
     expect(png.headers['content-type']).toBe('image/png')
   })
 
+  it('publishes the primary origin even when the alias serves the response', async () => {
+    const [page, tides, xml, robots] = await Promise.all([
+      fetchWithHost('/', ISLAND_SUBDOMAIN),
+      fetchWithHost('/tides', ISLAND_SUBDOMAIN, html),
+      fetchWithHost('/sitemap.xml', ISLAND_SUBDOMAIN),
+      fetchWithHost('/robots.txt', ISLAND_SUBDOMAIN),
+    ])
+    expect(readCanonical(page.body)).toBe(`https://${ISLAND}/`)
+    expect(readCanonical(tides.body)).toBe(`https://${ISLAND}/tides`)
+    expect(tides.headers['x-robots-tag']).toMatch(/^index, follow/)
+    expect(xml.headers['cache-control']).toContain('no-store')
+    expect(readSitemapLocs(xml.body)).toEqual([`https://${ISLAND}/`, `https://${ISLAND}/tides`])
+    expect(readRobotsSitemaps(robots.body)).toEqual([`https://${ISLAND}/sitemap.xml`])
+    const image = new URL(readOgImage(page.body)!)
+    expect(image.origin).toBe(`https://${ISLAND}`)
+    const path = image.pathname + image.search
+    expect((await fetchWithHost(path, ISLAND)).status).toBe(200)
+    expect((await fetchWithHost(path, ISLAND_SUBDOMAIN)).status).toBe(403)
+  })
+
   it('moves only GET and HEAD documents, without copying the query', async () => {
     for (const method of ['GET', 'HEAD']) {
       for (const path of ['/', '/market']) {

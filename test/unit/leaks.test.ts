@@ -14,7 +14,7 @@ const now = () => new Date('2026-12-13T10:00:00.000Z')
 const IMAGE = '/_og/d/c_Sea%2Cs_signature.png'
 
 function page(markHost: string, at = '2026-12-13T09:59:00.000Z', extra = ''): string {
-  return `<html><head><meta property="og:image" content="https://${markHost}${IMAGE}"></head><body><p data-testid="rendered" data-rendered-host="${markHost}" data-rendered-at="${at}">…</p>${extra}</body></html>`
+  return `<html><head><link rel="canonical" href="https://${markHost}/"><meta property="og:image" content="https://${markHost}${IMAGE}"></head><body><p data-testid="rendered" data-rendered-host="${markHost}" data-rendered-at="${at}">…</p>${extra}</body></html>`
 }
 
 /** A sitemap of `paths` on `siteHost`, generated at `at`, as `@nuxtjs/sitemap` writes one. */
@@ -246,19 +246,19 @@ describe('checkHost', () => {
   })
 
   it('fails when the page links to the sea with another scheme than its canonical URL', async () => {
-    const rendered = page(host, undefined, '<link rel="canonical" href="https://saltwick.leaking.fyi/"><a href="http://leaking.fyi/">Chart</a>')
+    const rendered = page(host, undefined, '<a href="http://leaking.fyi/">Chart</a>')
     const { cache } = await check({ ...cleanPort().routes, '/': html(rendered) })
     expect(cache).toMatchObject({ status: 'fail', detail: '/ links to http://leaking.fyi/, with another scheme than its canonical URL.' })
   })
 
   it('passes a page whose links to the sea share its canonical URL\'s scheme', async () => {
-    const rendered = page(host, undefined, '<link rel="canonical" href="https://saltwick.leaking.fyi/"><a href="https://leaking.fyi/">Chart</a><a href="https://farisle.tberk.com/">Farisle</a>')
+    const rendered = page(host, undefined, '<a href="https://leaking.fyi/">Chart</a><a href="https://farisle.tberk.com/">Farisle</a>')
     const { cache } = await check({ ...cleanPort().routes, '/': html(rendered) })
     expect(cache).toMatchObject({ status: 'pass' })
   })
 
   it('still checks later links and searches the page for canaries after a malformed link', async () => {
-    const rendered = page(host, undefined, '<link rel="canonical" href="https://saltwick.leaking.fyi/"><a href="https://example.com:bad/">Other</a><a href="http://leaking.fyi/">Chart</a>canary-gullhaven')
+    const rendered = page(host, undefined, '<a href="https://example.com:bad/">Other</a><a href="http://leaking.fyi/">Chart</a>canary-gullhaven')
     const { cache, payload } = await check({ ...cleanPort().routes, '/': html(rendered) })
     expect(cache).toMatchObject({ status: 'fail', detail: '/ links to http://leaking.fyi/, with another scheme than its canonical URL.' })
     expect(payload).toMatchObject({ status: 'fail', detail: 'Found the canary of gullhaven in /.' })
@@ -575,6 +575,25 @@ describe('the image check', () => {
     })
     expect((await check({ ...cleanPort().routes, '/': html('<html></html>') })).image)
       .toMatchObject({ status: 'fail', detail: '/ names no social image.' })
+  })
+
+  it('rejects a wrong scheme or port even with the right hostname', async () => {
+    for (const origin of [`http://${host}`, `https://${host}:8443`]) {
+      const wrongOrigin = (body: string) => html(body.replaceAll(`https://${host}`, origin))
+      const report = await check({
+        ...cleanPort().routes,
+        '/': wrongOrigin(page(host)),
+        '/sitemap.xml': wrongOrigin(sitemap(['/'])),
+      })
+      expect(report.image?.status).toBe('fail')
+      expect(report.sitemap?.status).toBe('fail')
+    }
+  })
+
+  it('fails a correct image paired with another canonical site', async () => {
+    const swapped = page(host).replace(`href="https://${host}/"`, 'href="https://gullhaven.leaking.fyi/"')
+    const { image } = await check({ ...cleanPort().routes, '/': html(swapped) })
+    expect(image).toMatchObject({ status: 'fail', detail: `/ lacks a canonical URL on ${host}.` })
   })
 
   it('fails an image that is refused, or not an image', async () => {

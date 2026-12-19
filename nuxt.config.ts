@@ -46,10 +46,8 @@ export default defineNuxtConfig({
 
   css: ['~/assets/css/main.css'],
 
-  // The site config of the apex. It names no `url`: Nuxt Tenancy sets one
-  // per request from the host it resolved, the origin a port, the apex or
-  // the operator host was requested on, with a port's `site` field on top.
-  // `server/middleware/site-config.ts` adds what the module cannot know.
+  // Leave the origin to Nuxt Tenancy. Ports use their primary address,
+  // www points at the apex in server/middleware/site-config.ts.
   site: SEA_SITE,
   // System fonts only. Nuxt Fonts adds a development-only cache rule without an explicit SWR policy.
   ui: { fonts: false },
@@ -169,14 +167,14 @@ export default defineNuxtConfig({
     locales: Object.entries(PORT_LANGUAGES).map(([code, name]) => ({ code, language: code, name, file: `${code}.json` })),
   },
 
-  // A social image per host, rendered from the request's site config
-  // (`app/components/OgImage/Sea.takumi.vue`). The image's cache keeps one
-  // entry per site URL, so per host; the leak report checks that it does.
+  // The renderer keys images by site URL and signed options, including the
+  // durable port ID and flag. Serving aliases share the primary site's card.
   ogImage: {
     // Image URLs are signed with a key Nuxt derives from `appSecret`, so no
     // visitor can make an image of their own.
     security: {
-      // Only an image of the host's own site: a request on any other host is refused.
+      // Serving aliases publish images on their canonical host. The image
+      // hook also checks ownership on reusable hostnames.
       restrictRuntimeImagesToOrigin: true,
     },
   },
