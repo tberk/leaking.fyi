@@ -100,6 +100,22 @@
     "planned": "{port}, à fonder ici",
     "capital": "{capital}, la capitale"
   },
+  "tides": {
+    "title": "Bulletin des marées",
+    "observed": "Observation à",
+    "rising": "Marée montante",
+    "falling": "Marée descendante",
+    "level": "Hauteur d’eau",
+    "high": "Prochaine pleine mer",
+    "current": "Courant",
+    "curve": "Courbe de marée",
+    "note": "Ces marées simulées sont sans effet sur le commerce et les voyages.",
+    "watch": {
+      "rising": "Le flot soulève les bateaux échoués sur la vase. Attention aux amarres, capitaine.",
+      "falling": "Le jusant file au-delà de la digue. Les mouettes le suivent.",
+      "slack": "C’est l’étale. Même la bouée a cessé de tanguer."
+    }
+  },
   "quay": {
     "kicker": "Le quai",
     "description": "Le port de {port} sur leaking.fyi, un jeu de commerce dans lequel chaque port est un locataire.",

@@ -100,6 +100,22 @@
     "planned": "{port}, to be founded here",
     "capital": "{capital}, the capital"
   },
+  "tides": {
+    "title": "Tide Report",
+    "observed": "Observed at",
+    "rising": "Rising tide",
+    "falling": "Falling tide",
+    "level": "Water level",
+    "high": "Next high tide",
+    "current": "Current",
+    "curve": "Tide curve",
+    "note": "Simulated tides. Your trades and voyages are unaffected.",
+    "watch": {
+      "rising": "The flood is lifting the boats off the mud. Mind the lines, Captain.",
+      "falling": "The ebb is running out past the breakwater. The gulls are following it.",
+      "slack": "Slack water. Even the buoy has stopped nodding."
+    }
+  },
   "quay": {
     "kicker": "The quay",
     "description": "The port of {port} on leaking.fyi, a trading game in which every port is a tenant.",

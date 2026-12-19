@@ -25,10 +25,8 @@ const builds = {
   tasks: {
     // Simulate an otherwise valid founding whose host the directory reserves.
     tenancy: { reservedSubdomains: ['wrenworth'] },
-    routeRules: { '/__test/owner': { tenancy: 'tenant', swr: 60 } },
     nitro: {
       handlers: [
-        { route: '/__test/owner', handler: fileURLToPath(new URL('fixtures/owner.ts', import.meta.url)) },
         { route: '/__test/tasks/:name', handler: fileURLToPath(new URL('fixtures/run-task.ts', import.meta.url)) },
         { route: '/__test/lookup/:action', handler: fileURLToPath(new URL('fixtures/hold-lookup.ts', import.meta.url)) },
       ],

@@ -16,23 +16,7 @@ export function isLoopbackHost(host: string): boolean {
   return host === 'localhost' || host.endsWith('.localhost')
 }
 
-/**
- * The scheme of links to `host`: `https:` in production, which is all the sea
- * is served on, and the request's own in development and on a local host.
- *
- * The sea-wide leak check requests the HTTPS cache entry in production.
- * Even a request without a forwarded scheme should render HTTPS links
- * between production hosts.
- */
-export function schemeFor(host: string, requestProtocol: string, production: boolean = !import.meta.dev): string {
-  return production && !isLoopbackHost(host) ? 'https:' : requestProtocol
-}
-
-/**
- * The origin of `host`, with the scheme `schemeFor` gives it and the port of
- * the current request, so that links work at `https://leaking.fyi` and at
- * `http://localhost:3000` alike, whichever request rendered the page.
- */
-export function originFor(requestUrl: URL, host: string, production: boolean = !import.meta.dev): string {
-  return `${schemeFor(host, requestUrl.protocol, production)}//${host}${requestUrl.port ? `:${requestUrl.port}` : ''}`
+/* Keep the scheme and non-default port of this request when returning to the chart. */
+export function originFor(requestUrl: URL, host: string): string {
+  return `${requestUrl.protocol}//${host}${requestUrl.port ? `:${requestUrl.port}` : ''}`
 }

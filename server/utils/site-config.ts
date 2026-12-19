@@ -1,5 +1,5 @@
 import type { Tenancy } from '#tenancy'
-import { isOperatorHost, schemeFor } from '../../shared/utils/hosts'
+import { isOperatorHost } from '../../shared/utils/hosts'
 import { OPERATOR_SITE } from '../../shared/utils/site'
 
 /** What the app adds to the site config of a host without a port. */
@@ -50,8 +50,8 @@ const DEFAULT_PORTS = new Set(['80', '443'])
  * Canonical origin for the app's www and unknown-host overrides.
  * Keep non-default ports for local testing.
  */
-export function siteOrigin(options: { host: string, hostHeader: string | undefined, requestProtocol: string, production: boolean }): string {
-  const { host, hostHeader, requestProtocol, production } = options
+export function siteOrigin(options: { host: string, hostHeader: string | undefined, requestProtocol: string }): string {
+  const { host, hostHeader, requestProtocol } = options
   const port = hostHeader?.match(/:(\d+)$/)?.[1]
-  return `${schemeFor(host, requestProtocol, production)}//${host}${port && !DEFAULT_PORTS.has(port) ? `:${port}` : ''}`
+  return `${requestProtocol}//${host}${port && !DEFAULT_PORTS.has(port) ? `:${port}` : ''}`
 }

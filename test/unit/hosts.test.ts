@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { OPERATOR_SUBDOMAIN, isLoopbackHost, isOperatorHost, originFor, rootDomainOf, schemeFor } from '../../shared/utils/hosts'
+import { OPERATOR_SUBDOMAIN, isLoopbackHost, isOperatorHost, originFor, rootDomainOf } from '../../shared/utils/hosts'
 import { PORT_NAME_HEADS, PORT_NAME_TAILS, isPortName } from '../../shared/utils/port-names'
 
 describe('rootDomainOf', () => {
@@ -45,33 +45,17 @@ describe('isLoopbackHost', () => {
   })
 })
 
-describe('schemeFor', () => {
-  it('is https in production, whatever the request came in on', () => {
-    expect(schemeFor('saltwick.leaking.fyi', 'http:', true)).toBe('https:')
-    expect(schemeFor('leaking.fyi', 'https:', true)).toBe('https:')
-  })
-
-  it('is the request\'s own on a loopback host, and in development', () => {
-    expect(schemeFor('saltwick.localhost', 'http:', true)).toBe('http:')
-    expect(schemeFor('saltwick.leaking.fyi', 'http:', false)).toBe('http:')
-  })
-})
-
 describe('originFor', () => {
   it('keeps the scheme and port of the request on a loopback host', () => {
-    expect(originFor(new URL('http://localhost:3000/leaks'), 'saltwick.localhost', true)).toBe('http://saltwick.localhost:3000')
+    expect(originFor(new URL('http://localhost:3000/leaks'), 'saltwick.localhost')).toBe('http://saltwick.localhost:3000')
   })
 
   it('leaves out a default port', () => {
-    expect(originFor(new URL('https://leaking.fyi/'), 'saltwick.leaking.fyi', true)).toBe('https://saltwick.leaking.fyi')
-  })
-
-  it('says https in production for a page rendered by an in-process http request', () => {
-    expect(originFor(new URL('http://saltwick.leaking.fyi/'), 'leaking.fyi', true)).toBe('https://leaking.fyi')
+    expect(originFor(new URL('https://leaking.fyi/'), 'saltwick.leaking.fyi')).toBe('https://saltwick.leaking.fyi')
   })
 
   it('keeps the request\'s scheme in development', () => {
-    expect(originFor(new URL('http://saltwick.leaking.fyi/'), 'leaking.fyi', false)).toBe('http://leaking.fyi')
+    expect(originFor(new URL('http://saltwick.leaking.fyi/'), 'leaking.fyi')).toBe('http://leaking.fyi')
   })
 })
 

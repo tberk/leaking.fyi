@@ -1,3 +1,7 @@
+import { setTimeout } from 'node:timers/promises'
+import { parse } from 'devalue'
+import type { TideObservation } from '../../shared/utils/tides'
+import { TIDE_SWR_SECONDS } from '../../shared/utils/tides'
 import type { CaptainResponse } from '../../shared/types/captains'
 import type { MarketResponse } from '../../shared/types/market'
 import type { HostLeakReport, LeakCheck } from '../../shared/types/leaks'
@@ -89,8 +93,79 @@ export function readForeignSchemeLink(html: string, rootDomain: string): string 
   return null
 }
 
+export const TIDE_PATHS = ['/tides', '/tides/_payload.json'] as const
+const TIDE_MARK = /data-tide-port="([^"]+)" data-tide-host="([^"]+)" data-tide-at="([^"]+)" data-tide-id="([^"]+)"/
+
+/** HTML and Nuxt's extracted data render independently. Read each one's own stamp. */
+export function readTideMark(path: string, body: string): TideObservation | null {
+  if (path === '/tides') {
+    const match = TIDE_MARK.exec(body)
+    return match ? { port: match[1]!, host: match[2]!, at: match[3]!, id: match[4]! } : null
+  }
+  try {
+    return parse(body, { ShallowReactive: value => value }).data.tide ?? null
+  }
+  catch {
+    return null
+  }
+}
+
+interface CacheProbe {
+  host: string
+  port: string | null
+  tideHost: string
+  rootDomain: string
+  fetch: PathFetcher
+  now: () => Date
+}
+
+async function checkTides(path: string, probe: CacheProbe, pages: Page[]) {
+  const { tideHost: host, port, rootDomain, fetch, now } = probe
+  let stale: string | undefined
+  let fresh: TideObservation | undefined
+  // The first request after expiry can start a background fill. Bound retries
+  // and validate even stale replies before letting the next one replace them.
+  for (let attempt = 0; attempt < 8; attempt++) {
+    const res = await fetch(path)
+    const body = await res.text()
+    pages.push({ path, body })
+    if (!res.ok)
+      throw new Error(`${path} answered ${res.status}`)
+    const mark = readTideMark(path, body)
+    const age = now().getTime() - Date.parse(mark?.at ?? '')
+    if (!mark?.id || !Number.isFinite(age) || age < 0)
+      throw new Error(`${path} carries no valid render mark`)
+    if (mark.port !== port || mark.host !== host)
+      throw new Error(`${path} belongs to ${mark.port} on ${mark.host}, expected ${port} on ${host}`)
+    const policy = res.headers.get('cache-control')?.split(',').map(directive => directive.trim())
+    if (!policy?.includes(`s-maxage=${TIDE_SWR_SECONDS}`) || !policy.includes('stale-while-revalidate') || res.headers.has('set-cookie'))
+      throw new Error(`${path} lacks the public ${TIDE_SWR_SECONDS}s SWR policy or sets a cookie`)
+    if (path === '/tides' && readForeignSchemeLink(body, rootDomain))
+      throw new Error('/tides links to the sea with a different scheme')
+
+    if (age >= TIDE_SWR_SECONDS * 1000) {
+      stale = mark.id
+      fresh = undefined
+      await setTimeout(40)
+      continue
+    }
+    if (mark.id === stale)
+      throw new Error(`${path} reused an expired render ID`)
+    if (fresh) {
+      if (fresh.id === mark.id && fresh.at === mark.at)
+        return { stale, id: mark.id }
+      if (now().getTime() - Date.parse(fresh.at) < TIDE_SWR_SECONDS * 1000)
+        throw new Error(`${path} changed within the fresh window`)
+      stale = fresh.id
+    }
+    fresh = mark
+  }
+  throw new Error(`${path} did not settle on a fresh render after expiry`)
+}
+
 /** The chart, quays and operator page must always be fresh and belong to this host. */
-async function checkCache(host: string, rootDomain: string, fetch: PathFetcher): Promise<{ check: LeakCheck, pages: Page[] }> {
+async function checkCache(probe: CacheProbe): Promise<{ check: LeakCheck, pages: Page[] }> {
+  const { host, port, tideHost, rootDomain, fetch } = probe
   const pages: Page[] = []
   let renderedAt = ''
   const fail = (detail: string) => ({ check: { id: 'cache', status: 'fail', detail } satisfies LeakCheck, pages })
@@ -114,6 +189,23 @@ async function checkCache(host: string, rootDomain: string, fetch: PathFetcher):
     renderedAt = mark.at
   }
 
+  if (port) {
+    const hits = []
+    let tideRenderId: string | undefined
+    try {
+      for (const path of TIDE_PATHS) {
+        const { stale, id } = await checkTides(path, probe, pages)
+        if (path === '/tides')
+          tideRenderId = id
+        hits.push(`${path === '/tides' ? 'Page' : 'Payload'} ${stale ? `revalidated ${stale}, then ` : ''}hit ${id}.`)
+      }
+    }
+    catch (error) {
+      return fail(errorDetail(error))
+    }
+    const detail = `Tide Report for ${port} on ${tideHost} (${TIDE_SWR_SECONDS}s SWR). ${hits.join(' ')}`
+    return { check: { id: 'cache', status: 'pass', detail, tideRenderId }, pages }
+  }
   const detail = `Rendered for this host at ${renderedAt}.`
   return { check: { id: 'cache', status: 'pass', detail }, pages }
 }
@@ -489,6 +581,7 @@ export async function checkHost(options: {
     rootDomain: string
   }
   canaries: Canary[]
+  tideHost?: string
   now?: () => Date
 }): Promise<HostLeakReport> {
   const { host, port, fetch, fetchAs, site, canaries, now = () => new Date() } = options
@@ -496,7 +589,7 @@ export async function checkHost(options: {
   let pages: Page[] = []
   let cache: LeakCheck
   try {
-    const result = await checkCache(host, site.rootDomain, fetch)
+    const result = await checkCache({ host, port, tideHost: options.tideHost ?? host, rootDomain: site.rootDomain, fetch, now })
     cache = result.check
     pages = result.pages
   }

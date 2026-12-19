@@ -8,7 +8,7 @@ declare module '#tenancy' {
     slug: string
     name: string
     /** The flag colour, as a hex colour such as `#c2410c`. */
-    flag: string
+    flag?: string
     /** Where the port sits on the sea chart, in the chart's 1000 × 600 grid. */
     chart: { x: number, y: number }
     produces: GoodId[]
@@ -23,6 +23,8 @@ declare module '#tenancy' {
 
   /** What stays on the server: it never reaches the browser. */
   interface TenantPrivateData {
+    /** Published separately on fresh pages so the cached snapshot never freezes a dashboard edit. */
+    editableFlag?: string
     /** Coins a ship pays to dock. */
     harbourFee: number
     wants: GoodId[]

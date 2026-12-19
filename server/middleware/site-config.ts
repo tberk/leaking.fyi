@@ -17,7 +17,6 @@ export default defineEventHandler((event) => {
         host,
         hostHeader: getRequestHeader(event, 'host'),
         requestProtocol: getRequestURL(event).protocol,
-        production: !import.meta.dev,
       }),
     }),
     ...rest,

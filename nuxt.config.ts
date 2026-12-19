@@ -3,6 +3,7 @@ import { readMigrationFiles } from 'drizzle-orm/migrator'
 import { seededPorts } from './server/data/sea'
 import { FARISLE_DOMAIN, OPERATOR_SUBDOMAIN, SEA_ROOT_DOMAIN } from './shared/utils/hosts'
 import { PORT_LANGUAGES, SEA_LANGUAGE } from './shared/utils/languages'
+import { TIDE_SWR_SECONDS } from './shared/utils/tides'
 import { SEA_SITE } from './shared/utils/site'
 
 const local = process.env.NODE_ENV === 'development' || process.env.SEA_LOCAL === '1'
@@ -78,6 +79,8 @@ export default defineNuxtConfig({
   },
 
   routeRules: {
+    '/tides': { tenancy: 'tenant', swr: TIDE_SWR_SECONDS },
+    '/leaks': { headers: { 'cache-control': 'no-store' } },
     // The chart, quays and directory reflect a founding or edit immediately.
     '/': { headers: { 'cache-control': 'no-store' } },
     '/api/ports': { headers: { 'cache-control': 'no-store' } },
@@ -117,6 +120,9 @@ export default defineNuxtConfig({
     // apex nor a port, so the route answers 404 on other hosts itself.
     '/api/operator': { headers: { 'cache-control': 'no-store' } },
   },
+
+  // HTML and JSON can revalidate independently. Hydrate from the document's own observation.
+  experimental: { payloadExtraction: 'client' },
 
   compatibilityDate: '2026-12-01',
 

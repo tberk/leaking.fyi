@@ -4,7 +4,7 @@ import { join } from 'node:path'
 import { startServer } from '@nuxt/test-utils/e2e'
 import Database from 'better-sqlite3'
 import { afterAll, describe, expect, it } from 'vitest'
-import { readOgImage } from '../../server/utils/leaks'
+import { readOgImage, readTideMark, TIDE_PATHS } from '../../server/utils/leaks'
 import { NORMAL_STOCK } from '../../server/utils/economy'
 import type { MarketResponse } from '../../shared/types/market'
 import { RETIRED_NAME_REST_MS } from '../../shared/utils/harbour-office'
@@ -85,17 +85,23 @@ describe('a new owner at the same hostname', async () => {
     const sender = await signOn(saltwick)
     const bound = await ticketFor(saltwick, sender, first.id)
 
+    const payload = await fetchWithHost('/tides/_payload.json', host)
+    expect(readTideMark('/tides/_payload.json', payload.body)?.port).toBe(first.id)
     await fetchWithHost('/__test/lookup/hold', APEX)
-    const pending = fetchWithHost('/__test/owner', host)
+    const pending = fetchWithHost('/tides', host, html)
     await fetchWithHost('/__test/lookup/wait', APEX)
     const next = await replaceOwner(first.cookie).finally(() => fetchWithHost('/__test/lookup/release', APEX))
     expect(next.host).toBe(host)
     expect(next.id).not.toBe(first.id)
 
-    expect(JSON.parse((await pending).body).id).toBe(first.id)
-    const owner = await fetchWithHost('/__test/owner', host)
-    expect(JSON.parse(owner.body).id).toBe(next.id)
-    expect((await fetchWithHost('/__test/owner', host)).body).toBe(owner.body)
+    const late = await pending
+    expect(readTideMark('/tides', late.body)?.port).toBe(first.id)
+    for (const path of TIDE_PATHS) {
+      const owner = await fetchWithHost(path, host)
+      expect(readTideMark(path, owner.body)?.port).toBe(next.id)
+      expect(owner.body).not.toContain(first.id)
+      expect((await fetchWithHost(path, host)).body).toBe(owner.body)
+    }
     const quay = await fetchWithHost('/', host, html)
     expect(quay.body).toContain(`data-port="${next.id}"`)
     expect(quay.body).not.toContain(first.id)

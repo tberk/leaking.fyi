@@ -5,6 +5,7 @@ const tenant = useTenant()
 const tenancy = useTenancy()
 const route = useRoute()
 
+const { data: tide } = useNuxtData<TideObservation>('tide')
 const open = ref(false)
 
 // An unknown host is answered with a 404 before any route runs, the leak
@@ -15,6 +16,8 @@ const { data: report, status, execute } = useFetch('/api/leaks', {
   server: false,
   immediate: false,
 })
+
+const liveRender = computed(() => report.value?.checks.find(check => check.id === 'cache')?.tideRenderId)
 
 watch(open, (isOpen) => {
   if (isOpen && checksLeaks.value)
@@ -93,6 +96,63 @@ const rows = computed(() => {
     />
 
     <template #body>
+      <section
+        v-if="route.name === 'tides' && tide"
+        aria-labelledby="ship-log-tide"
+        class="space-y-3 text-sm"
+      >
+        <h3
+          id="ship-log-tide"
+          class="text-base font-semibold text-highlighted"
+        >
+          Tide Report cache
+        </h3>
+        <dl class="grid grid-cols-[auto_1fr] gap-x-4 gap-y-2 rounded-md border border-default p-3">
+          <dt class="text-muted">
+            Tenant ID
+          </dt>
+          <dd class="font-mono wrap-anywhere">
+            {{ tide.port }}
+          </dd>
+          <dt class="text-muted">
+            Requested host
+          </dt>
+          <dd class="font-mono wrap-anywhere">
+            {{ tide.host }}
+          </dd>
+          <dt class="text-muted">
+            Rendered at
+          </dt>
+          <dd>{{ tide.at.slice(0, 10) }} {{ tide.at.slice(11, 19) }} UTC</dd>
+          <dt class="text-muted">
+            Render ID
+          </dt>
+          <dd
+            class="font-mono wrap-anywhere"
+            data-testid="tide-render"
+          >
+            {{ tide.id }}
+          </dd>
+        </dl>
+        <p
+          v-if="liveRender"
+          class="flex items-center gap-2 font-medium text-primary"
+          role="status"
+        >
+          <UIcon name="i-lucide-refresh-cw" />
+          {{ liveRender === tide.id ? 'The live check hit this render.' : 'The live check found a different render. Reload for the latest report.' }}
+        </p>
+        <p>
+          Reload within {{ TIDE_SWR_SECONDS }} seconds and look for the same ID.
+          After expiry, the first reader may still see this copy while Nitro draws the next one.
+          That’s stale-while-revalidate (SWR).
+        </p>
+        <p class="text-muted">
+          Each address gets its own copy, even on Farisle’s two hosts. A new owner at the same address
+          gets a new tenant ID and a separate cache. The page and its JSON payload refresh independently.
+        </p>
+      </section>
+
       <section aria-labelledby="ship-log-resolution">
         <h3
           id="ship-log-resolution"
@@ -115,7 +175,7 @@ const rows = computed(() => {
               >{{ row.label }}</a>
             </dt>
             <dd
-              class="break-words text-default"
+              class="wrap-anywhere text-default"
               :data-testid="`resolution-${row.label.toLowerCase().replaceAll(' ', '-')}`"
             >
               {{ row.value }}
@@ -185,7 +245,7 @@ const rows = computed(() => {
                 target="_blank"
                 rel="noopener"
               >{{ LEAK_CHECKS[check.id].title }}</a>
-              <p class="text-muted">
+              <p class="wrap-anywhere text-muted">
                 {{ check.detail }}
               </p>
             </div>

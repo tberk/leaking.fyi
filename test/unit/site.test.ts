@@ -80,10 +80,10 @@ describe('hostSiteOf', () => {
 })
 
 describe('siteOrigin', () => {
-  const origin = (host: string, hostHeader: string | undefined, production = true, requestProtocol = 'http:') =>
-    siteOrigin({ host, hostHeader, requestProtocol, production })
+  const origin = (host: string, hostHeader: string | undefined, requestProtocol = 'https:') =>
+    siteOrigin({ host, hostHeader, requestProtocol })
 
-  it('is https in production, whatever the request reached the server with', () => {
+  it('uses the trusted request scheme', () => {
     expect(origin('leaking.fyi', 'www.leaking.fyi')).toBe('https://leaking.fyi')
   })
 
@@ -94,9 +94,9 @@ describe('siteOrigin', () => {
   })
 
   it('follows the request on a local host and in development', () => {
-    expect(origin('localhost', 'www.localhost:3000')).toBe('http://localhost:3000')
-    expect(origin('harbourmaster.localhost', 'harbourmaster.localhost:3000')).toBe('http://harbourmaster.localhost:3000')
-    expect(origin('leaking.fyi', 'leaking.fyi', false)).toBe('http://leaking.fyi')
+    expect(origin('localhost', 'www.localhost:3000', 'http:')).toBe('http://localhost:3000')
+    expect(origin('harbourmaster.localhost', 'harbourmaster.localhost:3000', 'http:')).toBe('http://harbourmaster.localhost:3000')
+    expect(origin('leaking.fyi', 'leaking.fyi', 'http:')).toBe('http://leaking.fyi')
   })
 })
 
