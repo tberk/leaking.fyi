@@ -241,7 +241,7 @@ describe('site config per host', async () => {
       expect(await sitemapOf(founded.host)).toEqual([`https://${founded.host}/`])
       const page = (await fetchWithHost('/', founded.host, html)).body
       expect(readCanonical(page)).toBe(`https://${founded.host}/`)
-      const name = founded.id[0]!.toUpperCase() + founded.id.slice(1)
+      const name = founded.slug[0]!.toUpperCase() + founded.slug.slice(1)
       expect(metaOf(page, 'property', 'og:site_name')).toBe(name)
       const { url, path } = await imageOf(founded.host)
       expect(url.origin).toBe(`https://${founded.host}`)

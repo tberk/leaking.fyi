@@ -4,6 +4,8 @@ import type { PortLanguage } from '../utils/languages'
 declare module '#tenancy' {
   /** What every visitor may see of a port: it is in the page payload. */
   interface TenantPublicData {
+    /** The routing label. Only seeded ports use it as their ID. */
+    slug: string
     name: string
     /** The flag colour, as a hex colour such as `#c2410c`. */
     flag: string

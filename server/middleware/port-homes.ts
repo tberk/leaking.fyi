@@ -10,6 +10,10 @@
  * `redirectToPrimaryHost`, which leaves tenants in the path alone.
  */
 export default defineEventHandler((event) => {
+  // Nitro reads this variant after middleware. Never trust a client value.
+  const port = getTenant(event)
+  event.node.req.headers['x-port-id'] = port?.public.founded ? port.id : ''
+
   const tenancy = getTenancy(event)
   if (tenancy?.state !== 'tenant' || event.path.startsWith('/__nuxt_error'))
     return

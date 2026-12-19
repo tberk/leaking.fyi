@@ -4,7 +4,7 @@ import { utcDay } from '../../shared/utils/captains'
 /** The body of "Set sail": the id of the port to sail to, and nothing else. */
 function readVoyage(body: unknown): { to: string } | false {
   const to = body && typeof body === 'object' ? (body as { to?: unknown }).to : undefined
-  return typeof to === 'string' && listPorts().some(port => port.id === to) ? { to } : false
+  return typeof to === 'string' && to ? { to } : false
 }
 
 /**
@@ -31,6 +31,15 @@ export default defineEventHandler(async (event): Promise<VoyageResponse> => {
   if (!rootDomain)
     throw createError({ status: 404 })
 
+  // Resolve the current destination by ID after reading the body. A chart
+  // open since the last founding must never send a ship to the next owner.
+  const destination = voyageDestination(to, rootDomain)
+  if (!destination)
+    throw createError({ status: 400, statusText: 'There is no such destination' })
+  const { slug } = destination.public
+  const host = portPlace(slug, rootDomain)
+  const url = new URL(`${portBase(getRequestURL(event), slug, rootDomain)}/dock`)
+
   const now = new Date()
   const session = getSessionCaptain(event, now)
   if (!session)
@@ -55,11 +64,8 @@ export default defineEventHandler(async (event): Promise<VoyageResponse> => {
     }
   }
 
-  // Bound to the destination's place: its host, and its path prefix in the bay.
-  const host = portPlace(to, rootDomain)
   const expiresAt = Math.floor(now.getTime() / 1000) + TICKET_LIFETIME
-  const ticket = signTicket({ id: result.ticket, captain: session.row.id, from, host, expiresAt }, key)
-  const url = new URL(`${portBase(getRequestURL(event), to, rootDomain)}/dock`)
+  const ticket = signTicket({ id: result.ticket, captain: session.row.id, from, to, host, expiresAt }, key)
   url.searchParams.set('ticket', ticket)
 
   setResponseStatus(event, 201)

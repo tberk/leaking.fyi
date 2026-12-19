@@ -5,11 +5,10 @@
  * Nuxt Tenancy sets per port, so one template serves every host and the
  * image's cache must keep hosts apart.
  *
- * `flag` is only in the image's URL so that a new flag is a new image: the
- * image is cached by its URL, by this server and by browsers and Cloudflare.
- * It is one of the flag colours a port can have, never a visitor's text.
+ * A port's flag and durable ID are part of the image URL cached by the
+ * server, browsers and Cloudflare. Only the flag determines the colour.
  */
-const { flag = '' } = defineProps<{ flag?: string }>()
+const { flag = '' } = defineProps<{ flag?: string, portId?: string }>()
 
 const site = useSiteConfig()
 const host = computed(() => new URL(site.url).host)

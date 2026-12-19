@@ -38,7 +38,7 @@ describe('sailing between ports', async () => {
     expect(`${url.host}${url.pathname}`).toBe(`${gullhaven}/dock`)
     expect([...url.searchParams.keys()]).toEqual(['ticket'])
     const claims = claimsOf(url.searchParams.get('ticket')!)
-    expect(claims).toMatchObject({ from: 'saltwick', host: gullhaven })
+    expect(claims).toMatchObject({ from: 'saltwick', to: 'gullhaven', host: gullhaven })
     expect(claims.expiresAt - before).toBeGreaterThanOrEqual(59)
     expect(claims.expiresAt - before).toBeLessThanOrEqual(61)
     expect(new Date(body.expiresAt).getTime()).toBe(claims.expiresAt * 1000)

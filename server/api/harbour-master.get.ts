@@ -6,10 +6,10 @@ import type { HarbourMasterResponse } from '../../shared/types/harbour-office'
  * cookie is issued again while its holder keeps coming back.
  */
 export default defineEventHandler((event): HarbourMasterResponse => {
-  const claims = readHarbourMasterSession(event)
-  if (!claims)
+  const session = readHarbourMasterSession(event)
+  if (!session)
     return { harbourMaster: false }
-  if (Date.now() / 1000 - claims.issuedAt >= SESSION_REFRESH_AGE)
+  if (Date.now() / 1000 - session.claims.issuedAt >= SESSION_REFRESH_AGE)
     startHarbourMasterSession(event)
   return { harbourMaster: true }
 })

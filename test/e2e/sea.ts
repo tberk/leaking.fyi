@@ -85,7 +85,10 @@ export async function captainAt(host: string, cookie: string) {
 
 /** Sails a captain from `from` to `to`, and returns the cookie the destination set. */
 export async function voyage(fromCookie: string, from: string, to: string): Promise<string> {
-  const res = await dock(hostOf(to), await ticketFor(hostOf(from), fromCookie, to))
+  const answer = await requestTicket(hostOf(from), fromCookie, to)
+  expect(answer.status).toBe(201)
+  const url = new URL((JSON.parse(answer.body) as VoyageResponse).url)
+  const res = await fetchWithHost(url.pathname + url.search, url.hostname)
   expect(res.status).toBe(303)
   return cookieOf(res)
 }

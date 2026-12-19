@@ -1,6 +1,9 @@
 /** The domain the sea is served from: the apex, and every port below it. */
 export const SEA_ROOT_DOMAIN = 'leaking.fyi'
 
+/** Both roots share the directory until the deployment builds are split. */
+export const SEA_ROOTS = [SEA_ROOT_DOMAIN, 'localhost']
+
 /**
  * Ports on a domain of their own, outside the sea's root domain, by id: the
  * far island. The module's `customDomains` are made from it, and so is the
@@ -73,15 +76,15 @@ export function rootDomainOf(tenancy: SeaTenancy | null): string | null {
 /**
  * The host a port is reached on from a host under `rootDomain`: its own
  * domain under the sea's root domain, the root domain itself for a port in
- * the bay, and `<id>.<rootDomain>` otherwise. Every link to a port, every
+ * the bay, and `<slug>.<rootDomain>` otherwise. Every link to a port, every
  * docking ticket's destination and every host the leak report checks comes
  * from here, through `portPlace` and `portBase`, so no other code joins them.
  */
-export function portHost(id: string, rootDomain: string): string {
-  if (isBayPort(id))
+export function portHost(slug: string, rootDomain: string): string {
+  if (isBayPort(slug))
     return rootDomain
-  const domain = rootDomain === SEA_ROOT_DOMAIN ? portDomainOf(id) : null
-  return domain ?? `${id}.${rootDomain}`
+  const domain = rootDomain === SEA_ROOT_DOMAIN ? portDomainOf(slug) : null
+  return domain ?? `${slug}.${rootDomain}`
 }
 
 /**
@@ -90,9 +93,9 @@ export function portHost(id: string, rootDomain: string): string {
  * as `originFor` does; a port's own domain is served over HTTPS on the
  * default port. A port in the bay shares the origin of the apex.
  */
-export function portOrigin(requestUrl: URL, id: string, rootDomain: string): string {
-  const host = portHost(id, rootDomain)
-  return host === portDomainOf(id) ? `https://${host}` : originFor(requestUrl, host)
+export function portOrigin(requestUrl: URL, slug: string, rootDomain: string): string {
+  const host = portHost(slug, rootDomain)
+  return host === portDomainOf(slug) ? `https://${host}` : originFor(requestUrl, host)
 }
 
 /**
@@ -101,16 +104,16 @@ export function portOrigin(requestUrl: URL, id: string, rootDomain: string): str
  * Tickets and session cookies are bound to a place, as hosts no longer tell
  * the ports apart in the bay, and the leak report checks every place of the sea.
  */
-export function portPlace(id: string, rootDomain: string): string {
-  return portHost(id, rootDomain) + portPathPrefix(id)
+export function portPlace(slug: string, rootDomain: string): string {
+  return portHost(slug, rootDomain) + portPathPrefix(slug)
 }
 
 /**
  * The URL every path of a port is joined to: its origin, and its path prefix
  * in the bay, without a trailing slash, such as `https://leaking.fyi/calmcove`.
  */
-export function portBase(requestUrl: URL, id: string, rootDomain: string): string {
-  return portOrigin(requestUrl, id, rootDomain) + portPathPrefix(id)
+export function portBase(requestUrl: URL, slug: string, rootDomain: string): string {
+  return portOrigin(requestUrl, slug, rootDomain) + portPathPrefix(slug)
 }
 
 /** The place a request was resolved at: its host, and the path prefix of a port in the bay. */

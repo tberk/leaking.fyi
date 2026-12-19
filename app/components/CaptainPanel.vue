@@ -16,7 +16,7 @@ const { data, status, refresh } = useFetch<CaptainResponse>('/api/captain', {
 const captain = computed(() => data.value?.captain ?? null)
 const { data: ports } = useFetch('/api/ports', { key: 'ports', server: false, default: () => [] })
 const { data: today } = useFetch<TodayResponse>('/api/today', { key: 'today' })
-const { pageUrl, portUrl } = useSeaLinks()
+const { pageUrl } = useSeaLinks()
 const { t } = useI18n()
 
 const name = ref(generateCaptainName())
@@ -87,9 +87,7 @@ async function sail(to: string) {
   }
 }
 
-function portName(id: string): string {
-  return ports.value.find(port => port.id === id)?.public.name ?? id
-}
+const { portName, quayUrl } = usePortDirectory(ports)
 
 /** Where the ship is, as this host sees it. */
 const whereabouts = computed(() => {
@@ -344,9 +342,9 @@ const unitsAboard = computed(() => cargo.value.reduce((sum, item) => sum + item.
             {{ $t('captain.atSea', { from: portName(whereabouts.from), to: portName(whereabouts.to) }) }}
           </p>
           <UButton
-            v-if="portUrl(whereabouts.from)"
+            v-if="quayUrl(whereabouts.from)"
             class="mt-3"
-            :to="portUrl(whereabouts.from)!"
+            :to="quayUrl(whereabouts.from)!"
             external
             icon="i-lucide-arrow-right"
             :label="$t('common.toPort', { port: portName(whereabouts.from) })"
@@ -363,9 +361,9 @@ const unitsAboard = computed(() => cargo.value.reduce((sum, item) => sum + item.
             {{ $t('captain.elsewhere', { port: portName(whereabouts.port) }) }}
           </p>
           <UButton
-            v-if="portUrl(whereabouts.port)"
+            v-if="quayUrl(whereabouts.port)"
             class="mt-3"
-            :to="portUrl(whereabouts.port)!"
+            :to="quayUrl(whereabouts.port)!"
             external
             icon="i-lucide-arrow-right"
             :label="$t('common.toPort', { port: portName(whereabouts.port) })"

@@ -18,6 +18,8 @@ Your coin balance at midnight UTC is your score. Your coins, cargo and voyages r
 
 Visit the [harbour office](https://leaking.fyi/found) to pick a generated name, anchorage, goods, flag, language and fee. As harbour master, use `/dashboard` on your new subdomain to change the fee or flag, inspect trades and fees, or close the port.
 
+A founded port has a permanent ID and a reusable address. For example, the [resolver](server/tenancy.ts) looks up `mistholm.leaking.fyi` by the slug `mistholm`. Each founding gets a new ID, even at the same address. Sessions, tickets, voyages, market data and ledgers follow that ID.
+
 The sea can hold 200 player-founded ports at a time. Each closes after 24 hours without a trade, and its name stays unavailable for 30 days. The server also [limits how often you can found a port](server/utils/rate-limits.ts).
 
 ## How Nuxt Tenancy works here
@@ -50,7 +52,7 @@ pnpm install --frozen-lockfile
 pnpm dev
 ```
 
-Open [the chart](http://localhost:3000), [Saltwick](http://saltwick.localhost:3000) or [Farisle](http://farisle.localhost:3000). Development supplies a secret and stores SQLite data in `.data/leaking.db`. Migrations run at startup.
+Open [the chart](http://localhost:3000), [Saltwick](http://saltwick.localhost:3000) or [Farisle](http://farisle.localhost:3000). Development supplies a secret and stores SQLite data in `.data/ports.db`. Migrations run at startup.
 
 See [Contributing](CONTRIBUTING.md) for tests, migrations and the economy simulation.
 
@@ -61,11 +63,25 @@ Set these variables at runtime. The [Docker image](Dockerfile) listens on port 3
 | Variable | Purpose and production default |
 | --- | --- |
 | `NUXT_SEA_SECRET` | Supply at least 32 characters for sessions, tickets and daily prices and events. Also serves as Nuxt’s signing secret unless you set `NUXT_APP_SECRET`. |
-| `NUXT_DATABASE_PATH` | SQLite file, defaults to `data/leaking.db`. |
-| `NUXT_LEAK_RUNS_DIR` | Leak reports, defaults to `data/leaks`. |
+| `NUXT_DATABASE_PATH` | SQLite file, defaults to `data/ports.db`. |
+| `NUXT_LEAK_RUNS_DIR` | Leak reports, defaults to `data/leak-runs`. |
 | `NUXT_HARBOUR_OFFICE_CLOSED` | Set to `true` to stop new ports from opening. Existing ports stay open. |
 
 For tests, set either storage path to `:memory:`. Use `NUXT_SEA_SEED_DAY=YYYY-MM-DD` to repeat prices, events and rumours. Set `NUXT_SEA_EVENT` to `none` or pin a festival, storm or blockade with a value like `blockade:foamwell`.
+
+## Starting with a fresh database
+
+This schema starts with the eight seeded ports. The server refuses databases that used port names as IDs. Keep that file, its application image and its leak reports together for rollback.
+
+For a reset, stop writes and jobs and take a consistent SQLite backup. From a checkout with dependencies installed, run the following command with the backup path, a **new** file path and the UTC cutover time. The timestamp below is an example.
+
+```sh
+pnpm db:prepare .data/backup.db .data/ports.db 2026-12-19T13:00:00Z
+```
+
+The [preparation script](scripts/prepare-database.ts) reads the backup in read-only mode. Active names rest for 30 days from cutover. Retired names keep their original expiry. Only unexpired reservations carry over. The command refuses to overwrite an existing destination.
+
+Before starting the server, point `NUXT_DATABASE_PATH` at the prepared file and `NUXT_LEAK_RUNS_DIR` at a fresh directory. Players must sign on again and found new ports to get dashboard access.
 
 ## License
 

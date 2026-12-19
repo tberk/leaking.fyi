@@ -14,7 +14,7 @@ useSeoMeta({
 
 const { data: ports, refresh: refreshPorts } = await useFetch('/api/ports', { key: 'ports', default: () => [] })
 const { data: office, refresh: refreshOffice } = await useFetch<HarbourOfficeStatus>('/api/harbour-office')
-const { portUrl } = useSeaLinks()
+const { portAddress } = useSeaLinks()
 
 const seeded = computed(() => ports.value.filter(port => !port.public.founded).map(port => port.public.chart))
 const founded = computed(() => ports.value.filter(port => port.public.founded).map(port => port.public.chart))
@@ -24,7 +24,7 @@ const free = computed(() => freeAnchorages(seeded.value, founded.value))
  * last 30 days (a name rests that long), and any the office said were taken.
  */
 const takenNames = ref(new Set<string>())
-const taken = computed(() => new Set([...takenNames.value, ...ports.value.map(port => port.id), ...office.value?.retired ?? []]))
+const taken = computed(() => new Set([...takenNames.value, ...ports.value.map(port => port.public.slug), ...office.value?.retired ?? []]))
 
 function pickAtRandom<T>(items: readonly T[]): T | undefined {
   return items.length ? items[cryptoRandomIndex(items.length)] : undefined
@@ -55,10 +55,7 @@ const founding = useState('founding', () => ({
 const busy = ref(false)
 const failure = ref<string | null>(null)
 
-const host = computed(() => {
-  const url = portUrl(founding.value.name)
-  return url ? new URL(url).host : founding.value.name
-})
+const host = computed(() => portAddress(founding.value.name))
 const name = computed(() => displayPortName(founding.value.name))
 const planned = computed(() => founding.value.chart && { name: name.value, flag: founding.value.flag, chart: founding.value.chart })
 const languages = Object.entries(PORT_LANGUAGES).map(([value, label]) => ({ value, label }))
@@ -195,7 +192,7 @@ async function found() {
               <span
                 class="block text-2xl font-bold text-highlighted"
                 data-testid="found-name"
-                :data-port-id="founding.name"
+                :data-port-slug="founding.name"
               >{{ name }}</span>
               <span class="font-mono text-sm text-dimmed">{{ host }}</span>
             </p>

@@ -30,7 +30,7 @@ export function listSeaHosts(rootDomain: string = ROOT_DOMAIN): SeaHost[] {
     { host: rootDomain, port: null, founded: false },
     { host: `www.${rootDomain}`, port: null, founded: false },
     { host: `${OPERATOR_SUBDOMAIN}.${rootDomain}`, port: null, founded: false },
-    ...listPorts().map(port => ({ host: portPlace(port.id, rootDomain), port: port.id, founded: !!port.public.founded })),
+    ...listPorts().map(port => ({ host: portPlace(port.public.slug, rootDomain), port: port.id, founded: !!port.public.founded })),
   ]
 }
 

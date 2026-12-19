@@ -11,8 +11,10 @@ import {
   abandonedAt,
   countFoundedPorts,
   findFoundedPort,
+  findFoundedPortBySlug,
   forgetRestedPortNames,
   foundPort,
+  foundedTenantAt,
   isRetiredPortName,
   listAbandonedPorts,
   listFoundedPortRows,
@@ -67,9 +69,13 @@ describe('founding a port', () => {
     expect(result.ok).toBe(true)
     if (!result.ok)
       return
-    expect(result.row).toMatchObject({ id: 'alderbay', chartX: spots[0]!.x, chartY: spots[0]!.y, harbourFee: 3, language: 'de', ticket: result.ticket })
-    expect(result.row.canary).toMatch(/^canary-alderbay-[0-9a-f]{12}$/)
-    expect(findFoundedPort(db, 'alderbay')).toEqual(result.row)
+    expect(result.row).toMatchObject({ slug: 'alderbay', chartX: spots[0]!.x, chartY: spots[0]!.y, harbourFee: 3, language: 'de', ticket: result.ticket })
+    expect(result.row.id).not.toBe(result.row.slug)
+    expect(result.row.canary).toContain(`canary-${result.row.id}-`)
+    expect(findFoundedPort(db, result.row.id)).toEqual(result.row)
+    expect(findFoundedPortBySlug(db, 'alderbay')).toEqual(result.row)
+    expect(findFoundedPort(db, 'alderbay')).toBeUndefined()
+    expect(findFoundedPortBySlug(db, result.row.id)).toBeUndefined()
     expect(countFoundedPorts(db)).toBe(1)
   })
 
@@ -77,10 +83,11 @@ describe('founding a port', () => {
     const result = found(request(0))
     if (!result.ok)
       throw new Error('not founded')
-    const tenant = toFoundedTenant(result.row)
+    const tenant = foundedTenantAt(result.row, 'leaking.fyi')
     expect(tenant).toEqual({
-      id: 'alderbay',
-      public: { name: 'Alderbay', flag: '#0e7490', chart: spots[0], produces: ['salt', 'fish'], language: 'de', founded: true },
+      id: result.row.id,
+      primary: { domain: 'alderbay.leaking.fyi' },
+      public: { slug: 'alderbay', name: 'Alderbay', flag: '#0e7490', chart: spots[0], produces: ['salt', 'fish'], language: 'de', founded: true },
       harbourFee: 3,
       wants: ['tea', 'iron'],
       charter: false,
@@ -91,6 +98,7 @@ describe('founding a port', () => {
         indexable: false,
       },
     })
+    expect(foundedTenantAt(result.row, 'localhost').primary).toEqual({ domain: 'alderbay.localhost' })
     expect(JSON.stringify(tenant.public)).not.toContain(result.row.canary)
     // Site config is sent to the browser with every page.
     expect(JSON.stringify(tenant.site)).not.toContain(result.row.canary)
@@ -134,10 +142,10 @@ describe('the founding ticket', () => {
     if (!result.ok)
       throw new Error('not founded')
     expect(takeFoundingTicket(db, 'saltwick', result.ticket)).toBe(false)
-    expect(takeFoundingTicket(db, 'alderbay', 'another-ticket')).toBe(false)
-    expect(takeFoundingTicket(db, 'alderbay', result.ticket)).toBe(true)
-    expect(takeFoundingTicket(db, 'alderbay', result.ticket)).toBe(false)
-    expect(findFoundedPort(db, 'alderbay')?.ticket).toBeNull()
+    expect(takeFoundingTicket(db, result.row.id, 'another-ticket')).toBe(false)
+    expect(takeFoundingTicket(db, result.row.id, result.ticket)).toBe(true)
+    expect(takeFoundingTicket(db, result.row.id, result.ticket)).toBe(false)
+    expect(findFoundedPort(db, result.row.id)?.ticket).toBeNull()
   })
 })
 
@@ -228,8 +236,8 @@ describe('removing a founded port', () => {
     expect(portLedger(db, port.id).count()).toBe(0)
     expect(portLedger(db, other.id).count()).toBe(1)
     expect(db.select().from(trades).all()).toHaveLength(1)
-    expect(isRetiredPortName(db, port.id, now)).toBe(true)
-    expect(listRetiredPortNames(db, now)).toEqual([port.id])
+    expect(isRetiredPortName(db, port.slug, now)).toBe(true)
+    expect(listRetiredPortNames(db, now)).toEqual([port.slug])
     expect(remove(port.id)).toBeUndefined()
   })
 
@@ -241,18 +249,25 @@ describe('removing a founded port', () => {
     expect(found(request(1, { chart: spots[0] })).ok).toBe(true)
 
     const nearlyRested = new Date(now.getTime() + RETIRED_NAME_REST_MS - 1)
-    expect(isRetiredPortName(db, port.id, nearlyRested)).toBe(true)
+    expect(isRetiredPortName(db, port.slug, nearlyRested)).toBe(true)
     expect(found(request(0, { chart: spots[2] }), () => true, nearlyRested)).toEqual({ ok: false, reason: 'name-taken' })
 
     const rested = new Date(now.getTime() + RETIRED_NAME_REST_MS)
-    expect(isRetiredPortName(db, port.id, rested)).toBe(false)
+    expect(isRetiredPortName(db, port.slug, rested)).toBe(false)
     expect(listRetiredPortNames(db, rested)).toEqual([])
     const again = found(request(0, { chart: spots[2] }), () => true, rested)
-    expect(again).toMatchObject({ ok: true, row: { id: port.id, foundedAt: rested } })
+    if (!again.ok)
+      throw new Error(again.reason)
+    expect(again.row).toMatchObject({ slug: port.slug, foundedAt: rested })
+    expect(again.row.id).not.toBe(port.id)
+    expect(findFoundedPortBySlug(db, port.slug)).toEqual(again.row)
+    expect(removeFoundedPort(db, { port: port.id, reason: 'abandoned', seeded, now: rested })).toBeUndefined()
+    expect(updatePortSettings(db, port.id, { fee: 7, flag: '#047857' })).toBeUndefined()
+    expect(findFoundedPort(db, again.row.id)).toEqual(again.row)
     // The new port's name is its own: removing it rests the name once more.
     const later = new Date(rested.getTime() + 1000)
-    expect(remove(port.id, later)).toMatchObject({ row: { id: port.id } })
-    expect(isRetiredPortName(db, port.id, later)).toBe(true)
+    expect(remove(again.row.id, later)).toMatchObject({ row: { id: again.row.id } })
+    expect(isRetiredPortName(db, port.slug, later)).toBe(true)
   })
 
   it('moves a ship docked there to the port it last sailed from, where its captain holds a cookie', () => {
@@ -387,7 +402,7 @@ describe('abandoned ports', () => {
     const later = after(3 * ABANDONED_AFTER_MS)
     const removed = removeFoundedPort(db, { port: port.id, reason: 'abandoned', seeded, now: later, idleSince: new Date(later.getTime() - ABANDONED_AFTER_MS) })
     expect(removed).toMatchObject({ row: { id: port.id }, trades: 1 })
-    expect(isRetiredPortName(db, port.id, later)).toBe(true)
+    expect(isRetiredPortName(db, port.slug, later)).toBe(true)
   })
 })
 
@@ -400,6 +415,6 @@ describe('names that rest', () => {
     removeFoundedPort(db, { port: second.id, reason: 'abandoned', seeded, now: later })
     expect(forgetRestedPortNames(db, new Date(now.getTime() + RETIRED_NAME_REST_MS - 1))).toBe(0)
     expect(forgetRestedPortNames(db, new Date(now.getTime() + RETIRED_NAME_REST_MS))).toBe(1)
-    expect(listRetiredPortNames(db, now)).toEqual([second.id])
+    expect(listRetiredPortNames(db, now)).toEqual([second.slug])
   })
 })

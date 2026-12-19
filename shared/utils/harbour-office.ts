@@ -21,12 +21,7 @@ const HOUR_MS = 60 * 60 * 1000
  */
 export const ABANDONED_AFTER_MS = 24 * HOUR_MS
 
-/**
- * How long the name of a port that is gone rests before the office founds a
- * port of that name again: as long as the old port's cookies live (see
- * `SESSION_MAX_AGE`), so none of them, and none of its tickets, is left to
- * be taken for one of the new port.
- */
+/** A closed hostname rests for 30 days. Credentials are bound to the identity of the founding. */
 export const RETIRED_NAME_REST_MS = 30 * 24 * HOUR_MS
 
 /**

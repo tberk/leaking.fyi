@@ -16,7 +16,7 @@ const props = defineProps<{
   /** The chart's accessible title. */
   title: string
   /** Links each port to its quay when given. */
-  portUrl?: (id: string) => string | null
+  portUrl?: (port: PublicTenant) => string | null
   /** The port whose host this is, drawn with a ring. */
   here?: string
   /** The ship of the captain signed on at this host. */
@@ -198,7 +198,7 @@ const shipMark = computed(() => {
       :is="portUrl ? 'a' : 'g'"
       v-for="port in ports"
       :key="port.id"
-      :href="portUrl?.(port.id) ?? undefined"
+      :href="portUrl?.(port) ?? undefined"
       :aria-label="portUrl ? describe(port) : undefined"
       class="group"
       :data-port-link="portUrl ? port.id : undefined"

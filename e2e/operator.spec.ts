@@ -1,7 +1,7 @@
 import type { Page } from '@playwright/test'
 import { expect, test, openShipsLog } from './fixtures'
 import { port } from '../playwright.config'
-import type { FoundingRequest } from '../shared/types/harbour-office'
+import type { FoundingRequest, FoundingResponse } from '../shared/types/harbour-office'
 import type { OperatorResponse } from '../shared/types/operator'
 import { freeAnchorages } from '../shared/utils/harbour-office'
 import { PORT_NAME_HEADS, PORT_NAME_TAILS } from '../shared/utils/port-names'
@@ -33,10 +33,10 @@ async function refresh(page: Page): Promise<void> {
  * a spot free now. Other tests found ports at the same time, so a taken name
  * or spot is tried again with the next.
  */
-async function foundPort(page: Page): Promise<string> {
+async function foundPort(page: Page): Promise<FoundingResponse['port']> {
   for (let attempt = 0; attempt < 5; attempt++) {
     const sea = await (await page.request.get(`${apex}/api/ports`)).json() as OperatorResponse['ports']
-    const taken = new Set(sea.map(entry => entry.id))
+    const taken = new Set(sea.map(entry => entry.public.slug))
     const names = PORT_NAME_HEADS.flatMap(head => PORT_NAME_TAILS.map(tail => head + tail)).filter(name => !taken.has(name))
     const spots = freeAnchorages(sea.filter(entry => !entry.public.founded).map(entry => entry.public.chart), sea.filter(entry => entry.public.founded).map(entry => entry.public.chart))
     const name = names[Math.floor(Math.random() * names.length)]!
@@ -51,7 +51,7 @@ async function foundPort(page: Page): Promise<string> {
     }
     const res = await page.request.post(`${apex}/api/harbour-office`, { data: founding, headers: { origin: apex } })
     if (res.status() === 201)
-      return name
+      return (await res.json() as FoundingResponse).port
     expect(res.status()).toBe(409)
   }
   throw new Error('No free name and spot after five attempts.')
@@ -75,17 +75,18 @@ test('shows every port on the operator host, and the cache numbers move as a fou
   const calls = await stat(page, 'calls')
 
   // A port founded now is on the register once the numbers are read again.
-  const id = await foundPort(page)
+  const { id, public: { slug } } = await foundPort(page)
   await refresh(page)
   const row = page.locator(`[data-testid="operator-port"][data-port="${id}"]`)
   await expect(row).toHaveAttribute('data-founded', 'true')
   await expect(row.getByText('lookup')).toBeVisible()
+  await expect(row.getByRole('link')).toHaveAttribute('href', `${quay(slug)}/`)
 
   // Its host is requested: the first request asks the resolver, the rest
   // are answered from the cache. Other tests request hosts at the same time,
   // so the numbers move at least this far.
   for (let i = 0; i < 5; i++)
-    expect((await page.request.get(`${quay(id)}/api/ports`)).status()).toBe(200)
+    expect((await page.request.get(`${quay(slug)}/api/ports`)).status()).toBe(200)
   await refresh(page)
   expect(await stat(page, 'lookups')).toBeGreaterThanOrEqual(lookups + 5)
   expect(await stat(page, 'calls')).toBeGreaterThanOrEqual(calls + 1)

@@ -1,5 +1,5 @@
 import { ABANDONED_AFTER_MS } from '../../shared/utils/harbour-office'
-import type { RetiredPortNameRow } from '../database/schema'
+import type { RetirementReason } from '../database/schema'
 import type { RemovedPort } from './founded-ports'
 import { forgetRestedPortNames, listAbandonedPorts, removeFoundedPort, toFoundedTenant } from './founded-ports'
 
@@ -15,7 +15,7 @@ import { forgetRestedPortNames, listAbandonedPorts, removeFoundedPort, toFounded
  */
 export async function retireFoundedPort(
   port: string,
-  reason: RetiredPortNameRow['reason'],
+  reason: RetirementReason,
   options: { now?: Date, idleSince?: Date } = {},
 ): Promise<RemovedPort | undefined> {
   const { now = new Date(), idleSince } = options

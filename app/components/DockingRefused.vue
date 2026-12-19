@@ -12,7 +12,7 @@ const { portUrl, chartUrl } = useSeaLinks()
 
 const from = computed(() => {
   const port = ports.value.find(candidate => candidate.id === props.refusal.from)
-  const url = port && portUrl(port.id)
+  const url = port && portUrl(port)
   return port && url ? { name: port.public.name, url } : null
 })
 

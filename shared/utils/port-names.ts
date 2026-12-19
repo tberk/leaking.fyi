@@ -5,7 +5,7 @@ import { cryptoRandomIndex } from './captain-names'
  * The names of founded ports: a head and a tail from these lists, such as
  * `mistholm`, in the style of the seeded ports (`saltwick`, `gullhaven`). A
  * name is offered to the founder and can be rerolled, never typed, so nothing
- * a stranger writes becomes a host or is shown. The name is the port's id and
+ * a stranger writes becomes a host or is shown. The name is the slug used for
  * the first label of its host, so every word is lower case letters only.
  *
  * The lists make 3,072 names, each one way only. A name of a port that is
@@ -64,6 +64,6 @@ export function isPortName(value: unknown): value is string {
 }
 
 /** How a port's name is shown: `mistholm` is Mistholm. */
-export function displayPortName(id: string): string {
-  return id.charAt(0).toUpperCase() + id.slice(1)
+export function displayPortName(slug: string): string {
+  return slug.charAt(0).toUpperCase() + slug.slice(1)
 }

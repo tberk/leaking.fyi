@@ -6,7 +6,7 @@ import type { LedgerEntry } from './market'
 
 /** What a founder asks the harbour office for: every field a pick from its lists. */
 export interface FoundingRequest {
-  /** The port's name from the word lists, which is its id and the first label of its host. */
+  /** The generated slug, used as the first label of the port's host. */
   name: string
   /** A free anchorage on the sea chart. */
   chart: ChartPoint
@@ -96,7 +96,7 @@ export interface ClosedPortResponse {
   closed: string
   /** How many ships lay docked there and were moved, and how many went to each port. */
   moved: number
-  movedTo: { port: string, ships: number }[]
+  movedTo: { port: string, name: string, ships: number }[]
   /** How many ships were bound for it and were turned back. */
   turnedBack: number
 }
