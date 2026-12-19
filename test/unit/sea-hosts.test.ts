@@ -37,16 +37,16 @@ describe('the hosts a cookie check sends a cookie to', () => {
   })
 
   it('add the far island\'s subdomain, which answers as the island but is another host', () => {
-    const island = [...seaHosts.slice(0, 4), { host: 'farisle.tberk.com', port: 'farisle', founded: false }]
-    expect(otherSeaHosts(island, 'farisle.tberk.com', undefined, ['farisle.leaking.fyi'])).toEqual([
+    const island = [...seaHosts.slice(0, 4), { host: 'farisle.tberk.com', port: 'farisle', founded: false }, { host: 'farisle.leaking.fyi', port: 'farisle', founded: false }]
+    expect(otherSeaHosts(island, 'farisle.tberk.com')).toEqual([
       'leaking.fyi',
       'www.leaking.fyi',
       'saltwick.leaking.fyi',
       'gullhaven.leaking.fyi',
       'farisle.leaking.fyi',
     ])
-    expect(otherSeaHosts(island, 'saltwick.leaking.fyi', undefined, ['farisle.leaking.fyi'])).toContain('farisle.tberk.com')
-    expect(otherSeaHosts(island, 'farisle.leaking.fyi', undefined, ['farisle.leaking.fyi'])).not.toContain('farisle.leaking.fyi')
+    expect(otherSeaHosts(island, 'saltwick.leaking.fyi')).toContain('farisle.tberk.com')
+    expect(otherSeaHosts(island, 'farisle.leaking.fyi')).not.toContain('farisle.leaking.fyi')
   })
 })
 

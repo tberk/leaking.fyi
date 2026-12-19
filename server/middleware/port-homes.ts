@@ -23,6 +23,14 @@ export default defineEventHandler(async (event) => {
     return new Response('Not Found', { status: 404 })
   }
 
+  // Nuxt serializes the full request path in the document. No query (including
+  // a misplaced ticket) belongs in a public tide observation.
+  if (/^\/tides(?:\/_payload\.json)?\/?$/.test(pathname) && searchParams.size) {
+    setResponseHeader(event, 'cache-control', 'no-store')
+    setResponseHeader(event, 'referrer-policy', 'no-referrer')
+    return sendRedirect(event, pathname, 302)
+  }
+
   const legacy = tenancy.state === 'apex' && /^\/calmcove(?:\/|$)/.test(pathname)
   const alias = tenancy.state === 'tenant' && tenancy.tenantId === 'farisle' && tenancy.isPrimary === false
   if (!legacy && !alias)

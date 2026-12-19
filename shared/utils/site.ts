@@ -54,7 +54,7 @@ export function portSite(name: string, options: { founded?: boolean } = {}): Por
  * page a sitemap lists, so a scope missing here shows up as a failed check.
  */
 export const APEX_ONLY_PATHS = ['/found', '/captains', '/leaks'] as const
-export const PORT_ONLY_PATHS = ['/market', '/dashboard', '/dock', '/turned-away', '/harbour-master'] as const
+export const PORT_ONLY_PATHS = ['/tides', '/market', '/dashboard', '/dock', '/turned-away', '/harbour-master'] as const
 
 /**
  * Which of the pages with a scope a host serves: the apex's, a port's, or

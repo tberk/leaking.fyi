@@ -41,7 +41,7 @@ describe('the far island', async () => {
 
     const sitemap = await fetchWithHost('/sitemap.xml', ISLAND)
     expect(sitemap.status).toBe(200)
-    expect(readSitemapLocs(sitemap.body)).toEqual([`https://${ISLAND}/`])
+    expect(readSitemapLocs(sitemap.body)).toEqual([`https://${ISLAND}/`, `https://${ISLAND}/tides`])
 
     const robots = await fetchWithHost('/robots.txt', ISLAND)
     expect(readRobotsSitemaps(robots.body)).toEqual([`https://${ISLAND}/sitemap.xml`])
@@ -167,6 +167,6 @@ describe('the far island', async () => {
     expect(summary.latest?.passed).toBe(true)
     const hosts = summary.latest!.hosts.map(report => report.host)
     expect(hosts).toContain(ISLAND)
-    expect(hosts).not.toContain(ISLAND_SUBDOMAIN)
+    expect(hosts).toContain(ISLAND_SUBDOMAIN)
   })
 })

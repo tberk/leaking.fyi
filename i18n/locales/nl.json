@@ -100,6 +100,22 @@
     "planned": "{port}, hier te stichten",
     "capital": "{capital}, de hoofdstad"
   },
+  "tides": {
+    "title": "Getijdenbericht",
+    "observed": "Waarneming om",
+    "rising": "Opkomend water",
+    "falling": "Afgaand water",
+    "level": "Waterstand",
+    "high": "Volgend hoogwater",
+    "current": "Stroming",
+    "curve": "Getijcurve",
+    "note": "De getijden zijn gesimuleerd en hebben geen invloed op handel of reizen.",
+    "watch": {
+      "rising": "De vloed tilt de boten van het slik. Let op de trossen, kapitein.",
+      "falling": "De ebstroom trekt langs de golfbreker naar buiten. De meeuwen volgen.",
+      "slack": "Kentering. Zelfs de boei ligt stil."
+    }
+  },
   "quay": {
     "kicker": "De kade",
     "description": "De haven van {port} op leaking.fyi, een handelsspel waarin elke haven een tenant is.",

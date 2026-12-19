@@ -4,6 +4,10 @@ const tenancy = useTenancy()
 const { chartUrl } = useSeaLinks()
 const { locale } = useI18n()
 
+const route = useRoute()
+const flag = useState('port-flag', () => tenant.value?.public.flag
+  ?? (route.name === 'tides' ? null : useRequestEvent()?.context.tenant?.private.editableFlag))
+
 const isApex = computed(() => tenancy.value?.state === 'apex')
 const isOperator = computed(() => isOperatorHost(tenancy.value))
 
@@ -14,7 +18,7 @@ useHead(() => ({
   titleTemplate: title => title && title !== 'leaking.fyi' ? `${title} · leaking.fyi` : 'leaking.fyi',
   htmlAttrs: {
     lang: locale.value,
-    ...tenant.value && { 'data-port': tenant.value.id, 'style': { '--flag': tenant.value.public.flag } },
+    ...tenant.value && { 'data-port': tenant.value.id, 'style': { '--flag': flag.value ?? '#0369a1' } },
   },
 }))
 

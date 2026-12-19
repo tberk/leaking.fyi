@@ -8,7 +8,7 @@ import { fetchWithHost } from '../utils'
 import { setupApp } from './setup'
 import { captainAt, hostOf, signOn } from './sea'
 
-const hosts = ['leaking.fyi', 'www.leaking.fyi', 'harbourmaster.leaking.fyi', ...seededPorts.map(port => hostOf(port.id))]
+const hosts = ['leaking.fyi', 'www.leaking.fyi', 'harbourmaster.leaking.fyi', ...seededPorts.map(port => hostOf(port.id)), 'farisle.leaking.fyi']
 
 function statuses(report: HostLeakReport) {
   return Object.fromEntries(report.checks.map(check => [check.id, check.status]))

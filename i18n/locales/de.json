@@ -100,6 +100,22 @@
     "planned": "{port}, hier zu gründen",
     "capital": "{capital}, die Hauptstadt"
   },
+  "tides": {
+    "title": "Gezeitenbericht",
+    "observed": "Beobachtet um",
+    "rising": "Auflaufendes Wasser",
+    "falling": "Ablaufendes Wasser",
+    "level": "Wasserstand",
+    "high": "Nächstes Hochwasser",
+    "current": "Strömung",
+    "curve": "Gezeitenkurve",
+    "note": "Die simulierten Gezeiten haben keinen Einfluss auf Handel oder Reisen.",
+    "watch": {
+      "rising": "Die Flut hebt die Boote aus dem Schlick. Achtet auf die Leinen, Kapitän.",
+      "falling": "Die Ebbe zieht an der Mole vorbei aufs Meer hinaus. Die Möwen folgen ihr.",
+      "slack": "Stillwasser. Sogar die Boje hält still."
+    }
+  },
   "quay": {
     "kicker": "Der Kai",
     "description": "Der Hafen {port} auf leaking.fyi, einem Handelsspiel, in dem jeder Hafen ein Mandant ist.",

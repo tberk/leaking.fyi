@@ -14,6 +14,20 @@ Check the sea chart before you sail. A festival raises prices for goods a port w
 
 Your coin balance at midnight UTC is your score. Your coins, cargo and voyages reset each day. Your ship stays put. The [captains’ table](https://leaking.fyi/captains) shows today’s and yesterday’s top 20.
 
+## Read the tide
+
+Open **Tide Report** from any quay, even before signing on. The watch reports the water level, current and next high tide in the port’s language. The dot on the curve marks the observation in UTC. The [simulation](shared/utils/tides.ts) uses the port ID and time. Tides never change a price, fee or voyage.
+
+<details>
+<summary>Saltwick’s report on desktop and mobile</summary>
+
+| Light | Dark |
+| --- | --- |
+| ![Desktop, light](docs/tides/desktop-light.png) | ![Desktop, dark](docs/tides/desktop-dark.png) |
+| ![Mobile, light](docs/tides/mobile-light.png) | ![Mobile, dark](docs/tides/mobile-dark.png) |
+
+</details>
+
 ## Found a port
 
 Visit the [harbour office](https://leaking.fyi/found) to pick a generated name, anchorage, goods, flag, language and fee. As harbour master, use `/dashboard` on your new subdomain to change the fee or flag, inspect trades and fees, or close the port.
@@ -36,6 +50,12 @@ One Nuxt app serves the whole game with [Nuxt Tenancy 0.7.0](nuxt.config.ts). In
 | [harbourmaster.leaking.fyi](https://harbourmaster.leaking.fyi) | A reserved subdomain shows all ports and lookup cache statistics. |
 
 **Try the same page on two hosts.** Compare [Saltwick](https://saltwick.leaking.fyi) and [Gullhaven](https://gullhaven.leaking.fyi). Both serve `/` from the same code. The chart and quays render fresh so changes appear immediately. Saltwick renders in English and Gullhaven in Dutch because [the port sets the language](app/plugins/port-language.ts).
+
+**Watch a cache hit.** Open [Saltwick’s local report](http://saltwick.localhost:3000/tides) and the ship’s log. Reload within 60 seconds of the observation. The render ID stays the same. After expiry, the first reader can still see that copy while Nitro refreshes it. Choose **Check again** to compare the live entry with the open document. Compare [Gullhaven](http://gullhaven.localhost:3000/tides) for a different owner. In the production build, both Farisle addresses share one port ID and have separate render IDs.
+
+The [tenant-only rule](nuxt.config.ts) applies to `/tides` and Nuxt’s generated `/tides/_payload.json`. [Nuxt Tenancy](https://nuxt-tenancy.tberk.com/guide/caching) separates entries by owner, requested host and scheme. HTML and JSON refresh independently, so the document hydrates from its own inline observation. The [resolver](server/tenancy.ts) keeps editable flags out of the public snapshot and fresh pages publish them separately. Only the public report uses SWR. The log checks both responses for the expected owner, warm hits and eventual refresh when it sees stale data.
+
+The [handover test](test/e2e/port-identity.test.ts) lets a previous owner’s request finish after a new port claims the same name. The new ID selects fresh entries, even with the old payload still warm. In a real handover, drain outstanding work, invalidate lookups on every instance and purge external caches. A CDN cannot see a change in the port ID.
 
 **Follow a link.** The server calls `getTenantUrl` with a configured port or a current SQLite row. The [directory](server/utils/ports.ts) returns the URL, ID and public fields. Fees, demand, charter and leak canaries stay under `private`. [Redirects](server/middleware/port-homes.ts) accept only HTML GET and HEAD requests, discard queries and leave ticket requests alone. Farisle’s alias uses `getVerifiedPrimaryUrl` to check ownership first.
 
@@ -62,7 +82,7 @@ See [Contributing](CONTRIBUTING.md) for tests, migrations and the economy simula
 
 ## Configuration
 
-Set these variables at runtime. The [Docker image](Dockerfile) listens on port 3000. Mount a volume at `/app/data` to persist data. The proxy must preserve `Host`, strip untrusted `X-Forwarded-Host` and overwrite `X-Forwarded-Proto` because [the app trusts the forwarded scheme](nuxt.config.ts).
+Set these variables at runtime. The [Docker image](Dockerfile) listens on port 3000. Mount a volume at `/app/data` to persist data. The [leak checks](server/utils/sea-leaks.ts) send the same HTTPS scheme as a production visitor so they exercise the same entries. The proxy must preserve `Host`, strip untrusted `X-Forwarded-Host` and overwrite `X-Forwarded-Proto` because [the app trusts the forwarded scheme](nuxt.config.ts).
 
 | Variable | Purpose and production default |
 | --- | --- |

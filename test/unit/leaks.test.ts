@@ -1,3 +1,4 @@
+import { stringify } from 'devalue'
 import { describe, expect, it } from 'vitest'
 import type { Canary, HostFetcher, PathFetcher, PathInit } from '../../server/utils/leaks'
 import { checkHost, parseSetCookie, readCanonical, readForeignSchemeLink, readOgImage, readRenderMark, readRobotsSitemaps, readSitemapGeneratedAt, readSitemapLocs, sessionCookieProblem } from '../../server/utils/leaks'
@@ -50,6 +51,17 @@ function fetcher(routes: Record<string, Route[] | Route>): PathFetcher {
 
 const html = (body: string, headers: Record<string, string> = { 'cache-control': 'no-store' }) => () => new Response(body, { headers })
 const json = (body: unknown) => () => Response.json(body)
+
+const tideHeaders = { 'cache-control': 's-maxage=60, stale-while-revalidate' }
+const fresh = { port: 'saltwick', host, at: '2026-12-13T09:59:55.000Z', id: 'render-1' }
+const stale = { ...fresh, at: '2026-12-13T09:59:00.000Z', id: 'expired' }
+function tide(mark = fresh) {
+  return html(`<div data-tide-port="${mark.port}" data-tide-host="${mark.host}" data-tide-at="${mark.at}" data-tide-id="${mark.id}"></div>`, tideHeaders)
+}
+
+function tidePayload(mark = fresh) {
+  return html(stringify({ data: { tide: mark } }), tideHeaders)
+}
 
 const COOKIE = '__Host-captain=v2.token.signature; Max-Age=2592000; Path=/; HttpOnly; Secure; SameSite=Lax'
 
@@ -121,6 +133,8 @@ function cleanPort(options: { ledger?: { port: string }[] } = {}) {
     removed: captains.removed,
     routes: {
       '/': html(page(host)),
+      '/tides': tide(),
+      '/tides/_payload.json': tidePayload(),
       '/__tenancy': json({ tenant: { id: 'saltwick', public: {} } }),
       '/api/ports': json([{ id: 'saltwick', public: {} }]),
       '/api/today': json({ day: '2026-12-13', event: null }),
@@ -168,11 +182,51 @@ describe('checkHost', () => {
     expect(removed).toHaveLength(1)
   })
 
-  it('says when the page was rendered afresh', async () => {
+  it('follows stale hits to a new stable render on both paths', async () => {
+    const { cache } = await check({
+      ...cleanPort().routes,
+      '/tides': [tide(stale), tide(stale), tide()],
+      '/tides/_payload.json': [tidePayload(stale), tidePayload()],
+    })
+    expect(cache).toMatchObject({ status: 'pass', detail: expect.stringContaining('Page revalidated expired, then hit render-1') })
+    expect(cache?.detail).toContain('Payload revalidated expired')
+  })
+
+  it('checks the owner of every stale reply, fresh hit and payload', async () => {
+    for (const [path, render] of [['/tides', tide], ['/tides/_payload.json', tidePayload]] as const) {
+      for (const replies of [
+        [render(stale), render({ ...stale, port: 'retired' }), render()],
+        [render(), render({ ...fresh, host: 'alias.leaking.fyi' })],
+        [render(), render({ ...fresh, port: 'gullhaven' })],
+      ]) {
+        const { cache } = await check({ ...cleanPort().routes, [path]: replies })
+        expect(cache).toMatchObject({ status: 'fail', detail: expect.stringContaining(`${path} belongs to`) })
+      }
+    }
+  })
+
+  it('fails an uncached render, a stuck revalidation and an expired ID with a new timestamp', async () => {
+    for (const replies of [
+      [tide(), tide({ ...fresh, id: 'render-2' })],
+      [tide(stale)],
+      [tide(stale), tide({ ...fresh, id: stale.id })],
+    ]) {
+      const { cache } = await check({ ...cleanPort().routes, '/tides': replies })
+      expect(cache?.status).toBe('fail')
+    }
+  })
+
+  it('scans a malformed payload even when the cache check fails', async () => {
+    const { cache, payload } = await check({ ...cleanPort().routes, '/tides/_payload.json': html('canary-saltwick') })
+    expect(cache?.status).toBe('fail')
+    expect(payload).toMatchObject({ status: 'fail', detail: 'Found the canary of saltwick in /tides/_payload.json.' })
+  })
+
+  it('says when an uncached apex was rendered', async () => {
     const { cache } = await check({
       ...cleanPort().routes,
       '/': [html(page(host, '2026-12-13T09:59:00.000Z')), html(page(host, '2026-12-13T09:59:30.000Z'))],
-    })
+    }, { port: null })
     expect(cache).toMatchObject({ status: 'pass', detail: 'Rendered for this host at 2026-12-13T09:59:30.000Z.' })
   })
 

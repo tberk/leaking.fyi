@@ -1,10 +1,10 @@
 import type { SeaLeakRun, SeaLeakSummary } from '../../shared/types/leaks'
 import type { RandomIndex } from '../../shared/utils/captain-names'
 import { cryptoRandomIndex } from '../../shared/utils/captain-names'
-import { FARISLE_DOMAIN, OPERATOR_SUBDOMAIN, SEA_ROOT_DOMAIN, schemeFor } from '../../shared/utils/hosts'
+import { FARISLE_DOMAIN, OPERATOR_SUBDOMAIN, SEA_ROOT_DOMAIN, isLoopbackHost } from '../../shared/utils/hosts'
 import type { SitemapSide } from '../../shared/utils/site'
 import type { Canary, PathInit } from './leaks'
-import { SCANNED_PATHS } from './leaks'
+import { SCANNED_PATHS, TIDE_PATHS } from './leaks'
 
 const LATEST_KEY = 'latest'
 const LAST_FAILURE_KEY = 'last-failure'
@@ -29,6 +29,7 @@ export function listSeaHosts(rootDomain: string): SeaHost[] {
         throw new Error('Missing port address')
       return { host: new URL(url).hostname, port: port.id, founded: !!port.public.founded }
     }),
+    ...(rootDomain === SEA_ROOT_DOMAIN ? [{ host: `farisle.${rootDomain}`, port: 'farisle', founded: false }] : []),
   ]
 }
 
@@ -60,13 +61,13 @@ export const FOUNDED_HOSTS_SAMPLED = 3
  * quadratic; founded ports are served by the same code, and a different few
  * are checked each time.
  */
-export function otherSeaHosts(seaHosts: readonly SeaHost[], host: string, random: RandomIndex = cryptoRandomIndex, aliases: readonly string[] = []): string[] {
+export function otherSeaHosts(seaHosts: readonly SeaHost[], host: string, random: RandomIndex = cryptoRandomIndex): string[] {
   const others = seaHosts.filter(other => other.host !== host)
   const founded = others.filter(other => other.founded)
   const sampled: SeaHost[] = []
   while (sampled.length < FOUNDED_HOSTS_SAMPLED && founded.length)
     sampled.push(...founded.splice(random(founded.length), 1))
-  return [...others.filter(other => !other.founded), ...sampled].map(other => other.host).concat(aliases.filter(alias => alias !== host))
+  return [...others.filter(other => !other.founded), ...sampled].map(other => other.host)
 }
 
 /**
@@ -76,22 +77,24 @@ export function otherSeaHosts(seaHosts: readonly SeaHost[], host: string, random
  * report must ask for the entries that visitors are handed.
  */
 export function visitorProtocol(host: string, production: boolean = !import.meta.dev): 'http' | 'https' {
-  return schemeFor(host, 'http:', production) === 'https:' ? 'https' : 'http'
+  return production && !isLoopbackHost(host) ? 'https' : 'http'
 }
 
-const reads = new Set(['/', '/robots.txt', '/sitemap.xml', '/api/captain', '/api/market', ...SCANNED_PATHS])
+const reads = new Set([...TIDE_PATHS, '/', '/robots.txt', '/sitemap.xml', '/api/captain', '/api/market', ...SCANNED_PATHS])
 
 /** Dispatch only report operations. Never copy a visitor's headers or request context. */
-export function createSeaProbe(hosts: readonly SeaHost[], root: string) {
-  const aliases = root === SEA_ROOT_DOMAIN ? [`farisle.${root}`] : []
-  const allowed = new Set([...hosts.map(entry => entry.host), ...aliases])
+export function createSeaProbe(hosts: readonly SeaHost[], root: string, localPort = '') {
+  const allowed = new Set(hosts.map(entry => entry.host))
+  const tideHost = (host: string) => root === 'localhost' && localPort ? `${host}:${localPort}` : host
   function fetchAs(host: string, path: string, init: PathInit = {}) {
     const method = init.method ?? 'GET'
     const read = method === 'GET' && (reads.has(path) || /^\/_og\/d\/[^/?#\\]+\.png(?:\?[^#]*)?$/.test(path))
     const write = path === '/api/captain' && (method === 'POST' || method === 'DELETE')
     if (!allowed.has(host) || (!read && !write))
       throw new Error('Unsupported leak probe')
-    const headers: Record<string, string> = { host, 'x-forwarded-proto': visitorProtocol(host) }
+    const headers: Record<string, string> = { host: path.startsWith('/tides') ? tideHost(host) : host }
+    if (visitorProtocol(host) === 'https')
+      headers['x-forwarded-proto'] = 'https'
     if (init.headers?.cookie)
       headers.cookie = init.headers.cookie
     if (method === 'POST')
@@ -103,9 +106,10 @@ export function createSeaProbe(hosts: readonly SeaHost[], root: string) {
     host,
     port,
     canaries,
+    tideHost: tideHost(host),
     fetch: (path, init) => fetchAs(host, path, init),
     fetchAs,
-    otherHosts: otherSeaHosts(hosts, host, cryptoRandomIndex, aliases),
+    otherHosts: otherSeaHosts(hosts, host),
     site: leakSiteOf({ host, port }, root, 'saltwick'),
   })
 }

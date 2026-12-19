@@ -33,6 +33,7 @@
     "@nuxtjs/sitemap": "^9.4.0",
     "@takumi-rs/core": "^2.23.2",
     "better-sqlite3": "^13.2.0",
+    "devalue": "^6.0.4",
     "drizzle-orm": "^0.45.4",
     "nuxt": "^4.7.1",
     "nuxt-og-image": "^7.4.0",

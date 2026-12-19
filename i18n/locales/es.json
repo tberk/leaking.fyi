@@ -100,6 +100,22 @@
     "planned": "{port}, por fundar aquí",
     "capital": "{capital}, la capital"
   },
+  "tides": {
+    "title": "Informe de mareas",
+    "observed": "Observación a las",
+    "rising": "Marea creciente",
+    "falling": "Marea menguante",
+    "level": "Nivel del agua",
+    "high": "Próxima pleamar",
+    "current": "Corriente",
+    "curve": "Curva de mareas",
+    "note": "Las mareas son simuladas y no afectan al comercio ni a los viajes.",
+    "watch": {
+      "rising": "La marea levanta las barcas del fango. Ojo con las amarras, capitán.",
+      "falling": "La corriente sale al mar junto al rompeolas. Las gaviotas la siguen.",
+      "slack": "Agua en calma. Hasta la boya ha dejado de cabecear."
+    }
+  },
   "quay": {
     "kicker": "El muelle",
     "description": "El puerto de {port} en leaking.fyi, un juego de comercio en el que cada puerto es un inquilino.",

@@ -11,7 +11,8 @@ useSeoMeta({
   description: () => t('quay.description', { port: props.port.public.name }),
 })
 // Even with the same flag, a new owner gets a fresh signed image URL.
-defineOgImage('Sea', { flag: props.port.public.flag, portId: props.port.id })
+const flag = useState<string>('port-flag')
+defineOgImage('Sea', { flag: flag.value, portId: props.port.id })
 </script>
 
 <template>
@@ -33,6 +34,15 @@ defineOgImage('Sea', { flag: props.port.public.flag, portId: props.port.id })
       >
         {{ $t('quay.founded') }}
       </p>
+
+      <UButton
+        class="mt-4"
+        to="/tides"
+        external
+        icon="i-lucide-waves"
+        :label="$t('tides.title')"
+        variant="subtle"
+      />
 
       <ClientOnly v-if="port.public.founded">
         <HarbourMasterNotice

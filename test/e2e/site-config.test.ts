@@ -64,7 +64,7 @@ describe('site config per host', async () => {
     })
 
     it.each(seededHosts)('of %s lists its own quay, and no page of the apex', async (host) => {
-      expect(await sitemapOf(host)).toEqual([quayOf(host)])
+      expect(await sitemapOf(host)).toEqual([quayOf(host), `${quayOf(host)}tides`])
     })
 
     it('of the operator host lists only its own page with no scope', async () => {
@@ -229,7 +229,7 @@ describe('site config per host', async () => {
     })
 
     it('has a sitemap, a canonical URL and a social image of its own host', async () => {
-      expect(await sitemapOf(founded.host)).toEqual([`https://${founded.host}/`])
+      expect(await sitemapOf(founded.host)).toEqual([quayOf(founded.host), `${quayOf(founded.host)}tides`])
       const page = (await fetchWithHost('/', founded.host, html)).body
       expect(readCanonical(page)).toBe(`https://${founded.host}/`)
       const name = founded.slug[0]!.toUpperCase() + founded.slug.slice(1)

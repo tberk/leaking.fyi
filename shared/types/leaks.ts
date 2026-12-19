@@ -11,6 +11,8 @@ export interface LeakCheck {
   id: LeakCheckId
   status: LeakCheckStatus
   detail: string
+  /** The verified warm HTML entry, for comparison with the open document. */
+  tideRenderId?: string
 }
 
 /** The leak report of one host. */

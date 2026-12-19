@@ -6,6 +6,13 @@ export default defineTenantResolver({
     if (!rootDomain || rootDomain !== useAppConfig().seaRoot || !subdomain)
       return null
     const row = findFoundedPortBySlug(useDatabase(), subdomain)
-    return row ? foundedTenantAt(row, rootDomain) : null
+    if (!row)
+      return null
+
+    // Nuxt Tenancy serializes all public fields on every page, including /tides.
+    // The uncached directory still publishes the full record.
+    const port = foundedTenantAt(row, rootDomain)
+    const { flag, ...stable } = port.public
+    return { ...port, public: stable, private: { ...port.private, editableFlag: flag } }
   },
 })
