@@ -67,7 +67,7 @@ describe('sailing between ports', async () => {
     const cookies = setCookies(res)
     expect(cookies).toHaveLength(1)
     const [pair, ...attributes] = cookies[0]!.split('; ')
-    expect(pair).toMatch(/^__Host-captain=v1\.[\w-]+\.[\w-]+$/)
+    expect(pair).toMatch(/^__Host-captain=v2\.[\w-]+\.[\w-]+$/)
     expect(attributes).toEqual(['Max-Age=2592000', 'Path=/', 'HttpOnly', 'Secure', 'SameSite=Lax'])
 
     // Gullhaven's fee is 6.

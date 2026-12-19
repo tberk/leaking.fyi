@@ -73,30 +73,7 @@ export function inSitemapOf(side: SitemapSide, path: string): boolean {
 }
 
 /**
- * A URL with the path prefix of a port in the bay once where a module wrote
- * it twice, as `nuxt-og-image` does: `https://leaking.fyi/calmcove/calmcove/_og/x.png`
- * is `https://leaking.fyi/calmcove/_og/x.png`. Any other URL is left as it is.
- */
-export function withSinglePrefix(url: string, prefix: string): string {
-  let parsed: URL
-  try {
-    parsed = new URL(url)
-  }
-  catch {
-    return url
-  }
-  const twice = `${prefix}${prefix}`
-  if (parsed.pathname !== twice && !parsed.pathname.startsWith(`${twice}/`))
-    return url
-  parsed.pathname = parsed.pathname.slice(prefix.length)
-  return parsed.href
-}
-
-/**
- * The canonical form of a page's URL: without a trailing slash below the
- * root of its origin, as the sitemaps list pages, so the quay of a port in
- * the bay is `https://leaking.fyi/calmcove`, while a host's own quay stays
- * `https://saltwick.leaking.fyi/`.
+ * Keep the trailing slash only at the root of an origin.
  */
 export function canonicalUrl(url: string): string {
   let parsed: URL

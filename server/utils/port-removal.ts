@@ -6,8 +6,7 @@ import { forgetRestedPortNames, listAbandonedPorts, removeFoundedPort, toFounded
 /**
  * Removing a founded port from the sea, as its harbour master closing it and
  * the abandonment task do: the database's part in one transaction (see
- * `removeFoundedPort`), then the lookup resolver's cached answer for it and
- * the cached pages that drew it, and its tenant storage last. Its host is uncharted
+ * `removeFoundedPort`), then the lookup answer and tenant storage. Its host is uncharted
  * waters from the next request on, and it is off the chart.
  *
  * It needs no request, so a task removes a port the same way. With
@@ -29,8 +28,7 @@ export async function retireFoundedPort(
     // The order of the lookup resolver guide: the row is gone, so the cached
     // answer goes next, and no later request resolves the port; its storage
     // is cleared last, when no such request can write to it again.
-    await invalidateTenant({ id: port })
-    await dropCachedQuays()
+    await invalidateTenantLookup({ id: port })
     await runWithTenant(toFoundedTenant(removed.row), async () => {
       await useTenantStorage('market').clear()
       await useTenantStorage('tavern').clear()

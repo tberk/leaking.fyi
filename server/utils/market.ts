@@ -3,13 +3,14 @@ import type { Tenant, TenantStorage } from '#tenancy'
 import type { MarketGood, MarketResponse, Rumour, SeaEvent } from '../../shared/types/market'
 import { HOLD_SIZE } from '../../shared/utils/captains'
 import type { SeaQueries } from '../database/open'
+import { writeStorageRow } from '../database/storage'
 import type { CaptainRow } from '../database/schema'
 import { toCaptain } from './captains'
 import type { DayMarket, Stock } from './economy'
 import { buyPrice, dayEvent, dayMarket, GOOD_IDS, harbourFeeOn, normalStock, parseSeaEvent, parseSeedDay, sellPrice, tradeTotals } from './economy'
 import { hearRumour, tellRumour } from './tavern'
 import type { PortLedger } from './trades'
-import { toLedgerEntry } from './trades'
+import { portLedger, toLedgerEntry } from './trades'
 
 /**
  * A port's market as the server runs it: the day's prices from the secret
@@ -57,7 +58,7 @@ type MarketEvent = NonNullable<Parameters<typeof requireTenant>[0]>
 const cachedDayMarket = defineTenantCachedFunction(
   (event: MarketEvent | undefined, day: string): DayMarket => {
     const port = event ? requireTenant(event) : requireTenant()
-    return dayMarket(useDaySeed()!, seedDayOf(day), { id: port.id, produces: port.public.produces, wants: port.wants, charter: port.charter }, seaEventOn(day))
+    return dayMarket(useDaySeed()!, seedDayOf(day), { id: port.id, produces: port.public.produces, wants: port.private.wants, charter: port.private.charter }, seaEventOn(day))
   },
   {
     name: 'day-market',
@@ -125,7 +126,7 @@ export async function buildMarket(options: {
   return {
     port: port.id,
     day,
-    fee: harbourFeeOn(port.harbourFee, port.id, event),
+    fee: harbourFeeOn(port.private.harbourFee, port.id, event),
     event,
     captain: toCaptain(row),
     goods,
@@ -135,31 +136,18 @@ export async function buildMarket(options: {
 }
 
 /**
- * A port's market for one request: the port, its ledger, its stock and the
- * day's prices, all scoped to the request's port. The `tenancy:resolved` hook
- * sets it on `event.context.market` (see `server/plugins/port-market.ts`), so
- * routes take it from there and never pick a port themselves.
+ * Construct services only in market handlers. The admitted tenant supplies
+ * every key, including the row a trade must update in its SQLite transaction.
  */
-export interface PortMarket {
-  port: Readonly<Tenant>
-  ledger: PortLedger
-  stock: TenantStorage<Stock>
-  /**
-   * Writes the port's stock of `day` in a transaction of the sea's database,
-   * under the key `stock` reads it from, so a trade moves it in the
-   * transaction that writes the trade.
-   */
-  writeStock: (tx: SeaQueries, day: string, stock: Stock) => void
-  /** The port's tavern, which keeps the day's rumour. */
-  tavern: TenantStorage<Rumour>
-  /** The day's price table, loaded once per request and day. */
-  day: (day: string) => Promise<DayMarket | null>
-}
-
-/** The request's port market, or a 404 on the apex, which has none. */
-export function usePortMarket(event: H3Event): PortMarket {
-  const market = event.context.market
-  if (!market)
-    throw createError({ status: 404, statusText: 'There is no market here' })
-  return market
+export function usePortMarket(event: H3Event) {
+  const port = requireTenant(event)
+  return {
+    port,
+    ledger: portLedger(useDatabase(), port.id),
+    stock: useTenantStorage<Stock>(event, 'market'),
+    tavern: useTenantStorage<Rumour>(event, 'tavern'),
+    day: (day: string) => getDayMarket(event, day),
+    writeStock: (tx: SeaQueries, day: string, stock: Stock) =>
+      writeStorageRow(tx, tenantStorageKey(event, 'market', stockKey(day)), JSON.stringify(stock)),
+  }
 }

@@ -1,40 +1,11 @@
-import type { GoodId } from '../../shared/utils/goods'
-import type { PortLanguage } from '../../shared/utils/languages'
-import { PORT_DOMAINS, SEA_ROOT_DOMAIN } from '../../shared/utils/hosts'
+import type { TenantPrivateData, TenantPublicData } from '#tenancy'
 import type { PortSite } from '../../shared/utils/site'
 import { portSite } from '../../shared/utils/site'
 
-/** The domain the sea is served from. */
-export const ROOT_DOMAIN = SEA_ROOT_DOMAIN
-
-/**
- * A port seeded from config: a tenant of the `subdomain` resolver, served at
- * `<id>.leaking.fyi`, of the `customDomain` resolver on a domain of its own
- * (`PORT_DOMAINS`), with its subdomain redirecting there, or of the `path`
- * resolver in the capital's bay at `leaking.fyi/<id>` (`BAY_PORTS`), with its
- * subdomain redirecting there.
- *
- * `nuxt.config.ts` passes these to the `tenants` option, and the server reads
- * them back from the module with `getTenants()`, so the running app has one
- * list of ports. App code never imports this file: fields outside `public` are
- * server-only.
- */
-export interface SeededPort {
+interface SeededPort {
   id: string
-  public: {
-    name: string
-    flag: string
-    chart: { x: number, y: number }
-    produces: GoodId[]
-    /** The language its pages speak. */
-    language: PortLanguage
-  }
-  harbourFee: number
-  wants: GoodId[]
-  /** Every seeded port holds the sea's charter, which gives it the full market. */
-  charter: true
-  canary: string
-  /** The port's site config: its name and description for search engines and social images. */
+  public: Omit<TenantPublicData, 'slug'>
+  private: TenantPrivateData
   site: PortSite
 }
 
@@ -48,10 +19,12 @@ const seeds: SeededPort[] = [
       produces: ['salt', 'fish'],
       language: 'en',
     },
-    harbourFee: 4,
-    wants: ['timber', 'tea'],
-    charter: true,
-    canary: 'canary-saltwick-5e1f9a07c3d2',
+    private: {
+      harbourFee: 4,
+      wants: ['timber', 'tea'],
+      charter: true,
+      canary: 'canary-saltwick-5e1f9a07c3d2',
+    },
     site: portSite('Saltwick'),
   },
   {
@@ -63,10 +36,12 @@ const seeds: SeededPort[] = [
       produces: ['timber', 'wool'],
       language: 'nl',
     },
-    harbourFee: 6,
-    wants: ['salt', 'iron'],
-    charter: true,
-    canary: 'canary-gullhaven-b84c21e06f9a',
+    private: {
+      harbourFee: 6,
+      wants: ['salt', 'iron'],
+      charter: true,
+      canary: 'canary-gullhaven-b84c21e06f9a',
+    },
     site: portSite('Gullhaven'),
   },
   {
@@ -78,10 +53,12 @@ const seeds: SeededPort[] = [
       produces: ['tea', 'iron'],
       language: 'fr',
     },
-    harbourFee: 5,
-    wants: ['fish', 'wool'],
-    charter: true,
-    canary: 'canary-tidemoor-27d3e8b51a4c',
+    private: {
+      harbourFee: 5,
+      wants: ['fish', 'wool'],
+      charter: true,
+      canary: 'canary-tidemoor-27d3e8b51a4c',
+    },
     site: portSite('Tidemoor'),
   },
   {
@@ -93,10 +70,12 @@ const seeds: SeededPort[] = [
       produces: ['salt', 'iron'],
       language: 'en',
     },
-    harbourFee: 5,
-    wants: ['wool', 'tea'],
-    charter: true,
-    canary: 'canary-brinmouth-9c06d4e2b17f',
+    private: {
+      harbourFee: 5,
+      wants: ['wool', 'tea'],
+      charter: true,
+      canary: 'canary-brinmouth-9c06d4e2b17f',
+    },
     site: portSite('Brinmouth'),
   },
   {
@@ -108,10 +87,12 @@ const seeds: SeededPort[] = [
       produces: ['fish', 'wool'],
       language: 'de',
     },
-    harbourFee: 4,
-    wants: ['iron', 'timber'],
-    charter: true,
-    canary: 'canary-kelpford-41a7f3c80e5b',
+    private: {
+      harbourFee: 4,
+      wants: ['iron', 'timber'],
+      charter: true,
+      canary: 'canary-kelpford-41a7f3c80e5b',
+    },
     site: portSite('Kelpford'),
   },
   {
@@ -123,16 +104,15 @@ const seeds: SeededPort[] = [
       produces: ['timber', 'tea'],
       language: 'es',
     },
-    harbourFee: 7,
-    wants: ['salt', 'fish'],
-    charter: true,
-    canary: 'canary-foamwell-e2b59a16d8c3',
+    private: {
+      harbourFee: 7,
+      wants: ['salt', 'fish'],
+      charter: true,
+      canary: 'canary-foamwell-e2b59a16d8c3',
+    },
     site: portSite('Foamwell'),
   },
   {
-    // The far island, on a domain of its own outside the sea's root domain
-    // (`PORT_DOMAINS`), drawn at the far edge of the chart. Its goods and its
-    // fee, the sea's dearest, were picked with the simulation (`pnpm simulate`).
     id: 'farisle',
     public: {
       name: 'Farisle',
@@ -141,16 +121,15 @@ const seeds: SeededPort[] = [
       produces: ['tea', 'wool'],
       language: 'en',
     },
-    harbourFee: 8,
-    wants: ['fish', 'iron'],
-    charter: true,
-    canary: 'canary-farisle-3f8d0b6e2a91',
-    site: { ...portSite('Farisle'), url: `https://${PORT_DOMAINS.farisle}` },
+    private: {
+      harbourFee: 8,
+      wants: ['fish', 'iron'],
+      charter: true,
+      canary: 'canary-farisle-3f8d0b6e2a91',
+    },
+    site: portSite('Farisle'),
   },
   {
-    // The port in the capital's bay, with no host of its own: it lives in the
-    // path of the sea's root domain (`BAY_PORTS`), drawn beside the capital
-    // on the chart. Its goods and its fee were picked with the simulation.
     id: 'calmcove',
     public: {
       name: 'Calmcove',
@@ -159,10 +138,12 @@ const seeds: SeededPort[] = [
       produces: ['salt', 'tea'],
       language: 'en',
     },
-    harbourFee: 5,
-    wants: ['fish', 'timber'],
-    charter: true,
-    canary: 'canary-calmcove-6b2e94d1c07a',
+    private: {
+      harbourFee: 5,
+      wants: ['fish', 'timber'],
+      charter: true,
+      canary: 'canary-calmcove-6b2e94d1c07a',
+    },
     site: portSite('Calmcove'),
   },
 ]

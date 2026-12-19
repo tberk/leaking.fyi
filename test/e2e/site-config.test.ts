@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import type { HostLeakReport, SeaLeakSummary } from '../../shared/types/leaks'
 import { seededPorts } from '../../server/data/sea'
 import { readCanonical, readForeignSchemeLink, readOgImage, readRobotsSitemaps, readSitemapLocs } from '../../server/utils/leaks'
-import { fetchBytesWithHost, fetchWithHost } from '../utils'
+import { fetchWithHost } from '../utils'
 import { hostOf, html, json } from './sea'
 import { APEX, foundPort } from './harbour'
 import { setupApp } from './setup'
@@ -10,21 +10,16 @@ import { setupApp } from './setup'
 const WWW = `www.${APEX}`
 const OPERATOR = `harbourmaster.${APEX}`
 const seededHosts = seededPorts.map(port => hostOf(port.id))
-/** Every robots.txt crawlers read on the apex names the apex's sitemap and the bay's. */
-const apexSitemaps = [`https://${APEX}/sitemap.xml`, `https://${hostOf('calmcove')}/sitemap.xml`]
+const apexSitemaps = [`https://${APEX}/sitemap.xml`]
 
-/**
- * The URL of the quay of a site: a host's root, or a place in the path
- * without the trailing slash, as its sitemap and its canonical link give it.
- */
-const quayOf = (site: string) => site.includes('/') ? `https://${site}` : `https://${site}/`
+const quayOf = (site: string) => `https://${site}/`
 
 /** The pages a sitemap lists, as `host`'s sitemap holds them. */
 async function sitemapOf(host: string): Promise<string[]> {
   const res = await fetchWithHost('/sitemap.xml', host)
   expect(res.status, host).toBe(200)
   expect(res.headers['content-type']).toMatch(/^text\/xml/)
-  expect(String(res.headers.vary)).toMatch(/\bhost\b/)
+  expect(res.headers['cache-control']).toContain('no-store')
   return readSitemapLocs(res.body).sort()
 }
 
@@ -96,7 +91,7 @@ describe('site config per host', async () => {
       }
     })
 
-    it('names the apex\'s sitemap and the bay\'s on www', async () => {
+    it('names the apex\'s sitemap on www', async () => {
       expect(readRobotsSitemaps(await robotsOf(WWW))).toEqual(apexSitemaps)
     })
 
@@ -125,9 +120,7 @@ describe('site config per host', async () => {
       expect(metaOf(page, 'name', 'twitter:card')).toBe('summary_large_image')
     })
 
-    // These requests omit X-Forwarded-Proto, so they exercise the HTTP cache
-    // entry. Production links must still use HTTPS.
-    it('shares its scheme with every link to the sea, in a render of a plain HTTP request and in its cached copy', async () => {
+    it('uses the trusted HTTPS scheme for canonical URLs and links between hosts', async () => {
       for (const host of [APEX, WWW, ...seededHosts]) {
         for (let i = 0; i < 2; i++) {
           const page = (await fetchWithHost('/', host, html)).body
@@ -171,9 +164,8 @@ describe('site config per host', async () => {
     it('names each host\'s site, and the apex\'s on www', async () => {
       for (const [host, site] of [[APEX, APEX], [WWW, APEX], [OPERATOR, OPERATOR], ...seededHosts.map(item => [item, item])] as const) {
         const { url } = await imageOf(host)
-        const [origin, prefix = ''] = site.split(/(?=\/)/)
-        expect(url.origin, host).toBe(`https://${origin}`)
-        expect(url.pathname.startsWith(`${prefix}/_og/d/`), host).toBe(true)
+        expect(url.origin, host).toBe(`https://${site}`)
+        expect(url.pathname.startsWith('/_og/d/'), host).toBe(true)
         expect(url.pathname, host).toMatch(/\.png$/)
       }
     })
@@ -181,31 +173,30 @@ describe('site config per host', async () => {
     it('is a 1200 × 600 PNG, the second request answered from the image cache', async () => {
       const host = hostOf('kelpford')
       const { path } = await imageOf(host)
-      const first = await fetchBytesWithHost(path, host)
+      const first = await fetchWithHost(path, host)
       expect(first.status).toBe(200)
       expect(first.headers['content-type']).toBe('image/png')
-      expect(pngSize(first.body)).toEqual({ width: 1200, height: 600 })
-      const second = await fetchBytesWithHost(path, host)
+      expect(pngSize(first.bytes)).toEqual({ width: 1200, height: 600 })
+      const second = await fetchWithHost(path, host)
       expect(second.headers['x-og-cache']).toBe('HIT')
-      expect(second.body.equals(first.body)).toBe(true)
+      expect(second.bytes.equals(first.bytes)).toBe(true)
     })
 
     it('is drawn from the site config of the host it is requested on, cached apart per host', async () => {
       const { path } = await imageOf(hostOf('brinmouth'))
-      const own = await fetchBytesWithHost(path, hostOf('brinmouth'))
-      const other = await fetchBytesWithHost(path, hostOf('foamwell'))
+      const own = await fetchWithHost(path, hostOf('brinmouth'))
+      const other = await fetchWithHost(path, hostOf('foamwell'))
       expect(other.status).toBe(200)
       expect(other.headers['x-og-cache']).toBe('MISS')
-      expect(other.body.equals(own.body)).toBe(false)
+      expect(other.bytes.equals(own.bytes)).toBe(false)
     })
 
     it('differs between ports, and from the apex\'s', async () => {
       const images = await Promise.all([APEX, ...seededHosts].map(async (host) => {
-        // Fetched from the URL's own host: the bay's path already holds its prefix.
         const { url, path } = await imageOf(host)
-        const image = await fetchBytesWithHost(path, url.host)
+        const image = await fetchWithHost(path, url.host)
         expect(image.status, host).toBe(200)
-        return image.body.toString('base64')
+        return image.bytes.toString('base64')
       }))
       expect(new Set(images).size).toBe(images.length)
     })
@@ -214,11 +205,11 @@ describe('site config per host', async () => {
       const { path } = await imageOf(APEX)
       const tampered = path.replace(/(,|%2C)s_[^.]+/, '$1s_tampered')
       expect(tampered).not.toBe(path)
-      expect((await fetchBytesWithHost(tampered, APEX)).status).toBe(403)
+      expect((await fetchWithHost(tampered, APEX)).status).toBe(403)
       // Unsigned, with a prop the page never set.
-      expect((await fetchBytesWithHost('/_og/d/c_Sea,flag_~I2IxMWMxYw.png', APEX)).status).toBe(403)
+      expect((await fetchWithHost('/_og/d/c_Sea,flag_~I2IxMWMxYw.png', APEX)).status).toBe(403)
       // www's site is the apex's, so its images are the apex's to draw.
-      expect((await fetchBytesWithHost(path, WWW)).status).toBe(403)
+      expect((await fetchWithHost(path, WWW)).status).toBe(403)
     })
   })
 
@@ -245,12 +236,12 @@ describe('site config per host', async () => {
       expect(metaOf(page, 'property', 'og:site_name')).toBe(name)
       const { url, path } = await imageOf(founded.host)
       expect(url.origin).toBe(`https://${founded.host}`)
-      expect((await fetchBytesWithHost(path, founded.host)).status).toBe(200)
+      expect((await fetchWithHost(path, founded.host)).status).toBe(200)
     })
 
     it('gets a new social image when its flag changes', async () => {
       const before = await imageOf(founded.host)
-      const old = await fetchBytesWithHost(before.path, founded.host)
+      const old = await fetchWithHost(before.path, founded.host)
       const res = await fetchWithHost('/api/dashboard', founded.host, { ...json, cookie: founded.cookie }, {
         method: 'PATCH',
         body: JSON.stringify({ fee: 3, flag: '#be185d' }),
@@ -258,9 +249,9 @@ describe('site config per host', async () => {
       expect(res.status).toBe(200)
       const after = await imageOf(founded.host)
       expect(after.path).not.toBe(before.path)
-      const image = await fetchBytesWithHost(after.path, founded.host)
+      const image = await fetchWithHost(after.path, founded.host)
       expect(image.status).toBe(200)
-      expect(image.body.equals(old.body)).toBe(false)
+      expect(image.bytes.equals(old.bytes)).toBe(false)
     })
 
     it('passes the leak report, the sitemap and image checks included', async () => {

@@ -1,18 +1,14 @@
 <script setup lang="ts">
-import type { PublicTenant } from '#tenancy'
 import type { OperatorResponse } from '#shared/types/operator'
 
 /**
  * The operator host, `harbourmaster.leaking.fyi`: every port, and how the
  * lookup resolver's cache is doing. Public and read-only.
  *
- * `/` is cached per host for a minute, and the payload of a cached route is
- * fetched apart from its page, so numbers rendered on the server would not
- * match those the browser hydrates with. They are read in the browser only,
- * and again every ten seconds while the page is in view.
+ * Refresh the numbers while the page is in view.
  */
 const { data, error, refresh, status } = useFetch<OperatorResponse>('/api/operator', { key: 'operator', server: false })
-const { portUrl, portAddress } = useSeaLinks()
+const address = (url: string) => new URL(url).host
 
 // Until the page is mounted it shows what the server rendered, which has no
 // numbers, so hydration matches whenever the numbers arrive.
@@ -62,7 +58,7 @@ const tiles = computed(() => {
       id: 'calls',
       label: 'Resolver calls',
       value: count.format(lookup.calls),
-      note: 'Misses: the database was read',
+      note: `${lookup.pending} pending, ${lookup.rejected} rejected at capacity`,
     },
     {
       id: 'cached',
@@ -72,15 +68,6 @@ const tiles = computed(() => {
     },
   ]
 })
-
-/** The resolver that finds a port on the host it is linked to. */
-function resolverOf(port: PublicTenant): string {
-  if (port.public.founded)
-    return 'lookup'
-  if (isBayPort(port.id))
-    return 'path'
-  return portAddress(port.public.slug) === portDomainOf(port.id) ? 'customDomain' : 'subdomain'
-}
 
 function formatTime(iso: string): string {
   return `${iso.slice(11, 19)} UTC`
@@ -178,8 +165,7 @@ defineOgImage('Sea')
         <p class="mt-4 max-w-3xl text-sm text-muted">
           Counted by Nuxt Tenancy on this server since it started, at
           <time :datetime="data.lookup.since">{{ data.lookup.since.slice(0, 10) }} {{ formatTime(data.lookup.since) }}</time>,
-          and read with <span class="font-mono">getTenantCacheStats()</span>. The cache is asked about every host that is no seeded port,
-          the apex included, but never about <span class="font-mono">www</span> or this host.
+          and read with <span class="font-mono">getTenantLookupCacheStats()</span>. Static addresses, the apex and reserved hosts bypass lookup.
           Answers expire after {{ data.lookup.cache.maxAge }} seconds for hosts with a port and
           {{ data.lookup.cache.unknownMaxAge }} seconds for hosts without one.
           The cache holds up to {{ count.format(data.lookup.cache.maxEntries) }} of each.
@@ -231,7 +217,7 @@ defineOgImage('Sea')
                 scope="col"
                 class="py-2 pr-3 font-medium"
               >
-                Resolver
+                Source
               </th>
               <th
                 scope="col"
@@ -254,7 +240,7 @@ defineOgImage('Sea')
                 class="py-2.5 pr-3 font-normal"
               >
                 <a
-                  :href="portUrl(port) ?? undefined"
+                  :href="port.url"
                   class="flex items-center gap-2 font-medium text-highlighted hover:underline"
                 >
                   <span
@@ -264,14 +250,14 @@ defineOgImage('Sea')
                   />
                   {{ port.public.name }}
                 </a>
-                <span class="mt-0.5 block font-mono text-xs text-dimmed sm:hidden">{{ portAddress(port.public.slug) }}</span>
+                <span class="mt-0.5 block font-mono text-xs text-dimmed sm:hidden">{{ address(port.url) }}</span>
               </th>
               <td class="hidden py-2.5 pr-3 font-mono text-xs text-muted sm:table-cell">
-                {{ portAddress(port.public.slug) }}
+                {{ address(port.url) }}
               </td>
               <td class="py-2.5 pr-3">
                 <UBadge
-                  :label="resolverOf(port)"
+                  :label="port.public.founded ? 'lookup' : 'static'"
                   :color="port.public.founded ? 'primary' : 'neutral'"
                   variant="soft"
                 />
@@ -293,10 +279,7 @@ defineOgImage('Sea')
           </tbody>
         </table>
         <p class="mt-3 text-sm text-muted">
-          Seeded ports come from the <span class="font-mono">tenants</span> option and are found by the
-          <span class="font-mono">subdomain</span> resolver, apart from the far island, which the
-          <span class="font-mono">customDomain</span> resolver finds on a domain of its own; ports founded at the
-          harbour office are found by the lookup resolver, from the database.
+          Seeded ports use static addresses. The lookup resolver finds ports founded at the harbour office in the database.
         </p>
       </section>
     </template>

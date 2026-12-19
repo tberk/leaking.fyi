@@ -7,8 +7,7 @@ import { deriveSeaKey, openToken, signToken, useSeaKey } from './sea-secret'
  * ticket, and the browser takes it to the destination's `/dock`, which swaps
  * it for a session cookie of its own. A ticket is signed with a key derived
  * from `NUXT_SEA_SECRET`, holds for a minute, and names the captain, both
- * ports and the exact destination host, including the path prefix in the
- * bay. The captain's row keeps the ID of the one ticket that may still dock.
+ * ports and the exact destination host. The captain's row keeps the ID of the one ticket that may still dock.
  * Docking clears it (see `server/utils/voyages.ts`).
  */
 
@@ -22,11 +21,6 @@ export interface TicketClaims {
   from: string
   /** The destination ID stays bound to this founding even if the host is reused. */
   to: string
-  /**
-   * The one place the ticket may be used at: the host, as the module
-   * normalises it, followed by the path prefix of a port in the bay, such as
-   * `leaking.fyi/calmcove` (`portPlace`).
-   */
   host: string
   /** When the ticket stops holding, in seconds since the epoch. */
   expiresAt: number
@@ -36,7 +30,7 @@ export interface TicketClaims {
 export const TICKET_LIFETIME = 60
 
 /** The prefix of a ticket, which names its format. */
-const TICKET_PREFIX = 't2'
+const TICKET_PREFIX = 't3'
 
 /** The key that signs docking tickets, derived from the sea's secret for this purpose alone. */
 export function deriveTicketKey(secret: string): Buffer {
@@ -76,11 +70,7 @@ export type TicketCheck
     | { ok: false, reason: 'elsewhere' | 'expired', claims: TicketClaims }
 
 /**
- * Checks a ticket presented at `host`, a place with the path prefix of a port
- * in the bay: its signature, the place it names and its age. Whether it was used already is for the database to say.
- *
- * The signature is checked first, so nothing a ticket claims is believed, nor
- * told back, before it is known to come from this server.
+ * Verify the destination and lifetime. The database enforces single use.
  */
 export function verifyTicket(token: string, key: Buffer, expected: { host: string, port: string, now: Date }): TicketCheck {
   const claims = openToken(TICKET_PREFIX, token, key)

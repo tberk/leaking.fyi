@@ -27,18 +27,14 @@ export default defineEventHandler(async (event): Promise<VoyageResponse> => {
     throw createError({ status: 503, statusText: 'Ships cannot sail at the moment' })
   if (to === from)
     throw createError({ status: 400, statusText: 'A ship cannot sail to the port it is in' })
-  const rootDomain = rootDomainOf(getTenancy(event))
-  if (!rootDomain)
-    throw createError({ status: 404 })
-
   // Resolve the current destination by ID after reading the body. A chart
   // open since the last founding must never send a ship to the next owner.
-  const destination = voyageDestination(to, rootDomain)
-  if (!destination)
+  const destination = voyageDestination(to, useAppConfig().seaRoot)
+  const target = destination && getTenantUrl(destination, { event, path: '/dock' })
+  if (!target)
     throw createError({ status: 400, statusText: 'There is no such destination' })
-  const { slug } = destination.public
-  const host = portPlace(slug, rootDomain)
-  const url = new URL(`${portBase(getRequestURL(event), slug, rootDomain)}/dock`)
+  const url = new URL(target)
+  const host = url.hostname
 
   const now = new Date()
   const session = getSessionCaptain(event, now)

@@ -9,20 +9,20 @@ export const SERVER_STARTED_AT = new Date(Math.round(performance.timeOrigin)).to
 
 /**
  * The operator host's numbers on the lookup resolver's cache, from the
- * module's own count, `getTenantCacheStats()`.
+ * module's own count, `getTenantLookupCacheStats()`.
  *
- * A lookup is one question to the cache about a host. It is a hit when the
- * answer came from memory, from the lookup a concurrent request had already
- * started, or from the cache's store, and a call when the resolver ran,
- * whether it answered or threw.
+ * Rejections count toward the total, while pending calls have no outcome yet.
+ * Sharing another request's answer counts as a hit.
  */
 export function toLookupStats(stats: TenantCacheStats, since: string = SERVER_STARTED_AT): LookupStats {
-  const { memory, shared, store, resolver, failed } = stats.lookups
-  const hits = memory + shared + store
+  const { memory, shared, rejected, resolver, failed } = stats.lookups
+  const hits = memory + shared
   const calls = resolver + failed
-  const lookups = hits + calls
+  const lookups = hits + calls + rejected
   return {
     since,
+    rejected,
+    pending: stats.pending,
     lookups,
     calls,
     hits,

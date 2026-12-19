@@ -1,5 +1,6 @@
-import type { PublicTenant, Tenant } from '#tenancy'
-import { findFoundedPort, foundedTenantAt, listFoundedPortRows, toFoundedTenant } from './founded-ports'
+import type { H3Event } from 'h3'
+import type { Tenant } from '#tenancy'
+import { findFoundedPort, foundedTenantAt, listFoundedPortRows } from './founded-ports'
 import type { Canary } from './leaks'
 
 /**
@@ -25,15 +26,20 @@ export function voyageDestination(id: string, rootDomain: string) {
  * lookup resolver knows them.
  */
 export function seaPorts(): readonly Readonly<Tenant>[] {
-  return [...listSeededPorts(), ...listFoundedPortRows(useDatabase()).map(toFoundedTenant)]
+  const { seaRoot } = useAppConfig()
+  const founded = listFoundedPortRows(useDatabase()).map(row => foundedTenantAt(row, seaRoot))
+  return [...listSeededPorts(), ...founded]
 }
 
 /** The public part of every port, for the sea chart and anything else a visitor may see. */
-export function listPorts(): PublicTenant[] {
-  return seaPorts().map(port => ({ id: port.id, public: port.public }))
+export function listPorts(event: H3Event) {
+  return seaPorts().flatMap((port) => {
+    const url = getTenantUrl(port, { event })
+    return url ? [{ id: port.id, public: port.public, url }] : []
+  })
 }
 
 /** The canary of every port, which the leak report searches responses for. */
 export function listCanaries(): Canary[] {
-  return seaPorts().map(port => ({ port: port.id, value: port.canary }))
+  return seaPorts().map(port => ({ port: port.id, value: port.private.canary }))
 }

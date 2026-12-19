@@ -63,12 +63,12 @@ test('shows every port on the operator host, and the cache numbers move as a fou
   // No apex navigation: its pages are not served here.
   await expect(page.getByRole('link', { name: 'Found' })).toHaveCount(0)
 
-  // Every seeded port, by the subdomain resolver; ports founded by other tests after them.
+  // Every seeded port, by the static directory; ports founded by other tests after them.
   const rows = page.getByTestId('operator-port')
   for (const [index, id] of SEEDED.entries()) {
     await expect(rows.nth(index)).toHaveAttribute('data-port', id)
     await expect(rows.nth(index)).toHaveAttribute('data-founded', 'false')
-    await expect(rows.nth(index).getByText('subdomain')).toBeVisible()
+    await expect(rows.nth(index).getByText('static')).toBeVisible()
   }
 
   const lookups = await stat(page, 'lookups')
@@ -100,7 +100,7 @@ test('shows every port on the operator host, and the cache numbers move as a fou
   await expect(page.getByTestId('resolution-matched-by')).toHaveText(`The root domain localhost, with harbourmaster as a reserved subdomain`)
   await expect(page.getByTestId('resolution-port')).toHaveText('None: the operator host is no port')
   await expect(page.getByTestId('resolution-lookup-resolver')).toHaveText('Not asked: a reserved subdomain never reaches a resolver')
-  await expect(page.getByTestId('resolution-route-scope')).toHaveText('None: every host is served this page')
+  await expect(page.getByTestId('resolution-route-scope')).toHaveText('No page scope')
   const report = page.getByTestId('leak-report')
   for (const check of ['cache', 'payload', 'cookie', 'ledger', 'sitemap', 'image'])
     await expect(report.locator(`[data-check="${check}"]`)).toHaveAttribute('data-status', 'pass')

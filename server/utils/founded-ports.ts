@@ -5,7 +5,6 @@ import type { FoundingRefusal, FoundingRequest, PortSettings } from '../../share
 import { utcDay } from '../../shared/utils/captains'
 import type { ChartPoint } from '../../shared/utils/harbour-office'
 import { ABANDONED_AFTER_MS, FOUNDED_PORTS_LIMIT, freeAnchorages, RETIRED_NAME_REST_MS } from '../../shared/utils/harbour-office'
-import { portHost } from '../../shared/utils/hosts'
 import { displayPortName } from '../../shared/utils/port-names'
 import { portSite } from '../../shared/utils/site'
 import type { SeaDatabase, SeaQueries } from '../database/open'
@@ -31,19 +30,21 @@ export function toFoundedTenant(row: PortRow): Tenant {
       language: row.language,
       founded: true,
     },
-    harbourFee: row.harbourFee,
-    wants: row.wants,
-    // A founded port has no way to get the charter, and trades half the stock.
-    charter: false,
-    canary: row.canary,
+    private: {
+      harbourFee: row.harbourFee,
+      wants: row.wants,
+      // A founded port has no way to get the charter, and trades half the stock.
+      charter: false,
+      canary: row.canary,
+    },
     // Out of search engines: a founded port is a visitor's, and may be gone within a day.
     site: portSite(name, { founded: true }),
   }
 }
 
-/** Only a request has a root. Jobs and cleanup need the tenant alone. */
+/** Bind this row to its exact address under the deployment root. */
 export function foundedTenantAt(row: PortRow, rootDomain: string) {
-  return { ...toFoundedTenant(row), primary: { domain: portHost(row.slug, rootDomain) } }
+  return { ...toFoundedTenant(row), primary: { domain: `${row.slug}.${rootDomain}` } }
 }
 
 export function findFoundedPort(db: SeaQueries, id: string): PortRow | undefined {
@@ -117,12 +118,12 @@ export function listAbandonedPorts(db: SeaQueries, now: Date): PortRow[] {
 }
 
 export type FoundingResult
-  = { ok: true, row: PortRow, ticket: string }
-    | { ok: false, reason: Exclude<FoundingRefusal, 'closed'> }
+  = { ok: true, row: PortRow, ticket: string, url: string }
+    | { ok: false, reason: FoundingRefusal }
 
 /**
  * Founds a port, in one transaction that checks the sea has room for it, its
- * name is available and its spot is a free anchorage. Only then does
+ * name is available and its spot is free and the directory accepts its address. Only then does
  * `allow` count the founding against the founder's limit. A founding that
  * fails for any other reason costs the founder nothing.
  *
@@ -137,6 +138,7 @@ export function foundPort(
     request: FoundingRequest
     seeded: readonly { id: string, chart: ChartPoint }[]
     now: Date
+    destination: (row: PortRow) => string | null
     allow: () => boolean
   },
 ): FoundingResult {
@@ -151,14 +153,10 @@ export function foundPort(
     const free = freeAnchorages(seeded.map(port => port.chart), founded.map(port => ({ x: port.chartX, y: port.chartY })))
     if (!free.some(spot => spot.x === request.chart.x && spot.y === request.chart.y))
       return { ok: false, reason: 'spot-taken' }
-    if (!options.allow())
-      return { ok: false, reason: 'too-many' }
-
-    tx.delete(retiredPortNames).where(eq(retiredPortNames.slug, slug)).run()
     // The prefix keeps IDs distinct from generated names and valid in refusal URLs.
     const id = `p-${randomUUID()}`
     const ticket = randomUUID()
-    const row = tx.insert(ports).values({
+    const row: PortRow = {
       id,
       slug,
       flag: request.flag,
@@ -171,8 +169,19 @@ export function foundPort(
       canary: `canary-${id}-${randomBytes(6).toString('hex')}`,
       ticket,
       foundedAt: now,
-    }).returning().get()
-    return { ok: true, row, ticket }
+      feesEarned: 0,
+      dockings: 0,
+    }
+    // Check address ownership before consuming the founder's quota or
+    // changing the reservation. The URL helper never needs a database read.
+    const url = options.destination(row)
+    if (!url)
+      return { ok: false, reason: 'closed' }
+    if (!options.allow())
+      return { ok: false, reason: 'too-many' }
+    tx.delete(retiredPortNames).where(eq(retiredPortNames.slug, slug)).run()
+    tx.insert(ports).values(row).run()
+    return { ok: true, row, ticket, url }
   })
 }
 

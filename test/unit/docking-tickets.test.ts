@@ -26,7 +26,7 @@ describe('docking tickets', () => {
   })
 
   it('reads back a ticket it signed, on the host it names', () => {
-    expect(ticket).toMatch(/^t2\.[\w-]+\.[\w-]+$/)
+    expect(ticket).toMatch(/^t3\.[\w-]+\.[\w-]+$/)
     expect(verifyTicket(ticket, key, at)).toEqual({ ok: true, claims })
   })
 
@@ -41,14 +41,6 @@ describe('docking tickets', () => {
     expect(verifyTicket(ticket, key, { ...at, host: 'leaking.fyi' })).toMatchObject({ ok: false, reason: 'elsewhere' })
     // The host must match exactly, not only end like it.
     expect(verifyTicket(ticket, key, { ...at, host: 'evil-gullhaven.leaking.fyi' })).toMatchObject({ ok: false, reason: 'elsewhere' })
-  })
-
-  it('binds a ticket into the bay to its prefix, apart from the apex and the bay\'s subdomain', () => {
-    const bay = { ...claims, to: 'calmcove', host: 'leaking.fyi/calmcove' }
-    const bayTicket = signTicket(bay, key)
-    expect(verifyTicket(bayTicket, key, { ...at, port: bay.to, host: bay.host })).toEqual({ ok: true, claims: bay })
-    for (const place of ['leaking.fyi', 'calmcove.leaking.fyi', 'www.leaking.fyi/calmcove', 'leaking.fyi/saltwick'])
-      expect(verifyTicket(bayTicket, key, { ...at, port: bay.to, host: place })).toMatchObject({ ok: false, reason: 'elsewhere' })
   })
 
   it('refuses a ticket from the second it expires', () => {
@@ -79,7 +71,7 @@ describe('docking tickets', () => {
   it('refuses a session cookie presented as a ticket, signed with the same secret', () => {
     const session = signCaptainToken({ captain: claims.captain, port: 'gullhaven', host: claims.host, issuedAt: nowSeconds }, deriveSessionKey(secret))
     expect(verifyTicket(session, key, at)).toEqual({ ok: false, reason: 'invalid' })
-    expect(verifyTicket(session.replace(/^v1\./, 't2.'), key, at)).toEqual({ ok: false, reason: 'invalid' })
+    expect(verifyTicket(session.replace(/^v2\./, 't3.'), key, at)).toEqual({ ok: false, reason: 'invalid' })
   })
 
   it.each([

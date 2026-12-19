@@ -14,11 +14,11 @@ import { isOperatorHost } from '../../shared/utils/hosts'
 export default defineEventHandler((event): OperatorResponse => {
   if (!isOperatorHost(getTenancy(event)))
     throw createError({ status: 404 })
-  const stats = getTenantCacheStats()
+  const stats = getTenantLookupCacheStats()
   if (!stats)
     throw createError({ status: 500, statusText: 'The sea has no lookup resolver' })
   return {
-    ports: listPorts(),
+    ports: listPorts(event),
     foundedLimit: FOUNDED_PORTS_LIMIT,
     lookup: toLookupStats(stats),
   }

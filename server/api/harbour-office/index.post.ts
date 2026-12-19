@@ -27,24 +27,24 @@ export default defineEventHandler(async (event): Promise<FoundingResponse> => {
     refuse('closed')
   // A validator's `null` would let the body through unchecked: `false` refuses it.
   const request = await readValidatedBody(event, body => readFounding(body) ?? false)
-  const rootDomain = rootDomainOf(getTenancy(event))
-  if (!rootDomain)
-    throw createError({ status: 404 })
-
   const now = new Date()
-  const seeded = listSeededPorts().map(port => ({ id: port.id, chart: port.public.chart }))
-  const result = foundPort(useDatabase(), { request, seeded, now, allow: () => takeFounding(event) })
+  const { seaRoot } = useAppConfig()
+  const result = foundPort(useDatabase(), {
+    request,
+    seeded: seededSpots(),
+    now,
+    destination: row => getTenantUrl(foundedTenantAt(row, seaRoot), { event, path: '/harbour-master' }),
+    allow: () => takeFounding(event),
+  })
   if (!result.ok)
     refuse(result.reason)
 
-  const port = foundedTenantAt(result.row, rootDomain)
-  // Misses have no tenant ID. Invalidate each host this directory serves.
-  await Promise.all(SEA_ROOTS.map(root => invalidateTenant({ host: portHost(result.row.slug, root) })))
-  await dropCachedQuays()
-
+  const port = toFoundedTenant(result.row)
+  const url = new URL(result.url)
   const expiresAt = Math.floor(now.getTime() / 1000) + FOUNDING_TICKET_LIFETIME
-  const ticket = signFoundingTicket({ id: result.ticket, port: port.id, host: port.primary.domain, expiresAt }, key)
-  const url = new URL('/harbour-master', originFor(getRequestURL(event), port.primary.domain))
+  const ticket = signFoundingTicket({ id: result.ticket, port: port.id, host: url.hostname, expiresAt }, key)
+  // Misses have no tenant ID.
+  await invalidateTenantLookup({ host: url.hostname })
   url.searchParams.set('ticket', ticket)
 
   setResponseStatus(event, 201)

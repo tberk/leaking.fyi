@@ -5,7 +5,7 @@ import type { MarketView } from '#shared/types/market'
 definePageMeta({ tenancy: 'tenant' })
 
 const port = useTenant()
-const { chartUrl, pageUrl } = useSeaLinks()
+const { chartUrl } = useSeaLinks()
 const { t } = useI18n()
 
 // The market renders on the server, from this port's own `/api/market`, which
@@ -98,7 +98,7 @@ useSeoMeta({
         <template #footer>
           <div class="flex flex-wrap gap-2">
             <UButton
-              :to="pageUrl('/')"
+              to="/"
               external
               icon="i-lucide-anchor"
               :label="view.reason === 'no-captain' ? $t('market.closed.signOn') : $t('common.toQuay')"
@@ -121,7 +121,7 @@ useSeoMeta({
         class="mt-10 flex flex-wrap gap-2"
       >
         <UButton
-          :to="pageUrl('/')"
+          to="/"
           external
           icon="i-lucide-anchor"
           :label="$t('common.backToQuay')"

@@ -27,7 +27,7 @@ export default defineConfig({
   projects: [
     { name: 'chromium', use: { ...devices['Desktop Chrome'] } },
   ],
-  // Runs the production build, so `pnpm build` comes first. A server of its
+  // Runs the localhost build prepared by `pnpm test:e2e`. A server of its
   // own every time: one left running, or started from an older build, is
   // never tested by mistake, and the port must be free.
   webServer: {

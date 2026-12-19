@@ -1,9 +1,12 @@
 import { fileURLToPath } from 'node:url'
 import { readMigrationFiles } from 'drizzle-orm/migrator'
 import { seededPorts } from './server/data/sea'
-import { customDomainsOf, OPERATOR_SUBDOMAIN, SEA_ROOTS } from './shared/utils/hosts'
+import { FARISLE_DOMAIN, OPERATOR_SUBDOMAIN, SEA_ROOT_DOMAIN } from './shared/utils/hosts'
 import { PORT_LANGUAGES, SEA_LANGUAGE } from './shared/utils/languages'
 import { SEA_SITE } from './shared/utils/site'
+
+const local = process.env.NODE_ENV === 'development' || process.env.SEA_LOCAL === '1'
+const seaRoot = local ? 'localhost' : SEA_ROOT_DOMAIN
 
 // https://nuxt.com/docs/api/configuration/nuxt-config
 export default defineNuxtConfig({
@@ -36,14 +39,6 @@ export default defineNuxtConfig({
       appSecret: '{{NUXT_SEA_SECRET}}',
       nitro: { envExpansion: true },
     },
-    // Pages of a port on a domain of its own, requested on its subdomain,
-    // redirect to its domain, its site URL: `farisle.leaking.fyi` to
-    // `farisle.tberk.com`. Its API is answered on both. Production builds
-    // only: development serves the island at `farisle.localhost`, which its
-    // domain does not lead to.
-    tenancy: {
-      redirectToPrimaryHost: true,
-    },
   },
 
   devtools: { enabled: true },
@@ -55,6 +50,9 @@ export default defineNuxtConfig({
   // the operator host was requested on, with a port's `site` field on top.
   // `server/middleware/site-config.ts` adds what the module cannot know.
   site: SEA_SITE,
+  // System fonts only. Nuxt Fonts adds a development-only cache rule without an explicit SWR policy.
+  ui: { fonts: false },
+  appConfig: { seaRoot },
 
   runtimeConfig: {
     // NUXT_DATABASE_PATH. In the image, `/app/data` is a persistent volume. The
@@ -80,18 +78,9 @@ export default defineNuxtConfig({
   },
 
   routeRules: {
-    // Nuxt Tenancy 0.6 varies the chart and quays by host. Separate owners
-    // too, in case a previous owner's render finishes after invalidation.
-    // The server sets this header in server/middleware/port-homes.ts.
-    '/': { swr: 60, cache: { varies: ['x-port-id'] } },
-    // Each host's sitemap, kept apart per host like `/`. Nuxt Tenancy turns
-    // off the sitemap module's own cache, which is not kept apart per host,
-    // and with that cache off the sitemap module answers `Cache-Control:
-    // no-cache, no-store`, which Nitro does not store: each sitemap is
-    // generated per request, as the site config guide says, and the rule
-    // only takes effect if a later version lets Nitro keep it. The leak
-    // report says which of the two happened.
-    '/sitemap.xml': { swr: 600 },
+    // The chart, quays and directory reflect a founding or edit immediately.
+    '/': { headers: { 'cache-control': 'no-store' } },
+    '/api/ports': { headers: { 'cache-control': 'no-store' } },
     // Live checks, never kept by a cache.
     '/api/leaks/**': { headers: { 'cache-control': 'no-store' } },
     '/api/leaks/sea': { tenancy: 'apex' },
@@ -166,8 +155,7 @@ export default defineNuxtConfig({
 
   // A port's pages speak its language, and every other host English. The
   // locale comes from the port alone (`app/plugins/port-language.ts`): not
-  // from the path, the browser or a cookie, so the cached quay stays one
-  // entry per host, and a page is in its port's language from the first paint.
+  // from the path, the browser or a cookie, so a page is in its port's language from the first paint.
   i18n: {
     strategy: 'no_prefix',
     defaultLocale: SEA_LANGUAGE,
@@ -186,22 +174,14 @@ export default defineNuxtConfig({
       restrictRuntimeImagesToOrigin: true,
     },
   },
+  sitemap: { cacheMaxAgeSeconds: false, autoI18n: false },
 
   tenancy: {
-    // `localhost` serves the ports in development at `<port>.localhost:3000`.
-    rootDomains: SEA_ROOTS,
-    // The far island, on a domain of its own: `farisle.tberk.com`.
-    customDomains: customDomainsOf(),
-    // A port's own domain first, then the seeded ports on their subdomains,
-    // then the port in the capital's bay, in the path of the root domain
-    // (`leaking.fyi/calmcove`), then the founded ports, which only the lookup
-    // resolver in `server/tenancy.ts` knows. Any other subdomain is uncharted
-    // waters, a 404. The `path` resolver matches every port in `tenants`, so
-    // `server/middleware/port-homes.ts` sends each port's pages to its home.
-    resolvers: ['customDomain', 'subdomain', 'path', 'lookup'],
-    // The seeded ports. Ports founded at the harbour office are found by the
-    // lookup resolver, on their subdomains only.
-    tenants: seededPorts,
+    rootDomains: [seaRoot],
+    unknownHost: 'continue',
+    tenants: seededPorts.map(port => !local && port.id === 'farisle'
+      ? { ...port, addresses: [{ domain: FARISLE_DOMAIN }, { subdomain: port.id }] }
+      : port),
     // The operator host, `harbourmaster.leaking.fyi`: never a port, and never
     // served what is scoped to the apex or to a port.
     reservedSubdomains: [OPERATOR_SUBDOMAIN],

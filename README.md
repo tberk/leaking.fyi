@@ -24,24 +24,26 @@ The sea can hold 200 player-founded ports at a time. Each closes after 24 hours 
 
 ## How Nuxt Tenancy works here
 
-One Nuxt app serves the whole game. In SaaS terms, each port is a customer, its harbour master is the admin and captains are users.
+One Nuxt app serves the whole game with [Nuxt Tenancy 0.7.0](nuxt.config.ts). In SaaS terms, each port is a customer, its harbour master is the admin and captains are users.
 
 | Address | What to look for |
 | --- | --- |
 | [leaking.fyi](https://leaking.fyi) and `www` | The shared sea chart, harbour office, standings and leak report. |
 | [saltwick.leaking.fyi](https://saltwick.leaking.fyi) | A subdomain selects one of the [built-in ports](server/data/sea.ts). |
-| [farisle.tberk.com](https://farisle.tberk.com) | A custom domain. Page requests to `farisle.leaking.fyi` redirect here. |
-| [leaking.fyi/calmcove](https://leaking.fyi/calmcove) | A path selects Calmcove. Its session cookie is scoped to `/calmcove`. |
+| [farisle.tberk.com](https://farisle.tberk.com) | The primary address. Its serving alias `farisle.leaking.fyi` redirects only quay and market documents. APIs and ticket handlers stay on the requested host. |
+| [calmcove.leaking.fyi](https://calmcove.leaking.fyi) | A regular subdomain. Old quay and market links under `/calmcove` on the apex and `www` redirect here. |
 | `<name>.leaking.fyi` | The [lookup resolver](server/tenancy.ts) finds player-founded ports in SQLite. Unknown subdomains return 404. |
 | [harbourmaster.leaking.fyi](https://harbourmaster.leaking.fyi) | A reserved subdomain shows all ports and lookup cache statistics. |
 
-**Try the same page on two hosts.** Compare [Saltwick](https://saltwick.leaking.fyi) and [Gullhaven](https://gullhaven.leaking.fyi). Both serve `/` from the same code, with separate cache entries. Saltwick renders in English and Gullhaven in Dutch because [the port sets the language](app/plugins/port-language.ts).
+**Try the same page on two hosts.** Compare [Saltwick](https://saltwick.leaking.fyi) and [Gullhaven](https://gullhaven.leaking.fyi). Both serve `/` from the same code. The chart and quays render fresh so changes appear immediately. Saltwick renders in English and Gullhaven in Dutch because [the port sets the language](app/plugins/port-language.ts).
 
-**Follow a session.** Each port issues its own [signed cookie](server/utils/captain-session.ts). When you sail, the browser carries a [single-use ticket](server/utils/docking-tickets.ts) to the destination’s `/dock`. That port has one minute to exchange it for a local session. Only docked captains can see market prices and stock.
+**Follow a link.** The server calls `getTenantUrl` with a configured port or a current SQLite row. The [directory](server/utils/ports.ts) returns the URL, ID and public fields. Fees, demand, charter and leak canaries stay under `private`. [Redirects](server/middleware/port-homes.ts) accept only HTML GET and HEAD requests, discard queries and leave ticket requests alone. Farisle’s alias uses `getVerifiedPrimaryUrl` to check ownership first.
 
-**Watch a new port appear.** If someone visits an unclaimed subdomain, the resolver caches the miss. The [harbour office](server/api/harbour-office/index.post.ts) calls `invalidateTenant()` when it creates the port so the next request finds it immediately.
+**Follow a session.** Each port issues its own [host-only signed cookie](server/utils/captain-session.ts) bound to its hostname and durable ID. When you sail, the browser carries a [single-use ticket](server/utils/docking-tickets.ts) to the destination’s `/dock`. That port has one minute to exchange it for a local session. Only docked captains can see market prices and stock. The [server-rendered market](server/plugins/port-market.ts) uses `tenantFetch` for the same port’s API. The [restock task](server/tasks/market/restock.ts) uses `runWithTenant` to work with the same storage and cached daily prices outside a request.
 
-**Check for leaks.** Open the ship’s log to see how Nuxt Tenancy resolved the request and run live checks. Every ten minutes, the [scheduled report](server/utils/sea-leaks.ts) checks cached pages, private tenant data, cookies, trade ledgers, sitemaps, `robots.txt` and social images for leaks between ports.
+**Watch a new port appear.** If someone visits an unclaimed subdomain, the resolver caches the miss. The [harbour office](server/api/harbour-office/index.post.ts) calls `invalidateTenantLookup({ host })` when it creates the port so the next request finds it immediately. Edits and closures invalidate by ID. The cache is local to one server process.
+
+**Check for leaks.** Open the ship’s log to see how Nuxt Tenancy resolved the request and run live checks. Every ten minutes, the [scheduled report](server/utils/sea-leaks.ts) uses an allowlisted in-process probe and its own test sessions to check page ownership, private tenant data, cookies, trade ledgers, sitemaps, `robots.txt` and social images for leaks between ports.
 
 ## Run locally
 
@@ -54,11 +56,13 @@ pnpm dev
 
 Open [the chart](http://localhost:3000), [Saltwick](http://saltwick.localhost:3000) or [Farisle](http://farisle.localhost:3000). Development supplies a secret and stores SQLite data in `.data/ports.db`. Migrations run at startup.
 
+Each build has one root. `pnpm dev` and `pnpm build:local` use `localhost`, including `calmcove.localhost` and `farisle.localhost`. `pnpm build` uses `leaking.fyi` and Farisle’s custom domain. Both build commands write to `.output`. The browser test command builds the localhost version before running Playwright.
+
 See [Contributing](CONTRIBUTING.md) for tests, migrations and the economy simulation.
 
 ## Configuration
 
-Set these variables at runtime. The [Docker image](Dockerfile) listens on port 3000. Mount a volume at `/app/data` to persist data. The proxy must preserve `Host` and overwrite `X-Forwarded-Proto` because [the app trusts the forwarded scheme](nuxt.config.ts).
+Set these variables at runtime. The [Docker image](Dockerfile) listens on port 3000. Mount a volume at `/app/data` to persist data. The proxy must preserve `Host`, strip untrusted `X-Forwarded-Host` and overwrite `X-Forwarded-Proto` because [the app trusts the forwarded scheme](nuxt.config.ts).
 
 | Variable | Purpose and production default |
 | --- | --- |
@@ -81,7 +85,7 @@ pnpm db:prepare .data/backup.db .data/ports.db 2026-12-19T13:00:00Z
 
 The [preparation script](scripts/prepare-database.ts) reads the backup in read-only mode. Active names rest for 30 days from cutover. Retired names keep their original expiry. Only unexpired reservations carry over. The command refuses to overwrite an existing destination.
 
-Before starting the server, point `NUXT_DATABASE_PATH` at the prepared file and `NUXT_LEAK_RUNS_DIR` at a fresh directory. Players must sign on again and found new ports to get dashboard access.
+Before starting the server, point `NUXT_DATABASE_PATH` at the prepared file and `NUXT_LEAK_RUNS_DIR` at a fresh directory. The server rejects all 0.6 sessions and tickets even if the secret stays the same. Players must sign on again and found new ports to get dashboard access.
 
 ## License
 

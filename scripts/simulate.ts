@@ -35,7 +35,7 @@ if (!Number.isInteger(days) || days < 1)
 
 const report = simulate({
   seed: deriveSeaKey(values.seed, 'day-seed'),
-  ports: seededPorts.map(port => ({ id: port.id, produces: port.public.produces, wants: port.wants, charter: port.charter, harbourFee: port.harbourFee })),
+  ports: seededPorts.map(port => ({ id: port.id, produces: port.public.produces, wants: port.private.wants, charter: port.private.charter, harbourFee: port.private.harbourFee })),
   days: daysFrom(values.from, days),
 })
 const checks = checkReport(report)

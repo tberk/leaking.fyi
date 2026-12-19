@@ -14,7 +14,7 @@ useSeoMeta({
 
 const { data: ports, refresh: refreshPorts } = await useFetch('/api/ports', { key: 'ports', default: () => [] })
 const { data: office, refresh: refreshOffice } = await useFetch<HarbourOfficeStatus>('/api/harbour-office')
-const { portAddress } = useSeaLinks()
+const { proposedHost } = useSeaLinks()
 
 const seeded = computed(() => ports.value.filter(port => !port.public.founded).map(port => port.public.chart))
 const founded = computed(() => ports.value.filter(port => port.public.founded).map(port => port.public.chart))
@@ -55,7 +55,7 @@ const founding = useState('founding', () => ({
 const busy = ref(false)
 const failure = ref<string | null>(null)
 
-const host = computed(() => portAddress(founding.value.name))
+const host = computed(() => proposedHost(founding.value.name))
 const name = computed(() => displayPortName(founding.value.name))
 const planned = computed(() => founding.value.chart && { name: name.value, flag: founding.value.flag, chart: founding.value.chart })
 const languages = Object.entries(PORT_LANGUAGES).map(([value, label]) => ({ value, label }))
