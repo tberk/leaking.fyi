@@ -48,10 +48,16 @@ let db: SeaDatabase
 let allowed: number
 
 function found(founding: FoundingRequest, allow = () => true, at = now) {
-  return foundPort(db, { request: founding, seeded, now: at, allow: () => {
-    allowed++
-    return allow()
-  } })
+  return foundPort(db, {
+    request: founding,
+    seeded,
+    now: at,
+    destination: row => `https://${row.slug}.leaking.fyi/harbour-master`,
+    allow: () => {
+      allowed++
+      return allow()
+    },
+  })
 }
 
 beforeEach(() => {
@@ -88,10 +94,12 @@ describe('founding a port', () => {
       id: result.row.id,
       primary: { domain: 'alderbay.leaking.fyi' },
       public: { slug: 'alderbay', name: 'Alderbay', flag: '#0e7490', chart: spots[0], produces: ['salt', 'fish'], language: 'de', founded: true },
-      harbourFee: 3,
-      wants: ['tea', 'iron'],
-      charter: false,
-      canary: result.row.canary,
+      private: {
+        harbourFee: 3,
+        wants: ['tea', 'iron'],
+        charter: false,
+        canary: result.row.canary,
+      },
       site: {
         name: 'Alderbay',
         description: 'The port of Alderbay on leaking.fyi, a trading game in which every port is a tenant.',

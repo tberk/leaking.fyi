@@ -4,9 +4,7 @@ const tenancy = useTenancy()
 const { chartUrl } = useSeaLinks()
 const { locale } = useI18n()
 
-// The operator host resolves to the apex state too, but is a reserved
-// subdomain, which is not served the apex's pages.
-const isApex = computed(() => tenancy.value?.state === 'apex' && !tenancy.value.reserved)
+const isApex = computed(() => tenancy.value?.state === 'apex')
 const isOperator = computed(() => isOperatorHost(tenancy.value))
 
 // A port's flag colours the page and its language names it from the first
@@ -20,12 +18,9 @@ useHead(() => ({
   },
 }))
 
-// When and for which host this page was rendered on the server: its place,
-// with the path prefix of a port in the bay, which shares its host with the
-// apex. A cached page keeps the mark of the render it came from, which is
-// what the leak report reads to tell whose cache entry a response came from.
+// The leak report checks which host rendered this page.
 const rendered = useState('rendered', () => ({
-  host: tenancy.value ? placeOf(tenancy.value) : '',
+  host: tenancy.value?.host ?? '',
   at: new Date().toISOString(),
 }))
 </script>

@@ -32,7 +32,7 @@ test('shows in the ship\'s log how a port was resolved and that nothing leaks', 
 
   await expect(page.getByTestId('resolution-host')).toHaveText('saltwick.localhost')
   await expect(page.getByTestId('resolution-state')).toHaveText('tenant')
-  await expect(page.getByTestId('resolution-matched-by')).toHaveText('The subdomain resolver')
+  await expect(page.getByTestId('resolution-matched-by')).toHaveText('The static directory')
 
   const report = page.getByTestId('leak-report')
   await expect(report.locator('[data-check="cache"]')).toHaveAttribute('data-status', 'pass')
@@ -55,10 +55,7 @@ test('shows the leak runs of the sea on /leaks', async ({ page }) => {
   await page.getByRole('link', { name: 'Leaks' }).click()
   await expect(page).toHaveURL(`${apex}/leaks`)
   await expect(page.getByTestId('leaks-verdict')).toContainText('Nothing leaks.')
-  // The apex, www, the operator host and the eight seeded ports, the far
-  // island on its own domain and the bay below its prefix; ports founded by
-  // other tests come after them.
-  const hosts = [...['', 'www.', 'harbourmaster.', 'saltwick.', 'gullhaven.', 'tidemoor.', 'brinmouth.', 'kelpford.', 'foamwell.'].map(label => `${label}leaking.fyi`), 'farisle.tberk.com', 'leaking.fyi/calmcove']
+  const hosts = ['', 'www.', 'harbourmaster.', 'saltwick.', 'gullhaven.', 'tidemoor.', 'brinmouth.', 'kelpford.', 'foamwell.', 'farisle.', 'calmcove.'].map(label => `${label}localhost`)
   for (const [index, host] of hosts.entries())
     await expect(page.locator('tbody tr').nth(index)).toHaveAttribute('data-host', host)
 })

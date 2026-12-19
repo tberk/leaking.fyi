@@ -1,10 +1,9 @@
 <script setup lang="ts">
-import type { Tenancy, TenancyScope } from '#tenancy'
+import type { Tenancy } from '#tenancy'
 
 const tenant = useTenant()
 const tenancy = useTenancy()
-// The scope of the current route: a route rule's and the page's own, apart.
-const scopes = useTenancyScopes()
+const route = useRoute()
 
 const open = ref(false)
 
@@ -24,14 +23,11 @@ watch(open, (isOpen) => {
 
 function matchedBy(value: Tenancy): string {
   if (value.state === 'tenant')
-    return `The ${value.resolver} resolver`
-  if (value.state === 'apex') {
-    if (!value.subdomain)
-      return `The root domain ${value.rootDomain}`
-    return value.reserved
-      ? `The root domain ${value.rootDomain}, with ${value.subdomain} as a reserved subdomain`
-      : `The root domain ${value.rootDomain}, with ${value.subdomain} as an apex subdomain`
-  }
+    return value.source === 'lookup' ? 'The lookup resolver' : 'The static directory'
+  if (value.state === 'reserved')
+    return `The root domain ${value.rootDomain}, with ${value.subdomain} as a reserved subdomain`
+  if (value.state === 'apex')
+    return value.subdomain ? `The root domain ${value.rootDomain}, with ${value.subdomain} as an apex subdomain` : `The root domain ${value.rootDomain}`
   return value.rootDomain
     ? `Nothing (${value.reason}) under the root domain ${value.rootDomain}`
     : `Nothing (${value.reason})`
@@ -42,23 +38,15 @@ function matchedBy(value: Tenancy): string {
  * module does not tell whether its answer came from the cache.
  */
 function describeLookup(value: Tenancy): string {
-  if (value.state === 'tenant' && value.resolver === 'lookup')
+  if (value.state === 'tenant' && value.source === 'lookup')
     return 'Used: a founded port, read from the database and kept in memory for a minute'
   if (value.state === 'tenant')
-    return `Not asked: the ${value.resolver} resolver found a seeded port first`
-  if (value.state === 'apex' && value.subdomain)
-    return `Not asked: ${value.reserved ? 'a reserved' : 'an apex'} subdomain never reaches a resolver`
+    return 'Not asked: a static address matched'
+  if (value.state === 'reserved')
+    return 'Not asked: a reserved subdomain never reaches a resolver'
   if (value.state === 'apex')
-    return 'Asked, as for every host that is no seeded port, and no port has the root domain'
-  return 'No port, seeded or founded, has this host'
-}
-
-function describeScope({ page, rule }: { page?: TenancyScope, rule?: TenancyScope }): string {
-  const parts = [
-    page && `"${page}" from definePageMeta`,
-    rule && `"${rule}" from a route rule`,
-  ].filter(Boolean)
-  return parts.length ? parts.join(', and ') : 'None: every host is served this page'
+    return 'Not asked: this is an apex address'
+  return 'No port has this host'
 }
 
 const rows = computed(() => {
@@ -68,21 +56,23 @@ const rows = computed(() => {
   return [
     { label: 'Host', value: value.host ?? 'None', guide: '/guide/resolving-tenants#host-normalisation' },
     { label: 'State', value: value.state, guide: '/guide/resolving-tenants#outcomes' },
-    { label: 'Matched by', value: matchedBy(value), guide: '/guide/resolving-tenants#resolvers' },
+    { label: 'Matched by', value: matchedBy(value), guide: '/guide/resolving-tenants#known-tenants' },
     {
       label: 'Port',
       value: tenant.value
         ? `${tenant.value.public.name} (${tenant.value.id})`
-        : isOperatorHost(value) ? 'None: the operator host is no port' : 'None: the apex is no port',
+        : isOperatorHost(value) ? 'None: the operator host is no port' : 'None',
       guide: '/guide/tenant-data',
     },
-    {
-      label: 'Path prefix',
-      value: value.state === 'tenant' && value.pathPrefix ? value.pathPrefix : 'None: the host alone names the port',
-      guide: '/guide/path-tenants',
-    },
+    ...(value.state === 'tenant'
+      ? [{
+          label: 'Address',
+          value: value.isPrimary ? 'Primary' : 'Alias',
+          guide: '/guide/resolving-tenants#primary-hosts' as const,
+        }]
+      : []),
     { label: 'Lookup resolver', value: describeLookup(value), guide: '/guide/lookup-resolver#caching' },
-    { label: 'Route scope', value: describeScope(scopes.value), guide: '/guide/route-scoping' },
+    { label: 'Route scope', value: route.meta.tenancy ? `"${route.meta.tenancy}" from definePageMeta` : 'No page scope', guide: '/guide/route-scoping' },
   ] satisfies { label: string, value: string, guide: `/${string}` }[]
 })
 </script>

@@ -91,8 +91,8 @@ describe('a simulated day, played on the server', async () => {
     const sea = new SeaDay(deriveSeaKey(TEST_SEA_SECRET, 'day-seed'), TEST_SEED_DAY, seededPorts.map(port => ({
       id: port.id,
       produces: port.public.produces,
-      wants: port.wants,
-      harbourFee: port.harbourFee,
+      wants: port.private.wants,
+      harbourFee: port.private.harbourFee,
     })), null)
     const captain: CaptainDay = playDay(sea, 'greedy', 'saltwick')
     expect(captain.legs.length).toBeGreaterThan(1)

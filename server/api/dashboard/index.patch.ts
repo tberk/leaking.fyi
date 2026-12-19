@@ -4,9 +4,8 @@ import { readPortSettings } from '../../../shared/utils/harbour-office'
 /**
  * Changes the harbour fee and the flag of this port, for its harbour master
  * only. Each is a pick, as at the harbour office. The lookup resolver's
- * cached answer for the port is dropped with `invalidateTenant()`, so the
- * next request on its host resolves it with the new values, and the cached
- * chart and quays are dropped, so they are drawn with the new flag.
+ * cached answer for the port is dropped with `invalidateTenantLookup()`, so the
+ * next request on its host resolves it with the new values.
  */
 export default defineEventHandler(async (event): Promise<DashboardResponse> => {
   assertSameOrigin(event)
@@ -19,7 +18,6 @@ export default defineEventHandler(async (event): Promise<DashboardResponse> => {
   const row = updatePortSettings(db, id, settings)
   if (!row)
     throw createError({ status: 404, statusText: 'There is no such port' })
-  await invalidateTenant({ id })
-  await dropCachedQuays()
+  await invalidateTenantLookup({ id })
   return toDashboard(db, row, seededSpots())
 })

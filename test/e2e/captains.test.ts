@@ -8,7 +8,6 @@ import { afterAll, describe, expect, it } from 'vitest'
 import type { CaptainResponse } from '../../shared/types/captains'
 import { seededPorts } from '../../server/data/sea'
 import { deriveSessionKey, signCaptainToken } from '../../server/utils/captain-session'
-import { isBayPort } from '../../shared/utils/hosts'
 import type { HostResponse } from '../utils'
 import { fetchWithHost } from '../utils'
 import { setupApp, TEST_SEA_SECRET } from './setup'
@@ -75,7 +74,7 @@ describe('signing on', async () => {
     const cookies = setCookies(res)
     expect(cookies).toHaveLength(1)
     const [pair, ...attributes] = cookies[0]!.split('; ')
-    expect(pair).toMatch(/^__Host-captain=v1\.[\w-]+\.[\w-]+$/)
+    expect(pair).toMatch(/^__Host-captain=v2\.[\w-]+\.[\w-]+$/)
     expect(attributes).toEqual(['Max-Age=2592000', 'Path=/', 'HttpOnly', 'Secure', 'SameSite=Lax'])
   })
 
@@ -88,9 +87,7 @@ describe('signing on', async () => {
     for (const port of seededPorts.filter(port => port.id !== 'saltwick')) {
       const { res, captain } = await captainAt(hostOf(port.id), cookie)
       expect(captain).toBeNull()
-      // The host removes a cookie it cannot use. The bay reads only its own
-      // `__Secure-captain`, so it leaves a `__Host-` one alone.
-      expect(setCookies(res), port.id).toEqual(isBayPort(port.id) ? [] : ['__Host-captain=; Max-Age=0; Path=/; HttpOnly; Secure; SameSite=Lax'])
+      expect(setCookies(res), port.id).toEqual(['__Host-captain=; Max-Age=0; Path=/; HttpOnly; Secure; SameSite=Lax'])
     }
     expect((await captainAt('leaking.fyi', cookie)).res.status).toBe(404)
   })
@@ -142,6 +139,8 @@ describe('signing on', async () => {
     const res = await signOn(saltwick, 'Plucky Seal', { origin: `https://${gullhaven}` })
     expect(res.status).toBe(403)
     expect(setCookies(res)).toEqual([])
+    for (const origin of [`http://${saltwick}`, `https://${saltwick}:4000`, 'null'])
+      expect((await signOn(saltwick, 'Plucky Seal', { origin })).status).toBe(403)
     expect((await signOn(saltwick, 'Plucky Seal', { origin: `https://${saltwick}` })).status).toBe(201)
   })
 

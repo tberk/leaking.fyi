@@ -8,7 +8,7 @@ const port = useTenant()
 const tenancy = useTenancy()
 const route = useRoute()
 const router = useRouter()
-const { chartUrl, pageUrl } = useSeaLinks()
+const { chartUrl } = useSeaLinks()
 const { t } = useI18n()
 
 useSeoMeta({
@@ -53,8 +53,7 @@ async function save() {
   failure.value = null
   try {
     await $fetch<DashboardResponse>('/api/dashboard', { method: 'PATCH', body: settings.value })
-    // A full load, below the prefix of this place.
-    window.location.replace(pageUrl('/dashboard?saved'))
+    window.location.replace('/dashboard?saved')
   }
   catch (caught) {
     const status = (caught as { statusCode?: number }).statusCode
@@ -129,7 +128,7 @@ const coins = (count: number) => coinsAmount(t, count)
         <template #footer>
           <div class="flex flex-wrap gap-2">
             <UButton
-              :to="pageUrl('/')"
+              to="/"
               external
               icon="i-lucide-anchor"
               :label="$t('common.toQuay')"

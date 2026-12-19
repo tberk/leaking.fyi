@@ -21,7 +21,6 @@ describe('a new owner at the same hostname', async () => {
 
   const slug = 'mistholm'
   const host = hostOf(slug)
-  const local = `${slug}.localhost`
   const saltwick = hostOf('saltwick')
 
   async function market(cookie: string): Promise<MarketResponse> {
@@ -49,6 +48,24 @@ describe('a new owner at the same hostname', async () => {
     return foundPort({ name: slug, produces: ['tea', 'timber'] })
   }
 
+  it('omits an unavailable address and refuses the voyage before spending it', async () => {
+    const destination = await foundPort({ name: 'mistbay' })
+    const cookie = await signOn(saltwick)
+    // Model an existing row whose address became reserved in a later build.
+    const db = new Database(path)
+    try {
+      db.prepare('UPDATE ports SET slug = ? WHERE id = ?').run('wrenworth', destination.id)
+      expect((await chartPorts()).some(port => port.id === destination.id)).toBe(false)
+      const res = await requestTicket(saltwick, cookie, destination.id)
+      expect(res.status).toBe(400)
+      expect(await captainAt(saltwick, cookie)).toMatchObject({ port: 'saltwick', voyages: 0, voyage: null })
+    }
+    finally {
+      db.prepare('UPDATE ports SET slug = ? WHERE id = ?').run(destination.slug, destination.id)
+      db.close()
+    }
+  })
+
   it('keeps identity, links and stock through restart, then isolates the next founding even from a late cache fill', async () => {
     const first = await foundPort({ name: slug })
     const captain = await signOn(host)
@@ -58,49 +75,35 @@ describe('a new owner at the same hostname', async () => {
 
     expect(await market(captain)).toEqual(traded)
     expect((await chartPorts()).at(-1)).toMatchObject({ id: first.id, public: { slug, name: 'Mistholm' } })
-    for (const [root, url] of [[APEX, `https://${host}/`], ['localhost:3000', `http://${local}:3000/`]] as const) {
-      const chart = (await fetchWithHost('/', root, html)).body
-      expect(chart).toContain(`href="${url}"`)
-      expect(chart).toContain(`data-chart-port="${first.id}"`)
-    }
+    const chart = (await fetchWithHost('/', APEX, html)).body
+    expect(chart).toContain(`href="https://${host}/"`)
+    expect(chart).toContain(`data-chart-port="${first.id}"`)
     const before = await fetchWithHost('/', host, html)
     expect(before.body).toContain(`data-port="${first.id}"`)
     const image = readOgImage(before.body)
     expect(image).toBeTruthy()
-    expect((await fetchWithHost('/_payload.json', APEX)).body).toContain(first.id)
-    // The quay payload holds only today's event. Its tenant is in the HTML.
-    expect((await fetchWithHost('/_payload.json', host)).status).toBe(200)
     const sender = await signOn(saltwick)
     const bound = await ticketFor(saltwick, sender, first.id)
 
     await fetchWithHost('/__test/lookup/hold', APEX)
-    // The local request reads the old row. Close and re-found via the
-    // other root while the resolver is still holding that snapshot.
-    const pending = fetchWithHost('/', local, html)
+    const pending = fetchWithHost('/__test/owner', host)
     await fetchWithHost('/__test/lookup/wait', APEX)
     const next = await replaceOwner(first.cookie).finally(() => fetchWithHost('/__test/lookup/release', APEX))
     expect(next.host).toBe(host)
     expect(next.id).not.toBe(first.id)
 
-    expect((await pending).body).toContain(`data-port="${first.id}"`)
-    for (const target of [local, host]) {
-      const quay = await fetchWithHost('/', target, { ...html, 'x-port-id': first.id })
-      expect(quay.body).toContain(`data-port="${next.id}"`)
-      expect(quay.body).not.toContain(first.id)
-      if (target === host) {
-        expect(readOgImage(quay.body)).toBeTruthy()
-        expect(readOgImage(quay.body)).not.toBe(image)
-      }
-      expect((await fetchWithHost('/', target, html)).body).toBe(quay.body)
-    }
-
-    for (const target of [APEX, host]) {
-      const payload = await fetchWithHost('/_payload.json', target)
-      expect(payload.status).toBe(200)
-      if (target === APEX)
-        expect(payload.body).toContain(next.id)
-      expect(payload.body).not.toContain(first.id)
-    }
+    expect(JSON.parse((await pending).body).id).toBe(first.id)
+    const owner = await fetchWithHost('/__test/owner', host)
+    expect(JSON.parse(owner.body).id).toBe(next.id)
+    expect((await fetchWithHost('/__test/owner', host)).body).toBe(owner.body)
+    const quay = await fetchWithHost('/', host, html)
+    expect(quay.body).toContain(`data-port="${next.id}"`)
+    expect(quay.body).not.toContain(first.id)
+    expect(readOgImage(quay.body)).toBeTruthy()
+    expect(readOgImage(quay.body)).not.toBe(image)
+    const updated = await fetchWithHost('/', APEX, html)
+    expect(updated.body).toContain(next.id)
+    expect(updated.body).not.toContain(first.id)
 
     expect(await captainAt(host, captain)).toBeNull()
     expect((await fetchWithHost('/api/dashboard', host, { cookie: first.cookie }, { method: 'DELETE' })).status).toBe(403)

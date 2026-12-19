@@ -8,6 +8,6 @@ import { utcDay } from '../../shared/utils/captains'
 export default defineEventHandler((): TodayResponse => {
   const day = utcDay(new Date())
   const event = seaEventOn(day)
-  const port = event && listPorts().find(port => port.id === event.port)
+  const port = event && listSeededPorts().find(port => port.id === event.port)
   return { day, event: event && port ? { ...event, name: port.public.name } : null }
 })

@@ -17,18 +17,13 @@ import { openToken, signToken, useSeaKey } from './sea-secret'
 export interface HarbourMasterClaims {
   /** The port the cookie makes its bearer harbour master of. */
   port: string
-  /**
-   * The place the cookie was issued for, as for a captain's cookie: a founded
-   * port's host, as the module normalises it. Founded ports are never in the
-   * bay, so the place has no path prefix, and the cookie's `Path` is `/`.
-   */
   host: string
   /** When the cookie was issued, in seconds since the epoch. */
   issuedAt: number
 }
 
 /** The prefix of a harbour master's token, which names its format. */
-const TOKEN_PREFIX = 'h1'
+const TOKEN_PREFIX = 'h2'
 
 /** The harbour master's cookie of a host: `__Host-` needs HTTPS, which `*.localhost` lacks. */
 export function harbourMasterCookie(host: string): { name: string, secure: boolean } {
@@ -78,12 +73,12 @@ function cookieOptions(secure: boolean) {
 
 /** Makes the bearer of this request the harbour master of this port's host. */
 export function startHarbourMasterSession(event: H3Event): void {
-  const { host, place, port } = requirePortHost(event)
+  const { host, port } = requirePortHost(event)
   const key = useHarbourMasterKey()
   if (!key)
     throw createError({ status: 503, statusText: 'The harbour office is closed' })
   const cookie = harbourMasterCookie(host)
-  const claims: HarbourMasterClaims = { port, host: place, issuedAt: Math.floor(Date.now() / 1000) }
+  const claims: HarbourMasterClaims = { port, host, issuedAt: Math.floor(Date.now() / 1000) }
   setCookie(event, cookie.name, signHarbourMasterToken(claims, key), { ...cookieOptions(cookie.secure), maxAge: SESSION_MAX_AGE })
 }
 
@@ -93,13 +88,13 @@ export function startHarbourMasterSession(event: H3Event): void {
  * included, is removed.
  */
 export function readHarbourMasterSession(event: H3Event): { claims: HarbourMasterClaims, row: PortRow } | null {
-  const { host, place, port } = requirePortHost(event)
+  const { host, port } = requirePortHost(event)
   const cookie = harbourMasterCookie(host)
   const token = getCookie(event, cookie.name)
   if (!token)
     return null
   const key = useHarbourMasterKey()
-  const claims = key ? verifyHarbourMasterToken(token, key, { host: place, port, now: new Date() }) : null
+  const claims = key ? verifyHarbourMasterToken(token, key, { host, port, now: new Date() }) : null
   const row = claims ? findFoundedPort(useDatabase(), port) : undefined
   if (claims && row)
     return { claims, row }

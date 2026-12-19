@@ -2,34 +2,26 @@ import { describe, expect, it } from 'vitest'
 import type { VoyageResponse } from '../../shared/types/captains'
 import type { HostLeakReport, SeaLeakSummary } from '../../shared/types/leaks'
 import { readCanonical, readOgImage, readRobotsSitemaps, readSitemapLocs } from '../../server/utils/leaks'
-import { fetchBytesWithHost, fetchWithHost } from '../utils'
+import { fetchWithHost } from '../utils'
 import { captainAt, cookieOf, dock, html, hostOf, json, setCookies, signOn, ticketFor } from './sea'
 import { setupApp } from './setup'
 
-/**
- * The far island: the seeded port Farisle, on a domain of its own outside the
- * sea's root domain. The `customDomain` resolver finds it on
- * `farisle.tberk.com`; on `farisle.leaking.fyi` the `subdomain` resolver
- * finds it too, and the production build sends its pages on to its domain.
- */
 const ISLAND = 'farisle.tberk.com'
 const ISLAND_SUBDOMAIN = 'farisle.leaking.fyi'
 const SALTWICK = 'saltwick.leaking.fyi'
 
 describe('the far island', async () => {
-  // Test builds do not take `$production` from `nuxt.config.ts`, where
-  // production builds send the island's pages on to its domain: as there.
-  await setupApp({ build: 'redirect' })
+  await setupApp()
 
   it('is reached on its own domain from the sea\'s root domain', () => {
     expect(hostOf('farisle')).toBe(ISLAND)
   })
 
-  it('is found by the customDomain resolver on its domain, which names no root domain', async () => {
+  it('has an exact static primary outside the root domain', async () => {
     const res = await fetchWithHost('/__tenancy', ISLAND)
     expect(res.status).toBe(200)
     const { tenancy } = JSON.parse(res.body) as { tenancy: Record<string, unknown> }
-    expect(tenancy).toMatchObject({ state: 'tenant', tenantId: 'farisle', host: ISLAND, resolver: 'customDomain' })
+    expect(tenancy).toMatchObject({ state: 'tenant', tenantId: 'farisle', host: ISLAND, source: 'static', isPrimary: true, address: { domain: ISLAND } })
     expect(tenancy).not.toHaveProperty('rootDomain')
   })
 
@@ -57,34 +49,51 @@ describe('the far island', async () => {
 
     const image = new URL(readOgImage(page.body)!)
     expect(image.host).toBe(ISLAND)
-    const png = await fetchBytesWithHost(`${image.pathname}${image.search}`, ISLAND)
+    const png = await fetchWithHost(`${image.pathname}${image.search}`, ISLAND)
     expect(png.status).toBe(200)
     expect(png.headers['content-type']).toBe('image/png')
   })
 
-  it('sends a page requested on its subdomain to its domain, path and query kept', async () => {
-    for (const path of ['/', '/market', '/no-such-page?from=chart']) {
-      const res = await fetchWithHost(path, ISLAND_SUBDOMAIN, html)
-      expect(res.status, path).toBe(302)
-      expect(res.headers.location).toBe(`https://${ISLAND}${path}`)
-      expect(String(res.headers.vary)).toMatch(/\baccept\b/i)
+  it('moves only GET and HEAD documents, without copying the query', async () => {
+    for (const method of ['GET', 'HEAD']) {
+      for (const path of ['/', '/market']) {
+        const res = await fetchWithHost(`${path}?from=chart`, ISLAND_SUBDOMAIN, html, { method })
+        expect(res.status).toBe(302)
+        expect(res.headers.location).toBe(`https://${ISLAND}${path}`)
+        expect(res.headers['cache-control']).toContain('no-store')
+        expect(String(res.headers.vary)).toMatch(/accept/i)
+      }
     }
+    expect((await fetchWithHost('/missing', ISLAND_SUBDOMAIN, html)).status).toBe(404)
+    for (const path of ['/?ticket=secret', '/_payload.json', '/__tenancy', '/api/ports'])
+      expect((await fetchWithHost(path, ISLAND_SUBDOMAIN, html)).headers.location).toBeUndefined()
+    expect((await fetchWithHost('/', ISLAND_SUBDOMAIN, { accept: 'text/html;q=0' })).status).toBe(200)
   })
 
   it('answers API calls on its subdomain without sending them on', async () => {
     const tenancy = await fetchWithHost('/__tenancy', ISLAND_SUBDOMAIN)
     expect(tenancy.status).toBe(200)
-    expect(JSON.parse(tenancy.body).tenancy).toMatchObject({ state: 'tenant', tenantId: 'farisle', resolver: 'subdomain', rootDomain: 'leaking.fyi' })
+    expect(JSON.parse(tenancy.body).tenancy).toMatchObject({ state: 'tenant', tenantId: 'farisle', source: 'static', isPrimary: false, rootDomain: 'leaking.fyi' })
 
     // As the browser's `$fetch` asks: JSON, not HTML.
     const captain = await fetchWithHost('/api/captain', ISLAND_SUBDOMAIN, { accept: 'application/json' })
     expect(captain.status).toBe(200)
     expect(JSON.parse(captain.body)).toEqual({ captain: null })
-    expect(String(captain.headers.vary)).toMatch(/\baccept\b/i)
 
     // A post is never sent on, whatever it accepts.
     const signOnThere = await fetchWithHost('/api/captain', ISLAND_SUBDOMAIN, { ...json, accept: 'text/html' }, { method: 'POST', body: '{}' })
     expect(signOnThere.status).toBe(400)
+  })
+
+  it('keeps sessions and ticket handlers on the requested alias', async () => {
+    const cookie = await signOn(ISLAND_SUBDOMAIN)
+    expect(await captainAt(ISLAND_SUBDOMAIN, cookie)).toMatchObject({ port: 'farisle' })
+    expect(await captainAt(ISLAND, cookie)).toBeNull()
+    for (const path of ['/dock', '/harbour-master']) {
+      const res = await fetchWithHost(`${path}?ticket=invalid`, ISLAND_SUBDOMAIN, html)
+      expect(res.status).toBe(303)
+      expect(res.headers.location).toMatch(/^\/turned-away\?reason=invalid/)
+    }
   })
 
   it('does not send pages of the other ports anywhere', async () => {
@@ -135,12 +144,6 @@ describe('the far island', async () => {
     const res = await fetchWithHost('/', 'leaking.fyi', html)
     expect(res.body).toContain(`href="https://${ISLAND}/"`)
     expect(res.body).toContain('data-testid="island-port"')
-  })
-
-  it('is reached on its subdomain under any other root domain, which its domain does not lead to', async () => {
-    const res = await fetchWithHost('/', 'localhost', html)
-    expect(res.body).toContain('href="http://farisle.localhost/"')
-    expect(res.body).not.toContain(ISLAND_SUBDOMAIN)
   })
 
   it('passes the leak report on its domain, its cookie refused on its subdomain too', async () => {

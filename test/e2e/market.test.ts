@@ -54,7 +54,7 @@ async function trade(host: string, cookie: string, good: GoodId, side: TradeSide
 describe('the market', async () => {
   await setupApp({ runtimeConfig: { seaEvent: 'storm:gullhaven' } })
 
-  it('tells every host today\'s event and its port, in the cached chart and quay too', async () => {
+  it('tells every host today\'s event and its port, in the chart and quay too', async () => {
     for (const host of ['leaking.fyi', saltwick, gullhaven]) {
       const res = await fetchWithHost('/api/today', host)
       expect(JSON.parse(res.body) as TodayResponse).toEqual({ day: today(), event: { kind: 'storm', port: 'gullhaven', name: 'Gullhaven' } })
@@ -107,7 +107,7 @@ describe('the market', async () => {
     expect(page.body).toContain('data-market-board')
     expect(page.body).toContain(`Buy for ${salt.buy}`)
     for (const port of seededPorts)
-      expect(page.body).not.toContain(port.canary)
+      expect(page.body).not.toContain(port.private.canary)
   })
 
   it('buys cheap in one port and sells dear in another, for a profit', async () => {
@@ -266,7 +266,7 @@ describe('a sea without a pinned seed day, as in production', async () => {
     const market = await openMarket(saltwick, await signOn(saltwick))
     const seed = deriveSeaKey(TEST_SEA_SECRET, 'day-seed')
     const port = seededPorts.find(entry => entry.id === 'saltwick')!
-    const drawn = (day: string) => dayMarket(seed, day, { id: port.id, produces: port.public.produces, wants: port.wants, charter: port.charter }, null)
+    const drawn = (day: string) => dayMarket(seed, day, { id: port.id, produces: port.public.produces, wants: port.private.wants, charter: port.private.charter }, null)
     const prices = (day: string) => market.goods.map(({ good, stock }) => [good, buyPrice(drawn(day)[good], stock), sellPrice(drawn(day)[good], stock)])
 
     expect(market.goods.map(({ good, buy, sell }) => [good, buy, sell])).toEqual(prices(market.day))

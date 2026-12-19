@@ -24,7 +24,7 @@ describe('founding tickets', () => {
 
   it('read back on the host and port they name, for a minute', () => {
     expect(FOUNDING_TICKET_LIFETIME).toBe(60)
-    expect(ticket).toMatch(/^f1\.[\w-]+\.[\w-]+$/)
+    expect(ticket).toMatch(/^f2\.[\w-]+\.[\w-]+$/)
     expect(verifyFoundingTicket(ticket, key, at)).toEqual({ ok: true, claims })
     expect(verifyFoundingTicket(ticket, key, { ...at, now: new Date((claims.expiresAt - 1) * 1000) }).ok).toBe(true)
   })

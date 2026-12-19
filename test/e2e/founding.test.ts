@@ -6,10 +6,12 @@ import type { HostLeakReport, SeaLeakSummary } from '../../shared/types/leaks'
 import type { MarketResponse } from '../../shared/types/market'
 import { FOUNDED_PORTS_LIMIT, freeAnchorages } from '../../shared/utils/harbour-office'
 import { PORT_NAME_HEADS, PORT_NAME_TAILS } from '../../shared/utils/port-names'
+import { dayMarket, sellPrice } from '../../server/utils/economy'
+import { deriveSeaKey } from '../../server/utils/sea-secret'
 import { seededPorts } from '../../server/data/sea'
 import { fetchWithHost } from '../utils'
 import { captainAt, cookieOf, hostOf, html, json, setCookies, signOn, trade, voyage } from './sea'
-import { setupApp } from './setup'
+import { setupApp, TEST_SEA_SECRET, TEST_SEED_DAY } from './setup'
 import { inHtml, translator } from '../i18n'
 
 const APEX = 'leaking.fyi'
@@ -93,6 +95,14 @@ describe('founding a port', async () => {
     expect(page.body).toContain('data-testid="harbour-office"')
   })
 
+  it('refuses a founding when the directory refuses its destination', async () => {
+    const res = await requestFounding(await aFounding({ name: 'wrenworth' }), { 'cf-connecting-ip': '203.0.113.7' })
+    expect(res.status).toBe(503)
+    expect(JSON.parse(res.body)).not.toHaveProperty('port')
+    expect((await officeStatus()).founded).toBe(0)
+    expect(await ports()).toHaveLength(seededPorts.length)
+  })
+
   it('founds a port whose host was uncharted waters a moment before, and finds it at once', async () => {
     const founding = await aFounding()
     slug = founding.name
@@ -114,22 +124,22 @@ describe('founding a port', async () => {
     const url = new URL(founded.answer.url)
     expect(`${url.host}${url.pathname}`).toBe(`${host}/harbour-master`)
 
-    // `invalidateTenant()` dropped the cached answer: the next request finds the port.
+    // `invalidateTenantLookup()` dropped the cached answer: the next request finds the port.
     const quay = await fetchWithHost('/', host, html)
     expect(quay.status).toBe(200)
     expect(quay.body).toContain(`data-port="${port}"`)
     expect(quay.body).toContain(translator('nl')('quay.founded'))
     const tenancy = JSON.parse((await fetchWithHost('/__tenancy', host)).body) as { tenancy: Record<string, unknown> }
-    expect(tenancy.tenancy).toMatchObject({ state: 'tenant', tenantId: port, resolver: 'lookup', rootDomain: APEX, subdomain: slug })
+    expect(tenancy.tenancy).toMatchObject({ state: 'tenant', tenantId: port, source: 'lookup', rootDomain: APEX, subdomain: slug })
     const local = await fetchWithHost('/__tenancy', `${slug}.localhost`)
-    expect(JSON.parse(local.body).tenancy).toMatchObject({ tenantId: port, rootDomain: 'localhost', subdomain: slug })
+    expect(local.status).toBe(404)
     expect((await fetchWithHost('/', hostOf(port), html)).status).toBe(404)
   })
 
   it('puts the port on the chart at once, after the seeded ports', async () => {
     const sea = await ports()
     expect(sea.map(entry => entry.id)).toEqual([...seededPorts.map(entry => entry.id), port])
-    expect(sea.at(-1)).toEqual({ id: port, public: expect.objectContaining({ slug, founded: true }) })
+    expect(sea.at(-1)).toEqual({ id: port, url: `https://${host}/`, public: expect.objectContaining({ slug, founded: true }) })
     const chart = (await fetchWithHost('/', APEX, html)).body
     expect(chart).toContain(`href="https://${host}/"`)
     expect(chart).not.toContain(hostOf(port))
@@ -147,7 +157,7 @@ describe('founding a port', async () => {
     expect(cookies).toHaveLength(1)
     const [pair, ...attributes] = cookies[0]!.split('; ')
     // On the live domain, so with the prefix that only a host-only, secure cookie may carry.
-    expect(pair).toMatch(/^__Host-harbourmaster=h1\./)
+    expect(pair).toMatch(/^__Host-harbourmaster=h2\./)
     expect(attributes).toEqual(expect.arrayContaining(['Path=/', 'HttpOnly', 'Secure', 'SameSite=Lax']))
     expect(attributes.some(attribute => attribute.startsWith('Domain='))).toBe(false)
 
@@ -190,8 +200,18 @@ describe('founding a port', async () => {
 
     const market = JSON.parse((await fetchWithHost('/api/market', host, { cookie })).body) as MarketResponse
     expect(market).toMatchObject({ port, fee: 3, rumour: null })
-    // Salt is wanted here: dear.
-    expect(market.goods.find(good => good.good === 'salt')!.sell).toBeGreaterThan(market.goods.find(good => good.good === 'iron')!.sell)
+    // The new UUID changes the draw. Salt and iron can have the same
+    // rounded price even though this port wants salt and produces iron.
+    const prices = dayMarket(deriveSeaKey(TEST_SEA_SECRET, 'day-seed'), TEST_SEED_DAY, {
+      id: port, produces: ['wool', 'iron'], wants: ['salt', 'fish'], charter: false,
+    }, null)
+    for (const id of ['salt', 'iron'] as const) {
+      const expected = prices[id]
+      expect(market.goods.find(good => good.good === id)).toMatchObject({
+        stock: expected.normalStock,
+        sell: sellPrice(expected, expected.normalStock),
+      })
+    }
     const sold = await trade(host, cookie, 'salt', 'sell', 4)
     expect(sold.trade).toMatchObject({ good: 'salt', side: 'sell', units: 4 })
     expect(sold.market.captain.hold.salt ?? 0).toBe(0)

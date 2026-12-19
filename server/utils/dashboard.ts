@@ -25,7 +25,7 @@ export function toDashboard(db: SeaQueries, row: PortRow, seeded: readonly { id:
       wants: row.wants,
       fee: row.harbourFee,
       language: row.language,
-      charter: toFoundedTenant(row).charter,
+      charter: toFoundedTenant(row).private.charter,
       foundedAt: row.foundedAt.toISOString(),
     },
     fees: { earned: row.feesEarned, dockings: row.dockings },

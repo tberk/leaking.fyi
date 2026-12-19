@@ -20,7 +20,7 @@ function refuse(event: H3Event, reason: FoundingTicketRefusal) {
  * without it, and the route rule keeps the referrer and caches out.
  */
 export default defineEventHandler((event) => {
-  const { place, port } = requirePortHost(event)
+  const { host, port } = requirePortHost(event)
 
   const { ticket } = getQuery(event)
   if (typeof ticket !== 'string' || !ticket)
@@ -29,7 +29,7 @@ export default defineEventHandler((event) => {
   if (!key || !useHarbourMasterKey())
     return refuse(event, 'closed')
 
-  const check = verifyFoundingTicket(ticket, key, { host: place, port, now: new Date() })
+  const check = verifyFoundingTicket(ticket, key, { host, port, now: new Date() })
   if (!check.ok)
     return refuse(event, check.reason)
   if (!takeFoundingTicket(useDatabase(), port, check.claims.id))

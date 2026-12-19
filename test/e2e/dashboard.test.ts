@@ -170,7 +170,7 @@ describe('the harbour master\'s dashboard', async () => {
   })
 
   it('changes the fee and the flag, and the port, the chart and the market see both at once', async () => {
-    // The cached quay and chart hold the old flag.
+    // The quay and chart hold the old flag.
     for (const target of [host, APEX]) {
       await fetchWithHost('/', target, html)
       expect((await fetchWithHost('/', target, html)).body).toContain('#0e7490')
@@ -187,7 +187,7 @@ describe('the harbour master\'s dashboard', async () => {
     expect(quay.status).toBe(200)
     expect(quay.body).toContain('--flag:#b91c1c')
     expect(quay.body).not.toContain('#0e7490')
-    // On the chart, in its data and in its cached page.
+    // On the chart, in its data and in its rendered page.
     expect((await chartPorts()).find(entry => entry.id === port)!.public.flag).toBe('#b91c1c')
     const chart = await fetchWithHost('/', APEX, html)
     expect(chart.body).toContain('#b91c1c')
@@ -260,7 +260,7 @@ describe('the harbour master\'s dashboard', async () => {
     expect((await getDashboard(host, master)).status).toBe(404)
     expect((await dock(host, ticket)).status).toBe(404)
 
-    // It is off the chart, in its data and in its cached page.
+    // It is off the chart, in its data and in its rendered page.
     expect((await chartPorts()).map(entry => entry.id)).not.toContain(port)
     expect((await fetchWithHost('/', APEX, html)).body).not.toContain(`data-chart-port="${port}"`)
 

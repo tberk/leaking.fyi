@@ -131,7 +131,7 @@ describe('abandoned ports', async () => {
       expect(quay.body).toContain('Uncharted waters')
       expect((await fetchWithHost('/api/dashboard', port.host, { cookie: port.cookie })).status).toBe(404)
     }
-    // They are off the chart, in its data and in its cached page; the busy port and every seeded port stay.
+    // They are off the chart, in its data and in its rendered page; the busy port and every seeded port stay.
     const sea = (await chartPorts()).map(port => port.id)
     expect(sea).toEqual([...seededPorts.map(port => port.id), busy.id])
     const chart = (await fetchWithHost('/', APEX, html)).body

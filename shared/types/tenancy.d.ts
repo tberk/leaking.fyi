@@ -22,7 +22,7 @@ declare module '#tenancy' {
   }
 
   /** What stays on the server: it never reaches the browser. */
-  interface TenantData {
+  interface TenantPrivateData {
     /** Coins a ship pays to dock. */
     harbourFee: number
     wants: GoodId[]

@@ -12,11 +12,11 @@ import type { ChartPoint } from '#shared/utils/harbour-office'
  * tell where it was tapped.
  */
 const props = defineProps<{
-  ports: PublicTenant[]
+  ports: (PublicTenant & { url: string })[]
   /** The chart's accessible title. */
   title: string
   /** Links each port to its quay when given. */
-  portUrl?: (port: PublicTenant) => string | null
+  linked?: boolean
   /** The port whose host this is, drawn with a ring. */
   here?: string
   /** The ship of the captain signed on at this host. */
@@ -195,13 +195,13 @@ const shipMark = computed(() => {
     />
 
     <component
-      :is="portUrl ? 'a' : 'g'"
+      :is="linked ? 'a' : 'g'"
       v-for="port in ports"
       :key="port.id"
-      :href="portUrl?.(port) ?? undefined"
-      :aria-label="portUrl ? describe(port) : undefined"
+      :href="linked ? port.url : undefined"
+      :aria-label="linked ? describe(port) : undefined"
       class="group"
-      :data-port-link="portUrl ? port.id : undefined"
+      :data-port-link="linked ? port.id : undefined"
       :data-chart-port="port.id"
     >
       <g

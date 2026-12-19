@@ -3,7 +3,7 @@ import type { TodayResponse } from '#shared/types/market'
 
 /**
  * Today's event at sea, the same on every host. Rendered on the server into
- * the cached page: the event and its port are public, its effect on prices
+ * the page: the event and its port are public, its effect on prices
  * is not.
  */
 const { data: today } = await useFetch<TodayResponse>('/api/today', { key: 'today' })

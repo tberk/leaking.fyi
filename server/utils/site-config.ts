@@ -38,7 +38,7 @@ export function hostSiteOf(tenancy: Tenancy | null): HostSite | null {
     return tenancy.host ? { host: tenancy.host, indexable: false } : null
   if (isOperatorHost(tenancy))
     return { ...OPERATOR_SITE, indexable: false }
-  if (tenancy.reserved)
+  if (tenancy.state === 'reserved')
     return { indexable: false }
   return tenancy.subdomain ? { host: tenancy.rootDomain } : null
 }
@@ -47,10 +47,8 @@ export function hostSiteOf(tenancy: Tenancy | null): HostSite | null {
 const DEFAULT_PORTS = new Set(['80', '443'])
 
 /**
- * The origin of `host` for site config, as Nuxt Tenancy works out the one of
- * the host it resolved: `https:` in production, the request's own protocol
- * in development and on a local host, and the port of the request's `Host`
- * header unless it is a default one.
+ * Canonical origin for the app's www and unknown-host overrides.
+ * Keep non-default ports for local testing.
  */
 export function siteOrigin(options: { host: string, hostHeader: string | undefined, requestProtocol: string, production: boolean }): string {
   const { host, hostHeader, requestProtocol, production } = options

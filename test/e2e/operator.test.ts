@@ -69,11 +69,11 @@ async function found(name: string): Promise<FoundingResponse> {
 describe('the operator host', async () => {
   await setupApp()
 
-  it('resolves to the apex state as a reserved subdomain, with no port', async () => {
+  it('resolves as a reserved subdomain, with no port', async () => {
     const res = await fetchWithHost('/__tenancy', OPERATOR)
     const { tenant, tenancy } = JSON.parse(res.body) as { tenant: unknown, tenancy: Record<string, unknown> }
     expect(tenant).toBeNull()
-    expect(tenancy).toEqual({ state: 'apex', tenantId: null, host: OPERATOR, rootDomain: APEX, subdomain: 'harbourmaster', reserved: true })
+    expect(tenancy).toEqual({ state: 'reserved', tenantId: null, host: OPERATOR, rootDomain: APEX, subdomain: 'harbourmaster' })
   })
 
   it('shows the operator view at /, and no sea chart', async () => {
@@ -87,12 +87,12 @@ describe('the operator host', async () => {
 
   it('lists every seeded port by its public data alone, and the counts', async () => {
     const answer = await operator()
-    expect(answer.ports).toEqual(seededPorts.map(port => ({ id: port.id, public: port.public })))
+    expect(answer.ports).toEqual(seededPorts.map(port => ({ id: port.id, public: port.public, url: `https://${hostOf(port.id)}/` })))
     expect(answer.foundedLimit).toBe(200)
     expect(answer.lookup).toMatchObject({ cache: { maxAge: 60, unknownMaxAge: 10, maxEntries: 1000 } })
     const body = JSON.stringify(answer)
     for (const port of seededPorts)
-      expect(body).not.toContain(port.canary)
+      expect(body).not.toContain(port.private.canary)
   })
 
   it('answers its numbers on no other host', async () => {
@@ -127,7 +127,7 @@ describe('the operator host', async () => {
     expect(report.checks.map(check => [check.id, check.status])).toEqual([['cache', 'pass'], ['payload', 'pass'], ['cookie', 'pass'], ['ledger', 'pass'], ['sitemap', 'pass'], ['image', 'pass']])
   })
 
-  it('is never asked of the resolver, though an unknown host and the root domain are', async () => {
+  it('is never asked of the resolver, and neither is the root domain', async () => {
     await clearOfScheduledTasks()
     let before = await stats()
     for (const path of ['/', '/api/ports', '/__tenancy', '/found'])
@@ -139,26 +139,22 @@ describe('the operator host', async () => {
     await fetchWithHost('/', 'www.leaking.fyi', html)
     expect(moved(before, await stats())).toMatchObject({ lookups: 0, calls: 0 })
 
-    // A seeded port is found by the subdomain resolver before the lookup.
+    // A seeded port is found by the static directory before the lookup.
     before = await stats()
     await fetchWithHost('/', hostOf('saltwick'), html)
     expect(moved(before, await stats())).toMatchObject({ lookups: 0, calls: 0 })
 
-    // An unknown host asks the resolver once, then the cache. Asked for JSON:
-    // the error page of an HTML request resolves the host a second time.
     before = await stats()
     expect((await fetchWithHost('/api/ports', 'uncharted.leaking.fyi')).status).toBe(404)
     expect((await fetchWithHost('/api/ports', 'uncharted.leaking.fyi')).status).toBe(404)
     expect(moved(before, await stats())).toEqual({ lookups: 2, calls: 1, hits: 1, ports: 0, empty: 1 })
 
-    // The root domain is asked of the lookup resolver too, as no resolver
-    // before it matches: the cache keeps its "no port here" as well.
     before = await stats()
     await fetchWithHost('/api/ports', APEX)
     await fetchWithHost('/api/ports', APEX)
     const apex = moved(before, await stats())
-    expect(apex.lookups).toBe(2)
-    expect(apex.calls).toBeLessThanOrEqual(1)
+    expect(apex.lookups).toBe(0)
+    expect(apex.calls).toBe(0)
   }, SCHEDULED_TASKS_TEST_TIMEOUT_MS)
 
   it('counts a founded port into the cache, and its requests as hits', async () => {
@@ -169,7 +165,7 @@ describe('the operator host', async () => {
     // Before it is founded, its host is cached as no port.
     let before = await stats()
     expect((await fetchWithHost('/', host, html)).status).toBe(404)
-    // The page and its error page, which resolves the host again, from the cache.
+    // Nuxt's HTML error render resolves the same host again.
     expect(moved(before, await stats())).toEqual({ lookups: 2, calls: 1, hits: 1, ports: 0, empty: 1 })
 
     // Founding drops the cached answer, from the module's cache and the count.
@@ -177,7 +173,7 @@ describe('the operator host', async () => {
     const { port } = await found(name)
     const founded = await stats()
     expect(moved(before, founded)).toMatchObject({ ports: 0, empty: -1 })
-    expect((await operator()).ports.at(-1)).toEqual(port)
+    expect((await operator()).ports.at(-1)).toEqual({ ...port, url: `https://${host}/` })
 
     // The first request asks the resolver, which finds the port; the rest are hits.
     for (let i = 0; i < 4; i++)
