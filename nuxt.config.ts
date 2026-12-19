@@ -1,7 +1,7 @@
 import { fileURLToPath } from 'node:url'
 import { readMigrationFiles } from 'drizzle-orm/migrator'
-import { ROOT_DOMAIN, seededPorts } from './server/data/sea'
-import { customDomainsOf, OPERATOR_SUBDOMAIN } from './shared/utils/hosts'
+import { seededPorts } from './server/data/sea'
+import { customDomainsOf, OPERATOR_SUBDOMAIN, SEA_ROOTS } from './shared/utils/hosts'
 import { PORT_LANGUAGES, SEA_LANGUAGE } from './shared/utils/languages'
 import { SEA_SITE } from './shared/utils/site'
 
@@ -19,8 +19,8 @@ export default defineNuxtConfig({
 
   $development: {
     runtimeConfig: {
-      database: { path: '.data/leaking.db' },
-      leakRuns: { dir: '.data/leaks' },
+      database: { path: '.data/ports.db' },
+      leakRuns: { dir: '.data/leak-runs' },
       // Development only: builds never get it.
       seaSecret: 'development-secret-of-the-sea-not-for-production',
     },
@@ -59,10 +59,10 @@ export default defineNuxtConfig({
   runtimeConfig: {
     // NUXT_DATABASE_PATH. In the image, `/app/data` is a persistent volume. The
     // ports' stock and rumours are kept in it too (`server/plugins/port-storage.ts`).
-    database: { path: 'data/leaking.db' },
+    database: { path: 'data/ports.db' },
     // NUXT_LEAK_RUNS_DIR. Where the leak report's runs across the sea are kept;
     // `:memory:` keeps them as long as the server runs.
-    leakRuns: { dir: 'data/leaks' },
+    leakRuns: { dir: 'data/leak-runs' },
     // NUXT_SEA_SECRET, at least 32 characters. Keys for signing session cookies
     // and docking tickets are derived from it. Without it, captains cannot sign
     // on or sail.
@@ -80,9 +80,10 @@ export default defineNuxtConfig({
   },
 
   routeRules: {
-    // The chart on the apex and the quay on a port. Each host keeps its own
-    // cache entry: the module adds `host` to `cache.varies`.
-    '/': { swr: 60 },
+    // Nuxt Tenancy 0.6 varies the chart and quays by host. Separate owners
+    // too, in case a previous owner's render finishes after invalidation.
+    // The server sets this header in server/middleware/port-homes.ts.
+    '/': { swr: 60, cache: { varies: ['x-port-id'] } },
     // Each host's sitemap, kept apart per host like `/`. Nuxt Tenancy turns
     // off the sitemap module's own cache, which is not kept apart per host,
     // and with that cache off the sitemap module answers `Cache-Control:
@@ -188,7 +189,7 @@ export default defineNuxtConfig({
 
   tenancy: {
     // `localhost` serves the ports in development at `<port>.localhost:3000`.
-    rootDomains: [ROOT_DOMAIN, 'localhost'],
+    rootDomains: SEA_ROOTS,
     // The far island, on a domain of its own: `farisle.tberk.com`.
     customDomains: customDomainsOf(),
     // A port's own domain first, then the seeded ports on their subdomains,

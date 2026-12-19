@@ -62,7 +62,7 @@ defineOgImage('Sea')
         :key="port.id"
       >
         <a
-          :href="portUrl(port.id) ?? undefined"
+          :href="portUrl(port) ?? undefined"
           class="block rounded-lg border border-default p-4 transition-colors hover:bg-elevated"
         >
           <span class="flex items-center gap-2 font-semibold text-highlighted">
@@ -73,7 +73,7 @@ defineOgImage('Sea')
             />
             {{ port.public.name }}
           </span>
-          <span class="mt-1 block font-mono text-xs text-dimmed">{{ portAddress(port.id) }}</span>
+          <span class="mt-1 block font-mono text-xs text-dimmed">{{ portAddress(port.public.slug) }}</span>
           <span class="mt-3 flex flex-wrap gap-2">
             <UBadge
               v-for="good in port.public.produces"
@@ -107,7 +107,7 @@ defineOgImage('Sea')
         <span class="font-mono">path</span> resolver. It shares the capital's origin, so its cookie is kept to its path.
       </p>
       <a
-        :href="portUrl(port.id) ?? undefined"
+        :href="portUrl(port) ?? undefined"
         class="mt-3 block rounded-lg border border-default p-4 transition-colors hover:bg-elevated sm:max-w-[calc((100%-2rem)/3)]"
       >
         <span class="flex items-center gap-2 font-semibold text-highlighted">
@@ -118,7 +118,7 @@ defineOgImage('Sea')
           />
           {{ port.public.name }}
         </span>
-        <span class="mt-1 block font-mono text-xs text-dimmed">{{ portAddress(port.id) }}</span>
+        <span class="mt-1 block font-mono text-xs text-dimmed">{{ portAddress(port.public.slug) }}</span>
         <span class="mt-3 flex flex-wrap gap-2">
           <UBadge
             v-for="good in port.public.produces"
@@ -151,7 +151,7 @@ defineOgImage('Sea')
         <span class="font-mono">customDomain</span> resolver. Its subdomain here sends its pages there.
       </p>
       <a
-        :href="portUrl(port.id) ?? undefined"
+        :href="portUrl(port) ?? undefined"
         class="mt-3 block rounded-lg border border-default p-4 transition-colors hover:bg-elevated sm:max-w-[calc((100%-2rem)/3)]"
       >
         <span class="flex items-center gap-2 font-semibold text-highlighted">
@@ -162,7 +162,7 @@ defineOgImage('Sea')
           />
           {{ port.public.name }}
         </span>
-        <span class="mt-1 block font-mono text-xs text-dimmed">{{ portAddress(port.id) }}</span>
+        <span class="mt-1 block font-mono text-xs text-dimmed">{{ portAddress(port.public.slug) }}</span>
         <span class="mt-3 flex flex-wrap gap-2">
           <UBadge
             v-for="good in port.public.produces"
@@ -197,7 +197,7 @@ defineOgImage('Sea')
           :key="port.id"
         >
           <a
-            :href="portUrl(port.id) ?? undefined"
+            :href="portUrl(port) ?? undefined"
             class="flex items-center gap-2 rounded-md border border-default px-3 py-1.5 text-sm transition-colors hover:bg-elevated"
             :data-founded-port="port.id"
           >

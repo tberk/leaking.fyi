@@ -38,7 +38,7 @@ export interface SeededPort {
   site: PortSite
 }
 
-export const seededPorts: SeededPort[] = [
+const seeds: SeededPort[] = [
   {
     id: 'saltwick',
     public: {
@@ -166,3 +166,9 @@ export const seededPorts: SeededPort[] = [
     site: portSite('Calmcove'),
   },
 ]
+
+// Only seeded ports have permanent names that double as IDs.
+export const seededPorts = seeds.map(port => ({
+  ...port,
+  public: { ...port.public, slug: port.id },
+}))

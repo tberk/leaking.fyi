@@ -10,8 +10,8 @@ useSeoMeta({
   title: () => props.port.public.name,
   description: () => t('quay.description', { port: props.port.public.name }),
 })
-// The port's name on its flag. The flag is in the image's URL, so a new flag is a new image.
-defineOgImage('Sea', { flag: props.port.public.flag })
+// Even with the same flag, a new owner gets a fresh signed image URL.
+defineOgImage('Sea', { flag: props.port.public.flag, portId: props.port.id })
 </script>
 
 <template>

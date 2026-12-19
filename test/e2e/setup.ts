@@ -24,7 +24,10 @@ const builds = {
   standard: {},
   tasks: {
     nitro: {
-      handlers: [{ route: '/__test/tasks/:name', handler: fileURLToPath(new URL('fixtures/run-task.ts', import.meta.url)) }],
+      handlers: [
+        { route: '/__test/tasks/:name', handler: fileURLToPath(new URL('fixtures/run-task.ts', import.meta.url)) },
+        { route: '/__test/lookup/:action', handler: fileURLToPath(new URL('fixtures/hold-lookup.ts', import.meta.url)) },
+      ],
     },
   },
   redirect: { tenancy: { redirectToPrimaryHost: true } },

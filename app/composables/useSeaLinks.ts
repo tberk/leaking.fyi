@@ -1,3 +1,5 @@
+import type { PublicTenant } from '#tenancy'
+
 /**
  * Links between the hosts of the sea. Ports live on hosts of their own, or
  * below a prefix of the root domain in the bay, so a link to one is a plain
@@ -24,13 +26,26 @@ export function useSeaLinks() {
      * host, or its prefix in the bay, without a trailing slash, as its
      * canonical URL and sitemap name it.
      */
-    portUrl: (id: string) => rootDomain.value ? canonicalUrl(`${portBase(requestUrl, id, rootDomain.value)}/`) : null,
+    portUrl: (port: PublicTenant) => rootDomain.value ? canonicalUrl(`${portBase(requestUrl, port.public.slug, rootDomain.value)}/`) : null,
     /** Where a port is, as people read it: its host with the port the request was made on, and its prefix in the bay. */
-    portAddress: (id: string) => {
+    portAddress: (slug: string) => {
       if (!rootDomain.value)
-        return id
-      const url = new URL(portBase(requestUrl, id, rootDomain.value))
+        return slug
+      const url = new URL(portBase(requestUrl, slug, rootDomain.value))
       return url.host + url.pathname.replace(/\/$/, '')
+    },
+  }
+}
+
+/** A voyage can outlive a port. Never construct an address from a missing ID. */
+export function usePortDirectory(ports: Ref<PublicTenant[]>) {
+  const { portUrl } = useSeaLinks()
+  const byId = computed(() => new Map(ports.value.map(port => [port.id, port])))
+  return {
+    portName: (id: string) => byId.value.get(id)?.public.name ?? '—',
+    quayUrl: (id: string) => {
+      const port = byId.value.get(id)
+      return port ? portUrl(port) : null
     },
   }
 }

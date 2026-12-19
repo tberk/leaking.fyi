@@ -32,7 +32,7 @@ async function aFounding(change: Partial<FoundingRequest> = {}): Promise<Foundin
   const seeded = sea.filter(port => !port.public.founded).map(port => port.public.chart)
   const founded = sea.filter(port => port.public.founded).map(port => port.public.chart)
   return {
-    name: NAMES.find(name => !sea.some(port => port.id === name) && !used.has(name))!,
+    name: NAMES.find(name => !sea.some(port => port.public.slug === name) && !used.has(name))!,
     chart: freeAnchorages(seeded, founded)[0]!,
     produces: ['wool', 'iron'],
     wants: ['salt', 'fish'],
@@ -81,6 +81,7 @@ describe('founding a port', async () => {
   })
 
   let port: string
+  let slug: string
   let host: string
   let ticket: string
 
@@ -94,17 +95,21 @@ describe('founding a port', async () => {
 
   it('founds a port whose host was uncharted waters a moment before, and finds it at once', async () => {
     const founding = await aFounding()
-    port = founding.name
-    host = hostOf(port)
+    slug = founding.name
+    host = hostOf(slug)
+    await fetchWithHost('/', APEX, html)
+    expect((await fetchWithHost('/__tenancy', `${slug}.localhost`)).status).toBe(404)
     // The lookup resolver caches "no port here" for this host.
     expect((await fetchWithHost('/', host, html)).status).toBe(404)
     expect((await fetchWithHost('/', host, html)).status).toBe(404)
 
     const founded = await found(founding)
     ticket = founded.ticket
+    port = founded.answer.port.id
+    expect(port).not.toBe(slug)
     expect(founded.answer.port).toEqual({
       id: port,
-      public: { name: port.charAt(0).toUpperCase() + port.slice(1), flag: '#0e7490', chart: founding.chart, produces: ['wool', 'iron'], language: 'nl', founded: true },
+      public: { slug, name: slug.charAt(0).toUpperCase() + slug.slice(1), flag: '#0e7490', chart: founding.chart, produces: ['wool', 'iron'], language: 'nl', founded: true },
     })
     const url = new URL(founded.answer.url)
     expect(`${url.host}${url.pathname}`).toBe(`${host}/harbour-master`)
@@ -115,13 +120,19 @@ describe('founding a port', async () => {
     expect(quay.body).toContain(`data-port="${port}"`)
     expect(quay.body).toContain(translator('nl')('quay.founded'))
     const tenancy = JSON.parse((await fetchWithHost('/__tenancy', host)).body) as { tenancy: Record<string, unknown> }
-    expect(tenancy.tenancy).toMatchObject({ state: 'tenant', tenantId: port, resolver: 'lookup', rootDomain: APEX, subdomain: port })
+    expect(tenancy.tenancy).toMatchObject({ state: 'tenant', tenantId: port, resolver: 'lookup', rootDomain: APEX, subdomain: slug })
+    const local = await fetchWithHost('/__tenancy', `${slug}.localhost`)
+    expect(JSON.parse(local.body).tenancy).toMatchObject({ tenantId: port, rootDomain: 'localhost', subdomain: slug })
+    expect((await fetchWithHost('/', hostOf(port), html)).status).toBe(404)
   })
 
   it('puts the port on the chart at once, after the seeded ports', async () => {
     const sea = await ports()
     expect(sea.map(entry => entry.id)).toEqual([...seededPorts.map(entry => entry.id), port])
-    expect(sea.at(-1)).toEqual({ id: port, public: expect.objectContaining({ founded: true }) })
+    expect(sea.at(-1)).toEqual({ id: port, public: expect.objectContaining({ slug, founded: true }) })
+    const chart = (await fetchWithHost('/', APEX, html)).body
+    expect(chart).toContain(`href="https://${host}/"`)
+    expect(chart).not.toContain(hostOf(port))
     expect(await officeStatus()).toMatchObject({ closed: null, founded: 1 })
   })
 
@@ -240,7 +251,7 @@ describe('founding a port', async () => {
   })
 
   it('refuses a name or a spot that is taken', async () => {
-    const taken = await requestFounding(await aFounding({ name: port }))
+    const taken = await requestFounding(await aFounding({ name: slug }))
     expect(taken.status).toBe(409)
     expect(refusalOf(taken)).toBe('name-taken')
     const seeded = await requestFounding(await aFounding({ name: 'saltwick' }))
@@ -256,7 +267,7 @@ describe('founding a port', async () => {
   it('founds 3 ports an hour from one address, and counts no refused founding', async () => {
     const address = { 'cf-connecting-ip': '203.0.113.7' }
     // A refused founding costs nothing.
-    expect((await requestFounding(await aFounding({ name: port }), address)).status).toBe(409)
+    expect((await requestFounding(await aFounding({ name: slug }), address)).status).toBe(409)
     for (let count = 0; count < 3; count++)
       await found(await aFounding(), address)
     const refused = await requestFounding(await aFounding(), address)
@@ -282,7 +293,7 @@ describe('founding a port', async () => {
     // Every one of them is a port.
     const sea = await ports()
     expect(sea.filter(entry => entry.public.founded)).toHaveLength(FOUNDED_PORTS_LIMIT)
-    expect((await fetchWithHost('/', hostOf(sea.at(-1)!.id), html)).status).toBe(200)
+    expect((await fetchWithHost('/', hostOf(sea.at(-1)!.public.slug), html)).status).toBe(200)
   })
 })
 

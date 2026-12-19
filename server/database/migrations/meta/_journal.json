@@ -5,57 +5,8 @@
     {
       "idx": 0,
       "version": "6",
-      "when": 1797125634898,
-      "tag": "0000_captains",
-      "breakpoints": true
-    },
-    {
-      "idx": 1,
-      "version": "6",
-      "when": 1797128703410,
-      "tag": "0001_voyages",
-      "breakpoints": true
-    },
-    {
-      "idx": 2,
-      "version": "6",
-      "when": 1797251907535,
-      "tag": "0002_trades",
-      "breakpoints": true
-    },
-    {
-      "idx": 3,
-      "version": "6",
-      "when": 1797254286790,
-      "tag": "0003_scores",
-      "breakpoints": true
-    },
-    {
-      "idx": 4,
-      "version": "6",
-      "when": 1797263412999,
-      "tag": "0004_port_storage",
-      "breakpoints": true
-    },
-    {
-      "idx": 5,
-      "version": "6",
-      "when": 1797291885431,
-      "tag": "0005_founded_ports",
-      "breakpoints": true
-    },
-    {
-      "idx": 6,
-      "version": "6",
-      "when": 1797293862781,
-      "tag": "0006_harbour_masters",
-      "breakpoints": true
-    },
-    {
-      "idx": 7,
-      "version": "6",
-      "when": 1797296686503,
-      "tag": "0007_sailed_from",
+      "when": 1797717933500,
+      "tag": "0000_initial",
       "breakpoints": true
     }
   ]

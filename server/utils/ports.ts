@@ -1,5 +1,5 @@
 import type { PublicTenant, Tenant } from '#tenancy'
-import { listFoundedPortRows, toFoundedTenant } from './founded-ports'
+import { findFoundedPort, foundedTenantAt, listFoundedPortRows, toFoundedTenant } from './founded-ports'
 import type { Canary } from './leaks'
 
 /**
@@ -8,6 +8,15 @@ import type { Canary } from './leaks'
  */
 export function listSeededPorts(): readonly Readonly<Tenant>[] {
   return getTenants() ?? []
+}
+
+/** Resolve one current destination from a voyage ID without scanning the whole chart. */
+export function voyageDestination(id: string, rootDomain: string) {
+  const seed = listSeededPorts().find(port => port.id === id)
+  if (seed)
+    return seed
+  const row = findFoundedPort(useDatabase(), id)
+  return row ? foundedTenantAt(row, rootDomain) : null
 }
 
 /**

@@ -130,8 +130,8 @@ test('speaks English on the apex, on an English port and in uncharted waters', a
 
 test('runs a German founded port\'s dashboard in German', async ({ page }) => {
   // Founded through the harbour office's API, as the form does, at a free name and spot.
-  const sea = await (await page.request.get(`${apex}/api/ports`)).json() as { id: string, public: { chart: { x: number, y: number }, founded?: true } }[]
-  const taken = new Set(sea.map(entry => entry.id))
+  const sea = await (await page.request.get(`${apex}/api/ports`)).json() as { public: { slug: string, chart: { x: number, y: number }, founded?: true } }[]
+  const taken = new Set(sea.map(entry => entry.public.slug))
   const names = PORT_NAME_HEADS.flatMap(head => PORT_NAME_TAILS.map(tail => head + tail)).filter(name => !taken.has(name))
   const spots = freeAnchorages(sea.filter(entry => !entry.public.founded).map(entry => entry.public.chart), sea.filter(entry => entry.public.founded).map(entry => entry.public.chart))
   const founding: FoundingRequest = {

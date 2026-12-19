@@ -31,7 +31,7 @@ export default defineEventHandler((event) => {
     return refuse(event, 'closed')
 
   const now = new Date()
-  const check = verifyTicket(ticket, key, { host: place, now })
+  const check = verifyTicket(ticket, key, { host: place, port, now })
   if (!check.ok)
     return refuse(event, check.reason, check.reason === 'invalid' ? undefined : check.claims.from)
 

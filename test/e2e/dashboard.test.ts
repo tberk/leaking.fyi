@@ -46,19 +46,20 @@ describe('the harbour master\'s dashboard', async () => {
   })
 
   let port: string
+  let slug: string
   let host: string
   let master: string
   let canary: RegExp
 
   it('shows the harbour master the port, its server-only data included, and no canary', async () => {
-    ({ id: port, host, cookie: master } = await foundPort())
+    ({ id: port, slug, host, cookie: master } = await foundPort())
     canary = new RegExp(`canary-${port}-`)
 
     const dashboard = await dashboardOf(host, master)
     expect(dashboard).toEqual({
       port: {
         id: port,
-        name: port.charAt(0).toUpperCase() + port.slice(1),
+        name: slug.charAt(0).toUpperCase() + slug.slice(1),
         flag: '#0e7490',
         chart: expect.any(Object),
         produces: ['wool', 'iron'],
@@ -242,7 +243,12 @@ describe('the harbour master\'s dashboard', async () => {
     const movedTo = nearest === 'saltwick'
       ? [{ port: 'saltwick', ships: 4 }]
       : [{ port: nearest, ships: 2 }, { port: 'saltwick', ships: 2 }].sort((a, b) => a.port.localeCompare(b.port))
-    expect(closed).toEqual({ closed: port, moved: 4, movedTo, turnedBack: 1 })
+    expect(closed).toEqual({
+      closed: port,
+      moved: 4,
+      movedTo: movedTo.map(entry => ({ ...entry, name: seededPorts.find(seed => seed.id === entry.port)!.public.name })),
+      turnedBack: 1,
+    })
     // The harbour master's cookie goes with it.
     expect(setCookies(res).some(cookie => /^harbourmaster=;|^__Host-harbourmaster=;/.test(cookie))).toBe(true)
 
@@ -269,11 +275,11 @@ describe('the harbour master\'s dashboard', async () => {
 
   it('founds no port of that name while it rests', async () => {
     const office = JSON.parse((await fetchWithHost('/api/harbour-office', APEX)).body) as HarbourOfficeStatus
-    expect(office.retired).toEqual([port])
+    expect(office.retired).toEqual([slug])
     const sea = await chartPorts()
     const seeded = sea.filter(entry => !entry.public.founded).map(entry => entry.public.chart)
     const founded = sea.filter(entry => entry.public.founded).map(entry => entry.public.chart)
-    const again: FoundingRequest = { name: port, chart: freeAnchorages(seeded, founded)[0]!, produces: ['wool', 'iron'], wants: ['salt', 'fish'], flag: '#0e7490', language: 'en', fee: 3 }
+    const again: FoundingRequest = { name: slug, chart: freeAnchorages(seeded, founded)[0]!, produces: ['wool', 'iron'], wants: ['salt', 'fish'], flag: '#0e7490', language: 'en', fee: 3 }
     const res = await fetchWithHost('/api/harbour-office', APEX, json, { method: 'POST', body: JSON.stringify(again) })
     expect(res.status).toBe(409)
     expect(refusalOf(res)).toBe('name-taken')

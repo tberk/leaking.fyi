@@ -79,7 +79,7 @@ function resolverOf(port: PublicTenant): string {
     return 'lookup'
   if (isBayPort(port.id))
     return 'path'
-  return portAddress(port.id) === portDomainOf(port.id) ? 'customDomain' : 'subdomain'
+  return portAddress(port.public.slug) === portDomainOf(port.id) ? 'customDomain' : 'subdomain'
 }
 
 function formatTime(iso: string): string {
@@ -254,7 +254,7 @@ defineOgImage('Sea')
                 class="py-2.5 pr-3 font-normal"
               >
                 <a
-                  :href="portUrl(port.id) ?? undefined"
+                  :href="portUrl(port) ?? undefined"
                   class="flex items-center gap-2 font-medium text-highlighted hover:underline"
                 >
                   <span
@@ -264,10 +264,10 @@ defineOgImage('Sea')
                   />
                   {{ port.public.name }}
                 </a>
-                <span class="mt-0.5 block font-mono text-xs text-dimmed sm:hidden">{{ portAddress(port.id) }}</span>
+                <span class="mt-0.5 block font-mono text-xs text-dimmed sm:hidden">{{ portAddress(port.public.slug) }}</span>
               </th>
               <td class="hidden py-2.5 pr-3 font-mono text-xs text-muted sm:table-cell">
-                {{ portAddress(port.id) }}
+                {{ portAddress(port.public.slug) }}
               </td>
               <td class="py-2.5 pr-3">
                 <UBadge

@@ -10,7 +10,9 @@
  * The operator host shows the cache's numbers, which the module counts
  * (`getTenantCacheStats()`).
  */
-export default defineTenantResolver((_host, _event, { subdomain }) => {
-  const row = subdomain ? findFoundedPort(useDatabase(), subdomain) : undefined
-  return row ? toFoundedTenant(row) : null
+export default defineTenantResolver((_host, _event, { rootDomain, subdomain }) => {
+  if (!rootDomain || !subdomain)
+    return null
+  const row = findFoundedPortBySlug(useDatabase(), subdomain)
+  return row ? foundedTenantAt(row, rootDomain) : null
 })

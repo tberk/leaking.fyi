@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import type { FoundingRequest } from '../../shared/types/harbour-office'
+import type { FoundingRequest, FoundingResponse } from '../../shared/types/harbour-office'
 import type { HostLeakReport } from '../../shared/types/leaks'
 import type { LookupStats, OperatorResponse } from '../../shared/types/operator'
 import { freeAnchorages } from '../../shared/utils/harbour-office'
@@ -49,7 +49,7 @@ function moved(before: LookupStats, after: LookupStats) {
   }
 }
 
-async function found(name: string): Promise<void> {
+async function found(name: string): Promise<FoundingResponse> {
   const res = await fetchWithHost('/api/harbour-office', APEX, json, {
     method: 'POST',
     body: JSON.stringify({
@@ -63,6 +63,7 @@ async function found(name: string): Promise<void> {
     } satisfies FoundingRequest),
   })
   expect(res.status).toBe(201)
+  return JSON.parse(res.body) as FoundingResponse
 }
 
 describe('the operator host', async () => {
@@ -173,10 +174,10 @@ describe('the operator host', async () => {
 
     // Founding drops the cached answer, from the module's cache and the count.
     before = await stats()
-    await found(name)
+    const { port } = await found(name)
     const founded = await stats()
     expect(moved(before, founded)).toMatchObject({ ports: 0, empty: -1 })
-    expect((await operator()).ports.at(-1)).toEqual({ id: name, public: expect.objectContaining({ founded: true }) })
+    expect((await operator()).ports.at(-1)).toEqual(port)
 
     // The first request asks the resolver, which finds the port; the rest are hits.
     for (let i = 0; i < 4; i++)

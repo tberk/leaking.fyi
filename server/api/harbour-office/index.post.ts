@@ -37,16 +37,16 @@ export default defineEventHandler(async (event): Promise<FoundingResponse> => {
   if (!result.ok)
     refuse(result.reason)
 
-  // The host may have been asked about before, and its "no port here" cached.
-  const host = portHost(result.row.id, rootDomain)
-  await invalidateTenant({ host })
+  const port = foundedTenantAt(result.row, rootDomain)
+  // Misses have no tenant ID. Invalidate each host this directory serves.
+  await Promise.all(SEA_ROOTS.map(root => invalidateTenant({ host: portHost(result.row.slug, root) })))
+  await dropCachedQuays()
 
   const expiresAt = Math.floor(now.getTime() / 1000) + FOUNDING_TICKET_LIFETIME
-  const ticket = signFoundingTicket({ id: result.ticket, port: result.row.id, host: portPlace(result.row.id, rootDomain), expiresAt }, key)
-  const url = new URL(`${portBase(getRequestURL(event), result.row.id, rootDomain)}/harbour-master`)
+  const ticket = signFoundingTicket({ id: result.ticket, port: port.id, host: port.primary.domain, expiresAt }, key)
+  const url = new URL('/harbour-master', originFor(getRequestURL(event), port.primary.domain))
   url.searchParams.set('ticket', ticket)
 
-  const port = toFoundedTenant(result.row)
   setResponseStatus(event, 201)
   return { port: { id: port.id, public: port.public }, url: url.href, expiresAt: new Date(expiresAt * 1000).toISOString() }
 })
