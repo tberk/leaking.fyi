@@ -92,7 +92,7 @@ describe('signing on', async () => {
     expect((await captainAt('leaking.fyi', cookie)).res.status).toBe(404)
   })
 
-  it('never puts the captain in the cached quay', async () => {
+  it('never puts the captain in the public quay', async () => {
     const cookie = cookieOf(await signOn(saltwick, 'Mossy Walrus'))
     for (let i = 0; i < 2; i++) {
       const res = await fetchWithHost('/', saltwick, { cookie })

@@ -102,6 +102,7 @@ describe('founding a port', () => {
       },
       site: {
         name: 'Alderbay',
+        defaultLocale: 'de',
         description: 'The port of Alderbay on leaking.fyi, a trading game in which every port is a tenant.',
         indexable: false,
       },

@@ -2,8 +2,8 @@ import type { HarbourMasterResponse } from '../../shared/types/harbour-office'
 
 /**
  * Whether this browser holds the harbour master's cookie of this port's host.
- * The quay is cached per host, not per cookie, so it asks in the browser. A
- * cookie is issued again while its holder keeps coming back.
+ * The public quay asks in the browser to keep credentials out of its HTML.
+ * Returning harbour masters get a fresh cookie when the session needs it.
  */
 export default defineEventHandler((event): HarbourMasterResponse => {
   const session = readHarbourMasterSession(event)

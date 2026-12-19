@@ -4,7 +4,7 @@ import { join } from 'node:path'
 import { startServer } from '@nuxt/test-utils/e2e'
 import Database from 'better-sqlite3'
 import { afterAll, describe, expect, it } from 'vitest'
-import { readOgImage, readTideMark, TIDE_PATHS } from '../../server/utils/leaks'
+import { readCanonical, readOgImage, readSitemapGeneratedAt, readSitemapLocs, readTideMark, TIDE_PATHS } from '../../server/utils/leaks'
 import { NORMAL_STOCK } from '../../server/utils/economy'
 import type { MarketResponse } from '../../shared/types/market'
 import { RETIRED_NAME_REST_MS } from '../../shared/utils/harbour-office'
@@ -29,10 +29,44 @@ describe('a new owner at the same hostname', async () => {
     return JSON.parse(res.body) as MarketResponse
   }
 
-  async function replaceOwner(cookie: string) {
+  async function publication(language: string) {
+    const [page, bootstrap, xml, robots] = await Promise.all([
+      fetchWithHost('/', host, html),
+      fetchWithHost('/__tenancy', host),
+      fetchWithHost('/sitemap.xml', host),
+      fetchWithHost('/robots.txt', host),
+    ])
+    expect(page.status).toBe(200)
+    expect(page.body).toContain(`lang="${language}"`)
+    expect(readCanonical(page.body)).toBe(`https://${host}/`)
+    expect(page.headers['x-robots-tag']).toMatch(/^noindex/)
+    expect(JSON.parse(bootstrap.body).site).toMatchObject({ defaultLocale: language, indexable: false })
+    expect(robots.body).toMatch(/^Disallow:\s*\/\s*$/m)
+    expect(xml.headers['cache-control']).toContain('no-store')
+    expect(readSitemapLocs(xml.body)).toEqual([`https://${host}/`, `https://${host}/tides`])
+    const generated = readSitemapGeneratedAt(xml.body)
+    expect(generated).toBeTruthy()
+    const image = new URL(readOgImage(page.body)!)
+    expect(image.origin).toBe(`https://${host}`)
+    const path = image.pathname + image.search
+    const png = await fetchWithHost(path, host)
+    expect(png.status).toBe(200)
+    expect(png.headers['content-type']).toBe('image/png')
+    expect(png.headers['x-og-cache']).toBe('MISS')
+    const warm = await fetchWithHost(path, host)
+    expect(warm.headers['x-og-cache']).toBe('HIT')
+    expect(warm.bytes.equals(png.bytes)).toBe(true)
+    return { body: page.body, path, generated }
+  }
+
+  async function replaceOwner(cookie: string, previousImage: string) {
     const closed = await fetchWithHost('/api/dashboard', host, { cookie }, { method: 'DELETE' })
     expect(closed.status).toBe(200)
-    expect((await fetchWithHost('/', host, html)).status).toBe(404)
+    for (const path of ['/', '/sitemap.xml', '/robots.txt', previousImage]) {
+      const absent = await fetchWithHost(path, host)
+      expect(absent.status, path).toBe(404)
+      expect(absent.headers['cache-control'], path).toContain('no-store')
+    }
     const status = JSON.parse((await fetchWithHost('/api/harbour-office', APEX)).body)
     expect(status.retired).toEqual([slug])
 
@@ -45,7 +79,7 @@ describe('a new owner at the same hostname', async () => {
     finally {
       db.close()
     }
-    return foundPort({ name: slug, produces: ['tea', 'timber'] })
+    return foundPort({ name: slug, language: 'nl', produces: ['tea', 'timber'] })
   }
 
   it('omits an unavailable address and refuses the voyage before spending it', async () => {
@@ -78,10 +112,8 @@ describe('a new owner at the same hostname', async () => {
     const chart = (await fetchWithHost('/', APEX, html)).body
     expect(chart).toContain(`href="https://${host}/"`)
     expect(chart).toContain(`data-chart-port="${first.id}"`)
-    const before = await fetchWithHost('/', host, html)
+    const before = await publication('en')
     expect(before.body).toContain(`data-port="${first.id}"`)
-    const image = readOgImage(before.body)
-    expect(image).toBeTruthy()
     const sender = await signOn(saltwick)
     const bound = await ticketFor(saltwick, sender, first.id)
 
@@ -90,7 +122,7 @@ describe('a new owner at the same hostname', async () => {
     await fetchWithHost('/__test/lookup/hold', APEX)
     const pending = fetchWithHost('/tides', host, html)
     await fetchWithHost('/__test/lookup/wait', APEX)
-    const next = await replaceOwner(first.cookie).finally(() => fetchWithHost('/__test/lookup/release', APEX))
+    const next = await replaceOwner(first.cookie, before.path).finally(() => fetchWithHost('/__test/lookup/release', APEX))
     expect(next.host).toBe(host)
     expect(next.id).not.toBe(first.id)
 
@@ -102,11 +134,15 @@ describe('a new owner at the same hostname', async () => {
       expect(owner.body).not.toContain(first.id)
       expect((await fetchWithHost(path, host)).body).toBe(owner.body)
     }
-    const quay = await fetchWithHost('/', host, html)
+    expect(late.body).toContain('lang="en"')
+    expect((await fetchWithHost('/tides', host, html)).body).toContain('lang="nl"')
+    // Same name and flag. Only the durable ID distinguishes the signed images.
+    const quay = await publication('nl')
     expect(quay.body).toContain(`data-port="${next.id}"`)
     expect(quay.body).not.toContain(first.id)
-    expect(readOgImage(quay.body)).toBeTruthy()
-    expect(readOgImage(quay.body)).not.toBe(image)
+    expect(quay.generated).not.toBe(before.generated)
+    expect(quay.path).not.toBe(before.path)
+    expect((await fetchWithHost(before.path, host)).status).toBe(404)
     const updated = await fetchWithHost('/', APEX, html)
     expect(updated.body).toContain(next.id)
     expect(updated.body).not.toContain(first.id)

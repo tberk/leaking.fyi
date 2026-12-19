@@ -12,13 +12,7 @@ export default defineEventHandler((event) => {
   const { host, ...rest } = site
   updateSiteConfig(event, {
     _context: 'leaking.fyi:host',
-    ...(host && {
-      url: siteOrigin({
-        host,
-        hostHeader: getRequestHeader(event, 'host'),
-        requestProtocol: getRequestURL(event).protocol,
-      }),
-    }),
+    ...(host && { url: originFor(getRequestURL(event, { xForwardedProto: true, xForwardedHost: false }), host) }),
     ...rest,
   })
 })

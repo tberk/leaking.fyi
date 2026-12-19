@@ -38,7 +38,7 @@ export function toFoundedTenant(row: PortRow): Tenant {
       canary: row.canary,
     },
     // Out of search engines: a founded port is a visitor's, and may be gone within a day.
-    site: portSite(name, { founded: true }),
+    site: portSite({ name, language: row.language, founded: true }),
   }
 }
 

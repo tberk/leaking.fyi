@@ -32,6 +32,22 @@ describe('a language per port', async () => {
       expect(says(res.body, language, `goods.${good}`), good).toBe(true)
   })
 
+  it('keeps public Site Config and localized metadata aligned during concurrent renders', async () => {
+    await Promise.all(seededPorts.map(async ({ id, public: { name, language } }) => {
+      const host = hostOf(id)
+      const [bootstrap, page] = await Promise.all([
+        fetchWithHost('/__tenancy', host),
+        fetchWithHost('/tides', host, { ...html, 'accept-language': 'fr', 'cookie': 'i18n_redirected=es' }),
+      ])
+      expect(JSON.parse(bootstrap.body).site).toMatchObject({ name, defaultLocale: language, url: `https://${host}` })
+      expect(langOf(page.body)).toBe(language)
+      const t = translator(language)
+      expect(page.body).toContain(`property="og:title" content="${t('tides.title')} · ${name}"`)
+      expect(page.body).toContain(`property="og:description" content="${t('tides.note')}"`)
+      expect(page.body).not.toContain('hreflang=')
+    }))
+  })
+
   it('speaks English on the apex, the operator host and uncharted waters', async () => {
     for (const [host, status] of [[APEX, 200], [`www.${APEX}`, 200], [`harbourmaster.${APEX}`, 200], [`nowhere.${APEX}`, 404]] as const) {
       const res = await fetchWithHost('/', host, html)

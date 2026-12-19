@@ -18,10 +18,9 @@ const saying = tide.knots < 0.2 ? 'slack' : direction
 const number = new Intl.NumberFormat(locale.value, { minimumFractionDigits: 1, maximumFractionDigits: 1 })
 const clock = (ms: number) => new Date(ms).toISOString().slice(11, 16)
 
-useSeoMeta({
-  title: () => `${t('tides.title')} · ${port.public.name}`,
-  description: () => t('tides.note'),
-})
+const title = () => `${t('tides.title')} · ${port.public.name}`
+const description = () => t('tides.note')
+useSeoMeta({ title, description, ogTitle: title, ogDescription: description })
 </script>
 
 <template>

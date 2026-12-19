@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { SeaHost } from '../../server/utils/sea-leaks'
-import { FOUNDED_HOSTS_SAMPLED, otherSeaHosts, visitorProtocol } from '../../server/utils/sea-leaks'
+import { visitorProtocol } from '../../server/utils/leaks'
+import { FOUNDED_HOSTS_SAMPLED, otherSeaHosts } from '../../server/utils/sea-leaks'
 
 const seaHosts: SeaHost[] = [
   { host: 'leaking.fyi', port: null, founded: false },

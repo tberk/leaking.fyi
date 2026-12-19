@@ -6,9 +6,11 @@ const props = defineProps<{ port: PublicTenant }>()
 const { chartUrl } = useSeaLinks()
 const { t } = useI18n()
 
+const description = () => t('quay.description', { port: props.port.public.name })
 useSeoMeta({
   title: () => props.port.public.name,
-  description: () => t('quay.description', { port: props.port.public.name }),
+  description,
+  ogDescription: description,
 })
 // Even with the same flag, a new owner gets a fresh signed image URL.
 const flag = useState<string>('port-flag')

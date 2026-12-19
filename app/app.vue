@@ -4,8 +4,7 @@
 // request. The error page has none, as it renders in place of this.
 const site = useSiteConfig()
 const route = useRoute()
-const siteUrl = withSiteUrl(computed(() => route.path), { canonical: true })
-const canonical = computed(() => canonicalUrl(siteUrl.value))
+const canonical = withSiteUrl(computed(() => route.path), { canonical: true })
 
 useHead({
   link: [{ rel: 'canonical', href: canonical }],

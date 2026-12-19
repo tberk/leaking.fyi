@@ -16,6 +16,29 @@ export interface Canary {
   value: string
 }
 
+/**
+ * The scheme an in-process request names for `host`: the one its visitors
+ * use, `https` in production and `http` in development and on a local host.
+ * Cached routes keep an entry per scheme (`trustForwardedProto`), so the leak
+ * report must ask for the entries that visitors are handed.
+ */
+export function visitorProtocol(host: string, production: boolean = !import.meta.dev): 'http' | 'https' {
+  return production && !isLoopbackHost(host) ? 'https' : 'http'
+}
+
+// SEO probes use default ports. Only the live Tide Report probe includes
+// the browser's local port to compare its cache entry.
+function siteOrigin(host: string) {
+  return `${visitorProtocol(host)}://${host}`
+}
+
+export interface LeakSite {
+  host: string
+  side: SitemapSide
+  compareHost: string
+  rootDomain: string
+}
+
 /** A request the leak report makes. */
 export interface PathInit {
   method?: string
@@ -464,31 +487,36 @@ function decodeXml(value: string): string {
   return value.replace(/&(amp|lt|gt|quot|apos|#39);/g, (_, name: string) => XML_ENTITIES[name]!)
 }
 
-async function checkSitemap(options: { siteHost: string, side: SitemapSide, fetch: PathFetcher }): Promise<{ check: LeakCheck, pages: Page[] }> {
-  const { siteHost, side, fetch } = options
-  const placeOf = (url: string) => URL.parse(url)?.hostname
+async function checkSitemap(options: { siteHost: string, previewHost?: string, side: SitemapSide, fetch: PathFetcher }): Promise<{ check: LeakCheck, pages: Page[] }> {
+  const { siteHost, previewHost, side, fetch } = options
   const pages: Page[] = []
   const fail = (detail: string) => ({ check: { id: 'sitemap', status: 'fail', detail } satisfies LeakCheck, pages })
 
   let generated: string | null = null
   let count = 0
-  for (let i = 0; i < 2; i++) {
-    const res = await fetch('/sitemap.xml')
+  // In dev, Sitemap previews the requested alias unless asked for canonical links.
+  // Check both outputs on www and keep the repeated canonical read.
+  const canonical = previewHost ? '/sitemap.xml?canonical' : '/sitemap.xml'
+  const requests: [string, string][] = [[canonical, siteHost], [canonical, siteHost]]
+  if (previewHost)
+    requests.unshift(['/sitemap.xml', previewHost])
+  for (const [path, expected] of requests) {
+    const res = await fetch(path)
     const body = await res.text()
-    pages.push({ path: '/sitemap.xml', body })
+    pages.push({ path, body })
     if (!res.ok)
-      return fail(`/sitemap.xml answered ${res.status}.`)
+      return fail(`${path} answered ${res.status}.`)
     if (!res.headers.get('cache-control')?.includes('no-store'))
-      return fail('/sitemap.xml may be cached.')
+      return fail(`${path} may be cached.`)
     const locs = readSitemapLocs(body)
     if (!locs.length)
-      return fail('/sitemap.xml lists no page.')
-    const foreign = locs.filter(loc => placeOf(loc) !== siteHost)
+      return fail(`${path} lists no page.`)
+    const foreign = locs.filter(loc => URL.parse(loc)?.origin !== siteOrigin(expected))
     if (foreign.length)
-      return fail(`/sitemap.xml lists ${formatList(foreign.slice(0, 3), 'and')}, not of ${siteHost}.`)
+      return fail(`${path} lists ${formatList(foreign.slice(0, 3), 'and')}, not of ${expected}.`)
     const scoped = locs.map(loc => new URL(loc).pathname).filter(path => !inSitemapOf(side, path))
     if (scoped.length)
-      return fail(`/sitemap.xml lists ${formatList(scoped, 'and')}, which this host does not serve.`)
+      return fail(`${path} lists ${formatList(scoped, 'and')}, which this host does not serve.`)
     generated = readSitemapGeneratedAt(body)
     count = locs.length
   }
@@ -499,7 +527,7 @@ async function checkSitemap(options: { siteHost: string, side: SitemapSide, fetc
   if (!robots.ok)
     return fail(`/robots.txt answered ${robots.status}.`)
   const named = readRobotsSitemaps(text)
-  const foreign = named.filter(url => placeOf(url) !== siteHost)
+  const foreign = named.filter(url => url !== `${siteOrigin(siteHost)}/sitemap.xml`)
   if (foreign.length)
     return fail(`/robots.txt names ${formatList(foreign, 'and')}, not of ${siteHost}.`)
   const pagesOf = `${count === 1 ? 'one page' : `${count} pages`} of ${siteHost}`
@@ -516,17 +544,22 @@ async function checkSitemap(options: { siteHost: string, side: SitemapSide, fetc
  * on `compareHost` must give another image; a cache that kept one entry for
  * both hosts would hand it this host's.
  */
-async function checkImage(options: { siteHost: string, compareHost: string, fetch: PathFetcher, fetchAs: HostFetcher }): Promise<LeakCheck> {
+async function checkImage(options: { siteHost: string, previewHost?: string, compareHost: string, fetch: PathFetcher, fetchAs: HostFetcher }): Promise<LeakCheck> {
   const { siteHost, compareHost, fetch, fetchAs } = options
   const fail = (detail: string): LeakCheck => ({ id: 'image', status: 'fail', detail })
 
   const page = await fetch('/')
-  const url = readOgImage(await page.text())
+  const body = await page.text()
+  const url = readOgImage(body)
   if (!url)
     return fail('/ names no social image.')
-  if (URL.parse(url)?.hostname !== siteHost)
-    return fail(`/ names the social image ${url}, not of ${siteHost}.`)
-  const path = new URL(url).pathname + new URL(url).search
+  const imageHost = options.previewHost ?? siteHost
+  const imageUrl = URL.parse(url)
+  if (imageUrl?.origin !== siteOrigin(imageHost))
+    return fail(`/ names the social image ${url}, not of ${imageHost}.`)
+  if (readCanonical(body) !== `${siteOrigin(siteHost)}/`)
+    return fail(`/ lacks a canonical URL on ${siteHost}.`)
+  const path = imageUrl.pathname + imageUrl.search
 
   const read = async (host: string) => {
     const res = await fetchAs(host, path)
@@ -535,8 +568,8 @@ async function checkImage(options: { siteHost: string, compareHost: string, fetc
     const problem = !res.ok ? `answered ${res.status}` : !type.startsWith('image/') ? `answered with ${type || 'no type'}` : null
     return { problem, cache: res.headers.get('x-og-cache'), bytes }
   }
-  const first = await read(siteHost)
-  const second = await read(siteHost)
+  const first = await read(imageHost)
+  const second = await read(imageHost)
   for (const image of [first, second]) {
     if (image.problem)
       return fail(`The social image ${image.problem}.`)
@@ -571,15 +604,7 @@ export async function checkHost(options: {
   /** The other hosts of the sea, which must refuse this host's session cookie. */
   otherHosts: string[]
   /** What this host's sitemap and social image must name. */
-  site: {
-    /** The place this host's site config names: its own, or the apex's for `www`. */
-    host: string
-    /** Which pages this host serves, of those with a route scope. */
-    side: SitemapSide
-    /** A place whose social image differs from this host's, for the image check. */
-    compareHost: string
-    rootDomain: string
-  }
+  site: LeakSite
   canaries: Canary[]
   tideHost?: string
   now?: () => Date
@@ -624,9 +649,12 @@ export async function checkHost(options: {
     await readLedger(null)
 
   // Before the payload check too, so the sitemap and robots.txt are searched.
+  // The dev preview uses the requested origin for both XML and OG images.
+  // Built servers always publish on the canonical host, including on aliases.
+  const previewHost = import.meta.dev && host !== site.host ? host : undefined
   let sitemap: LeakCheck
   try {
-    const result = await checkSitemap({ siteHost: site.host, side: site.side, fetch })
+    const result = await checkSitemap({ siteHost: site.host, previewHost, side: site.side, fetch })
     sitemap = result.check
     pages.push(...result.pages)
   }
@@ -636,7 +664,7 @@ export async function checkHost(options: {
 
   let image: LeakCheck
   try {
-    image = await checkImage({ siteHost: site.host, compareHost: site.compareHost, fetch, fetchAs })
+    image = await checkImage({ siteHost: site.host, previewHost, compareHost: site.compareHost, fetch, fetchAs })
   }
   catch (error) {
     image = { id: 'image', status: 'fail', detail: errorDetail(error) }

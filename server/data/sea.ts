@@ -1,12 +1,10 @@
 import type { TenantPrivateData, TenantPublicData } from '#tenancy'
-import type { PortSite } from '../../shared/utils/site'
 import { portSite } from '../../shared/utils/site'
 
 interface SeededPort {
   id: string
   public: Omit<TenantPublicData, 'slug'>
   private: TenantPrivateData
-  site: PortSite
 }
 
 const seeds: SeededPort[] = [
@@ -25,7 +23,6 @@ const seeds: SeededPort[] = [
       charter: true,
       canary: 'canary-saltwick-5e1f9a07c3d2',
     },
-    site: portSite('Saltwick'),
   },
   {
     id: 'gullhaven',
@@ -42,7 +39,6 @@ const seeds: SeededPort[] = [
       charter: true,
       canary: 'canary-gullhaven-b84c21e06f9a',
     },
-    site: portSite('Gullhaven'),
   },
   {
     id: 'tidemoor',
@@ -59,7 +55,6 @@ const seeds: SeededPort[] = [
       charter: true,
       canary: 'canary-tidemoor-27d3e8b51a4c',
     },
-    site: portSite('Tidemoor'),
   },
   {
     id: 'brinmouth',
@@ -76,7 +71,6 @@ const seeds: SeededPort[] = [
       charter: true,
       canary: 'canary-brinmouth-9c06d4e2b17f',
     },
-    site: portSite('Brinmouth'),
   },
   {
     id: 'kelpford',
@@ -93,7 +87,6 @@ const seeds: SeededPort[] = [
       charter: true,
       canary: 'canary-kelpford-41a7f3c80e5b',
     },
-    site: portSite('Kelpford'),
   },
   {
     id: 'foamwell',
@@ -110,7 +103,6 @@ const seeds: SeededPort[] = [
       charter: true,
       canary: 'canary-foamwell-e2b59a16d8c3',
     },
-    site: portSite('Foamwell'),
   },
   {
     id: 'farisle',
@@ -127,7 +119,6 @@ const seeds: SeededPort[] = [
       charter: true,
       canary: 'canary-farisle-3f8d0b6e2a91',
     },
-    site: portSite('Farisle'),
   },
   {
     id: 'calmcove',
@@ -144,12 +135,12 @@ const seeds: SeededPort[] = [
       charter: true,
       canary: 'canary-calmcove-6b2e94d1c07a',
     },
-    site: portSite('Calmcove'),
   },
 ]
 
 // Only seeded ports have permanent names that double as IDs.
 export const seededPorts = seeds.map(port => ({
   ...port,
+  site: portSite(port.public),
   public: { ...port.public, slug: port.id },
 }))
