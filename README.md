@@ -4,11 +4,52 @@
 
 One Nuxt app serves every port in this trading game. Each port is a tenant with its own market, language and ledger.
 
+## Serve two tenants from one page
+
+In a fresh Nuxt 4 starter, run `npm install nuxt-tenancy@0.7` and replace these two files. Each string in `tenants` registers both a subdomain and a tenant ID.
+
+`nuxt.config.ts`
+
+```ts
+export default defineNuxtConfig({
+  modules: ['nuxt-tenancy'],
+  tenancy: {
+    rootDomains: ['localhost'],
+    tenants: ['saltwick', 'gullhaven'],
+  },
+})
+```
+
+`app/app.vue`
+
+```vue
+<script setup lang="ts">
+const tenant = useTenant()
+</script>
+
+<template>
+  <h1>{{ tenant?.id ?? 'apex' }}</h1>
+</template>
+```
+
+Run `npm run dev`. Use the port Nuxt prints if it differs from 3000.
+
+| Open | Expected result |
+| --- | --- |
+| `http://saltwick.localhost:3000/` | `saltwick` |
+| `http://gullhaven.localhost:3000/` | `gullhaven` |
+| `http://localhost:3000/` | `apex` |
+| `http://missing.localhost:3000/` | `404` |
+
+Nuxt Tenancy matches the host and supplies the tenant through `useTenant()`. The root domain has no tenant, so the heading falls back to `apex`.
+
 ## How Nuxt Tenancy works here
 
-Open [Saltwick](https://saltwick.leaking.fyi) and [Gullhaven](https://gullhaven.leaking.fyi). Both serve `/`. Open **Ship’s log** in each header and compare the tenant IDs. The host selects the port, so the flag changes and the quay switches from English to Dutch.
+The game’s [configuration](nuxt.config.ts) registers [port records](server/data/sea.ts) with public fields like language and private fields like harbour fees. [Saltwick](https://saltwick.leaking.fyi) and [Gullhaven](https://gullhaven.leaking.fyi) both match these records without a database lookup. Open **Ship’s log** in each header and compare the tenant IDs. The flag changes and the quay switches from English to Dutch.
 
-Open each port’s **Tide Report**. The logs show different render IDs. Reload one report within 60 seconds of its observation and the ID repeats. You can try both comparisons without signing on.
+The [homepage](app/pages/index.vue) passes the tenant to the quay. With no tenant, the `state` from `useTenancy()` distinguishes the [sea chart](https://leaking.fyi) (`apex`) from the operator’s [Harbour authority](https://harbourmaster.leaking.fyi) view (`reserved`).
+
+The [Tide Report](app/pages/tides.vue) requires a tenant, so [the apex returns 404](https://leaking.fyi/tides). Compare the logs on [Saltwick tides](https://saltwick.leaking.fyi/tides) and [Gullhaven tides](https://gullhaven.leaking.fyi/tides) without signing on. The render IDs differ. Reload one report within 60 seconds of its observation and the ID repeats.
 
 [Nuxt Tenancy](https://nuxt-tenancy.tberk.com) resolves hosts, enforces route scopes and separates tenant storage and cache entries. The game provisions ports, queries SQLite, authenticates captains and checks where each ship is docked before allowing a trade.
 
@@ -27,10 +68,11 @@ Open the [local tour](http://localhost:3000/how-it-works) or [sea chart](http://
 
 | Start here | What to follow |
 | --- | --- |
+| [Configuration](nuxt.config.ts) | `tenancy.tenants` registers the [seeded ports](server/data/sea.ts). `routeRules` scopes and caches `/tides`. |
 | [Homepage](app/pages/index.vue) | `useTenant()` and `useTenancy()` select the sea chart, a quay or the operator view. |
-| [Resolver](server/tenancy.ts) | A new port’s subdomain maps to a durable ID in SQLite. |
-| [Language plugin](app/plugins/port-language.ts) | The public tenant language sets the locale before the first render. |
 | [Tide Report](app/pages/tides.vue) | A tenant-only page reads `useRequiredTenant()` and records the host, port ID and render ID. |
+| [Language plugin](app/plugins/port-language.ts) | The public tenant language sets the locale before the first render. |
+| [Resolver](server/tenancy.ts) | A newly founded port’s subdomain maps to a durable ID in SQLite. |
 | [Market services](server/utils/market.ts) | `requireTenant(event)` scopes the ledger, stock and cached daily prices. |
 | [Restock task](server/tasks/market/restock.ts) | `runWithTenant()` gives a scheduled job the same storage and prices outside a request. |
 
