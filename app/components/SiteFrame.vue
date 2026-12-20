@@ -32,8 +32,8 @@ const rendered = useState('rendered', () => ({
 <template>
   <div class="flex min-h-dvh flex-col">
     <header class="border-b border-default">
-      <UContainer class="flex h-14 items-center justify-between gap-4">
-        <div class="flex min-w-0 items-center gap-2">
+      <UContainer class="flex min-h-14 flex-wrap items-center gap-x-3 gap-y-1 py-2 sm:gap-x-6">
+        <div class="flex min-w-0 flex-1 flex-col items-start gap-x-2 sm:flex-row sm:items-center">
           <a
             v-if="chartUrl"
             :href="chartUrl"
@@ -43,50 +43,47 @@ const rendered = useState('rendered', () => ({
             v-else
             class="font-semibold text-highlighted"
           >leaking.fyi</span>
-          <template v-if="isOperator">
+          <span
+            v-if="isOperator || tenant"
+            class="hidden text-dimmed sm:inline"
+            aria-hidden="true"
+          >/</span>
+          <span v-if="isOperator">Harbourmaster</span>
+          <span
+            v-else-if="tenant"
+            class="flex items-center gap-2"
+          >
             <span
-              class="text-dimmed"
+              class="size-3 shrink-0 rounded-sm bg-(--flag)"
               aria-hidden="true"
-            >/</span>
-            <span class="truncate">Harbourmaster</span>
-          </template>
-          <template v-else-if="tenant">
-            <span
-              class="text-dimmed"
-              aria-hidden="true"
-            >/</span>
-            <span class="flex min-w-0 items-center gap-2">
-              <span
-                class="size-3 shrink-0 rounded-sm bg-(--flag)"
-                aria-hidden="true"
-              />
-              <span class="truncate">{{ tenant.public.name }}</span>
-            </span>
-          </template>
+            />
+            {{ tenant.public.name }}
+          </span>
         </div>
         <nav
           v-if="isApex"
-          class="flex items-center gap-4 text-sm"
+          class="order-last flex w-full items-center justify-between gap-4 text-sm sm:order-none sm:w-auto"
         >
           <NuxtLink
             to="/found"
-            class="text-muted hover:text-highlighted"
+            class="py-1 text-muted hover:text-highlighted"
           >
             Found
           </NuxtLink>
           <NuxtLink
             to="/captains"
-            class="text-muted hover:text-highlighted"
+            class="py-1 text-muted hover:text-highlighted"
           >
             Captains
           </NuxtLink>
           <NuxtLink
             to="/leaks"
-            class="text-muted hover:text-highlighted"
+            class="py-1 text-muted hover:text-highlighted"
           >
             Leaks
           </NuxtLink>
         </nav>
+        <ShipLog />
       </UContainer>
     </header>
 
@@ -95,7 +92,7 @@ const rendered = useState('rendered', () => ({
     </main>
 
     <footer class="border-t border-default">
-      <UContainer class="flex flex-wrap items-center justify-between gap-4 py-4 text-sm text-muted">
+      <UContainer class="py-4 text-sm wrap-anywhere text-muted">
         <p
           data-testid="rendered"
           :data-rendered-host="rendered.host"
@@ -113,7 +110,6 @@ const rendered = useState('rendered', () => ({
             </template>
           </i18n-t>
         </p>
-        <ShipLog />
       </UContainer>
     </footer>
   </div>

@@ -1,5 +1,8 @@
 <script setup lang="ts">
 const { data: ports } = await useFetch('/api/ports', { default: () => [] })
+const { quayUrl } = usePortDirectory(ports)
+const saltwick = computed(() => quayUrl('saltwick'))
+const gullhaven = computed(() => quayUrl('gullhaven'))
 const seeded = computed(() => ports.value.filter(port => !port.public.founded && port.id !== 'farisle'))
 const island = computed(() => ports.value.find(port => port.id === 'farisle'))
 const address = (url: string) => new URL(url).host
@@ -7,42 +10,91 @@ const founded = computed(() => ports.value.filter(port => port.public.founded))
 
 useSeoMeta({
   title: 'leaking.fyi',
-  description: 'A trading game in which every port is a tenant. Every ship leaks, and no port does.',
+  description: 'Trade goods between ports in a single Nuxt app. With Nuxt Tenancy, each port is a tenant with its own market and language.',
 })
 defineOgImage('Sea')
 </script>
 
 <template>
-  <UContainer class="py-12 sm:py-16">
-    <div class="max-w-2xl">
-      <h1 class="text-3xl font-bold text-highlighted sm:text-4xl">
-        Every ship leaks. No port does.
-      </h1>
-      <p class="mt-4 text-lg text-muted">
-        A small trading game in which every port is a tenant, with a host, goods and prices of its own.
-        Buy where a good is cheap, sell where it is dear.
-      </p>
+  <UContainer class="py-8 sm:py-16">
+    <div class="grid gap-6 lg:grid-cols-[3fr_2fr] lg:gap-12">
+      <div>
+        <h1 class="text-3xl font-bold text-balance text-highlighted sm:text-4xl">
+          Every ship leaks. No port does.
+        </h1>
+        <p class="mt-4 max-w-xl text-lg text-muted">
+          Buy low in one port and sell high in another.
+          Can you double your {{ STARTING_COINS }} coins in {{ VOYAGES_PER_DAY }} voyages?
+        </p>
+        <div class="mt-6 flex flex-wrap gap-3">
+          <UButton
+            v-if="saltwick"
+            :to="saltwick"
+            external
+            icon="i-lucide-sailboat"
+            label="Play at Saltwick"
+            class="bg-sky-700 hover:bg-sky-800 dark:bg-primary dark:hover:bg-primary/90"
+          />
+          <UButton
+            to="/found"
+            icon="i-lucide-flag"
+            label="Found a port"
+            color="neutral"
+            variant="outline"
+          />
+        </div>
+      </div>
+
+      <section
+        aria-labelledby="chart-tenancy"
+        class="max-w-xl border-l-2 border-primary pl-5"
+      >
+        <h2
+          id="chart-tenancy"
+          class="font-semibold text-highlighted"
+        >
+          How it works
+        </h2>
+        <p class="mt-2 text-muted">
+          One Nuxt app serves every port. Each port is a tenant.
+          <a
+            :href="docsUrl('/')"
+            class="font-medium whitespace-nowrap text-highlighted underline underline-offset-4"
+          >Nuxt Tenancy</a> matches the hostname to the port.
+        </p>
+        <p
+          v-if="saltwick && gullhaven"
+          class="mt-2 text-muted"
+        >
+          Visit
+          <a
+            :href="saltwick"
+            class="text-highlighted underline underline-offset-4"
+          >Saltwick</a> and
+          <a
+            :href="gullhaven"
+            class="text-highlighted underline underline-offset-4"
+          >Gullhaven</a>. Notice the flags and languages, then compare tenant IDs in the ship’s log.
+        </p>
+        <UButton
+          to="/leaks"
+          label="Read the leak report"
+          trailing-icon="i-lucide-arrow-right"
+          variant="link"
+          class="mt-2 px-0 text-sky-700 hover:text-sky-800 dark:text-primary dark:hover:text-sky-300"
+        />
+      </section>
     </div>
 
-    <div class="mt-6 flex flex-wrap items-center gap-3">
-      <SeaToday class="flex-1" />
-      <UButton
-        to="/found"
-        icon="i-lucide-flag"
-        label="Found a port"
-        color="neutral"
-        variant="outline"
-      />
-    </div>
-
-    <figure class="mt-6">
+    <SeaToday class="mt-8" />
+    <figure class="mt-4">
       <SeaMap
         :ports="ports"
         title="The sea chart"
         linked
       />
       <figcaption class="mt-3 text-sm text-muted">
-        Each port has its own host. The chart shows what every port produces. Visit a port to see its prices.
+        The chart shows what each port produces. Sign on at a port to see its prices.
       </figcaption>
     </figure>
 
