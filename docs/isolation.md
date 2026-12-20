@@ -19,7 +19,7 @@ Only [`/tides` and its generated `/tides/_payload.json`](../nuxt.config.ts) use 
 
 ## What the six checks mean
 
-The [checks](../server/utils/leaks.ts) use allowlisted in-process requests. A port check signs on a temporary captain for the cookie and ledger checks and signs off afterwards. It never uses the visitor’s session.
+The [checks](../server/utils/leaks.ts) use allowlisted in-process requests. A port check signs on a temporary captain for the cookie and ledger checks and signs off afterwards. It never uses the visitor’s session. If the port closes or expires during a check, [retirement](../server/utils/founded-ports.ts) removes its temporary captains before moving players’ ships. The retired host still refuses sign-off.
 
 | Check | Expected observation |
 | --- | --- |
