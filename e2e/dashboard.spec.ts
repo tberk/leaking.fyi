@@ -91,23 +91,32 @@ test('runs a founded port from its dashboard: fee and flag, fees and ledger, and
   await expect(captain.getByTestId('market-fee')).toHaveText('8 coins')
   expect(await flagOf(captain)).toBe('#b91c1c')
 
-  // Closing the port: it is gone from its host and from the chart.
-  await page.goto(`${quay(slug)}/dashboard`)
-  await hydrated(page)
-  await page.getByRole('button', { name: `Close ${name}`, exact: true }).click()
-  await page.getByTestId('dashboard-close-confirm').click()
-  const closed = page.getByTestId('dashboard-closed')
+  // Open the dashboard directly with the master's cookie and no icons cached from the quay.
+  const master = await browser.newPage({ storageState: await page.context().storageState() })
+  await master.goto(`${quay(slug)}/dashboard`)
+  await hydrated(master)
+  await master.getByRole('button', { name: `Close ${name}`, exact: true }).click()
+  const requests: string[] = []
+  master.on('request', (request) => {
+    if (request.method() === 'GET' && new URL(request.url()).origin === quay(slug))
+      requests.push(request.url())
+  })
+  await master.getByTestId('dashboard-close-confirm').click()
+  const closed = master.getByTestId('dashboard-closed')
   await expect(closed).toContainText(`${name} is closed`)
   // The captain's ship goes back to Saltwick, where it sailed from.
-  await expect(page.getByTestId('dashboard-closed-ships')).toContainText('Ships lying here moved, each to the port it last sailed from')
-  await expect(page.getByTestId('dashboard-closed-ships')).toContainText(': one ship to Saltwick.')
+  await expect(master.getByTestId('dashboard-closed-ships')).toContainText('Ships lying here moved, each to the port it last sailed from')
+  await expect(master.getByTestId('dashboard-closed-ships')).toContainText(': one ship to Saltwick.')
+  await closed.getByRole('link', { name: 'To the sea chart' }).click()
+  await expect(master).toHaveURL(`${apex}/`)
+  expect(requests).toEqual([])
+  await expect(master.locator('[data-chart-port]').first()).toBeVisible()
+  await expect(master.locator(`[data-chart-port="${id}"]`)).toHaveCount(0)
+  await master.close()
 
   const gone = await page.goto(`${quay(slug)}/`)
   expect(gone?.status()).toBe(404)
   await expect(page.getByRole('heading', { level: 1 })).toContainText('Uncharted waters')
-  await page.goto(`${apex}/`)
-  await expect(page.locator('[data-chart-port]').first()).toBeVisible()
-  await expect(page.locator(`[data-chart-port="${id}"]`)).toHaveCount(0)
 
   // The captain's ship lies at Saltwick, where its captain's cookie finds it.
   await captain.goto(`${saltwick}/`)
