@@ -56,7 +56,11 @@ test('hears a rumour in one port\'s tavern, and finds the price it told of in th
   // The server drew the rumour from the pinned seed day, not from the date.
   expect({ port: about, good, side }).toEqual(subject)
   await expect(rumour).toContainText(`At ${nameOf(about)}, `)
-  await expect(tavern.getByRole('link', { name: 'How it works' })).toHaveAttribute('href', /\/guide\/tenant-context/)
+  await expect(tavern).not.toContainText('blockade')
+  await expect(tavern.locator('code')).toBeHidden()
+  await tavern.getByText('How it works').press('Enter')
+  await expect(tavern.locator('code')).toBeVisible()
+  await expect(tavern.getByRole('link', { name: 'Tenant context guide' })).toHaveAttribute('href', /\/guide\/tenant-context/)
 
   // Sail there, and the market shows the price the rumour told of.
   await page.getByRole('link', { name: 'Back to the quay' }).click()
@@ -68,4 +72,11 @@ test('hears a rumour in one port\'s tavern, and finds the price it told of in th
 
   // This port's tavern tells of yet another port, never of itself.
   await expect(page.getByTestId('rumour')).not.toHaveAttribute('data-rumour-port', about)
+})
+
+test('keeps the rumour but warns when its port is already blockaded', async ({ page }) => {
+  await signOn(page, quay('saltwick'))
+  await page.getByTestId('captain-market').click()
+  await expect(page.getByTestId('rumour')).toHaveAttribute('data-rumour-port', 'foamwell')
+  await expect(page.getByTestId('tavern')).toContainText('A blockade of Foamwell: no ship may sail there today.')
 })

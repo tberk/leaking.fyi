@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import type { ButtonProps, SlideoverProps } from '@nuxt/ui'
+import type { HTMLAttributes } from 'vue'
 import type { Tenancy } from '#tenancy'
 
 const tenant = useTenant()
@@ -9,6 +11,10 @@ const { locale } = useI18n()
 
 const { data: tide } = useNuxtData<TideObservation>('tide')
 const open = ref(false)
+
+// Nuxt UI forwards these attributes to the portalled dialog and its button.
+const logContent: SlideoverProps['content'] & HTMLAttributes = { lang: 'en' }
+const closeButton: ButtonProps & HTMLAttributes = { 'aria-label': 'Close' }
 
 const apex = originFor(useRequestURL(), useAppConfig().seaRoot)
 
@@ -59,9 +65,12 @@ const rows = computed(() => {
     v-model:open="open"
     title="Ship's log"
     description="How this page reached you, and what keeps the ports apart."
+    :content="logContent"
+    :close="closeButton"
     :ui="{ content: 'max-w-xl', body: 'space-y-5' }"
   >
     <UButton
+      lang="en"
       icon="i-lucide-book-open"
       label="Ship's log"
       color="neutral"
@@ -77,12 +86,7 @@ const rows = computed(() => {
           class="grid grid-cols-[6rem_1fr] gap-3 py-1.5"
         >
           <dt class="text-muted">
-            <a
-              :href="docsUrl(row.guide)"
-              class="hover:text-highlighted hover:underline"
-              target="_blank"
-              rel="noopener"
-            >{{ row.label }}</a>
+            {{ row.label }}
           </dt>
           <dd
             class="wrap-anywhere"
@@ -108,6 +112,24 @@ const rows = computed(() => {
       </p>
 
       <details
+        v-if="rows.length"
+        class="text-sm"
+      >
+        <summary class="cursor-pointer font-medium text-highlighted">
+          Guides to these fields
+        </summary>
+        <div class="mt-2 flex flex-wrap gap-x-4 gap-y-2">
+          <a
+            v-for="row in rows"
+            :key="row.label"
+            :href="docsUrl(row.guide)"
+            class="text-primary underline underline-offset-4"
+            target="_blank"
+            rel="noopener"
+          >{{ row.label }}</a>
+        </div>
+      </details>
+      <details
         v-if="tenancy"
         class="text-sm"
       >
@@ -131,7 +153,7 @@ const rows = computed(() => {
             <dt>
               <a
                 :href="docsUrl('/guide/lookup-resolver#caching')"
-                class="text-muted hover:underline"
+                class="text-muted underline underline-offset-4"
                 target="_blank"
                 rel="noopener"
               >Lookup resolver</a>
@@ -142,7 +164,7 @@ const rows = computed(() => {
             <dt>
               <a
                 :href="docsUrl('/guide/site-config')"
-                class="text-muted hover:underline"
+                class="text-muted underline underline-offset-4"
                 target="_blank"
                 rel="noopener"
               >Canonical site</a>
@@ -171,9 +193,11 @@ const rows = computed(() => {
           target="_blank"
           rel="noopener"
         >Nuxt Tenancy guides</a>
+        <!-- The dialog wraps Shift+Tab here with preventScroll. -->
         <a
           :href="`${apex}/leaks`"
           class="underline underline-offset-4"
+          @focus="($event.target as HTMLElement).scrollIntoView({ block: 'nearest' })"
         >Full leak report</a>
       </div>
     </template>

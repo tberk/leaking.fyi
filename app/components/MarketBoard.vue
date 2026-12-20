@@ -174,10 +174,11 @@ async function trade(quote: TradeRequest | null) {
     <TavernRumour
       class="mt-4"
       :rumour="market.rumour"
+      :blockaded="market.event?.kind === 'blockade' && market.event.port === market.rumour?.port"
     />
 
     <div
-      class="mt-6 min-h-14"
+      class="mt-6 grid min-h-14 justify-items-start gap-3 sm:grid-cols-[1fr_auto] sm:items-center"
       aria-live="polite"
     >
       <UAlert
@@ -202,6 +203,14 @@ async function trade(quote: TradeRequest | null) {
       >
         {{ $t('market.howPricesMove') }}
       </p>
+      <UButton
+        to="/"
+        external
+        icon="i-lucide-anchor"
+        :label="$t('common.backToQuay')"
+        color="neutral"
+        variant="outline"
+      />
     </div>
 
     <section

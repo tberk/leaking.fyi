@@ -122,7 +122,7 @@
     "founded": "Fondé à la capitainerie.",
     "market": {
       "title": "Le marché",
-      "text": "Accostez ici et ouvrez le marché depuis le panneau du capitaine pour voir les prix, les stocks et les droits de port."
+      "text": "Seuls les navires à quai ici voient les prix, les stocks et les droits de port."
     }
   },
   "harbourMaster": {
@@ -159,11 +159,12 @@
     },
     "signOn": {
       "title": "S'enrôler à {port}",
-      "text": "Aucun capitaine n'est enrôlé sur cet hôte. Un capitaine, c'est un nom, un navire avec une cale de 20 unités, et 100 pièces par jour.",
+      "text": "Vous avez 100 pièces par jour et de la place pour 20 unités de fret.",
       "name": "Votre nom",
-      "reroll": "Un autre nom",
-      "cookie": "Rien d'autre n'est conservé. Le capitaine vit dans un cookie de cet hôte seulement : perdez-le, et le capitaine est perdu.",
-      "action": "S'enrôler comme {captain}"
+      "reroll": "Autre nom",
+      "cookie": "Gardez le cookie de ce port pour retrouver votre capitaine.",
+      "action": "S'enrôler comme {captain}",
+      "button": "S'enrôler"
     },
     "failures": {
       "signOn": "Le port n'a pas pu vous enrôler. Réessayez dans un instant.",
@@ -213,7 +214,7 @@
   "tavern": {
     "title": "La taverne",
     "quiet": "La taverne est calme aujourd'hui : aucune rumeur ne lui est parvenue.",
-    "how": "Une rumeur par jour, et le prix a pu bouger depuis qu'elle a été entendue. Le serveur l'a lue sur le marché même de {port} avec {code} : le seul endroit où les données d'un port passent à un autre, à dessein.",
+    "how": "Le serveur utilise {code} pour lire un prix sur le marché de {port}.",
     "howLink": "Comment ça marche",
     "age": {
       "now": "entendue à l'instant",
@@ -224,7 +225,9 @@
       "buy": "À {port}, l'unité de {good} se vend {price}.",
       "sell": "À {port}, on paie {price} l'unité de {good}.",
       "soldOut": "À {port}, il n'y a plus de {good}."
-    }
+    },
+    "note": "Une rumeur par jour. Les prix peuvent changer.",
+    "guide": "Guide du contexte du locataire"
   },
   "dashboard": {
     "title": "Le capitaine du port de {port}",

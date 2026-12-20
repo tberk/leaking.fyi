@@ -40,11 +40,17 @@ async function act(request: () => Promise<unknown>, message: () => string) {
   }
 }
 
-function signOn() {
-  return act(
+const captainTitle = useTemplateRef('captainTitle')
+
+async function signOn() {
+  await act(
     () => $fetch('/api/captain', { method: 'POST', body: { name: name.value } }),
     () => t('captain.failures.signOn'),
   )
+  // The sign-on button disappears. Keep the next Tab on the market link.
+  await nextTick()
+  if (document.activeElement === document.body)
+    captainTitle.value?.focus()
 }
 
 async function leaveTheSea() {
@@ -141,6 +147,8 @@ const unitsAboard = computed(() => cargo.value.reduce((sum, item) => sum + item.
             </p>
             <h2
               id="captain-title"
+              ref="captainTitle"
+              tabindex="-1"
               class="text-2xl font-bold text-highlighted"
               data-testid="captain-name"
             >
@@ -422,39 +430,50 @@ const unitsAboard = computed(() => cargo.value.reduce((sum, item) => sum + item.
       v-else
       data-testid="captain-ashore"
     >
-      <template #header>
-        <h2
-          id="captain-title"
-          class="text-lg font-semibold text-highlighted"
-        >
-          {{ $t('captain.signOn.title', { port: props.port.public.name }) }}
-        </h2>
-        <p class="mt-1 text-sm text-muted">
-          {{ $t('captain.signOn.text') }}
-        </p>
-      </template>
+      <h2
+        id="captain-title"
+        class="text-lg font-semibold text-highlighted"
+      >
+        {{ $t('captain.signOn.title', { port: props.port.public.name }) }}
+      </h2>
+      <p class="mt-1 text-sm text-muted">
+        {{ $t('captain.signOn.text') }}
+      </p>
 
-      <p class="text-sm text-muted">
+      <p class="mt-4 text-sm text-muted">
         {{ $t('captain.signOn.name') }}
       </p>
-      <div class="mt-1 flex flex-wrap items-center gap-3">
-        <p
-          class="text-2xl font-bold text-highlighted"
-          aria-live="polite"
-          data-testid="captain-offer"
-        >
-          {{ name }}
-        </p>
+      <p
+        class="text-xl font-bold text-highlighted sm:text-2xl"
+        aria-live="polite"
+        data-testid="captain-offer"
+      >
+        {{ name }}
+      </p>
+      <div class="mt-3 flex flex-wrap items-center gap-2">
         <UButton
           icon="i-lucide-dices"
           :label="$t('captain.signOn.reroll')"
           color="neutral"
           variant="outline"
           size="sm"
+          class="min-h-9"
           :disabled="busy"
           @click="reroll"
         />
+        <UButton
+          icon="i-lucide-anchor"
+          class="min-h-9 justify-center max-sm:grow"
+          :ui="{ leadingIcon: 'hidden sm:block' }"
+          :label="$t('captain.signOn.button')"
+          :aria-label="$t('captain.signOn.action', { captain: name })"
+          :loading="busy"
+          @click="signOn"
+        />
       </div>
+      <p class="mt-4 text-sm text-muted">
+        {{ $t('captain.signOn.cookie') }}
+      </p>
 
       <UAlert
         v-if="failure"
@@ -464,20 +483,6 @@ const unitsAboard = computed(() => cargo.value.reduce((sum, item) => sum + item.
         icon="i-lucide-circle-x"
         :title="failure"
       />
-
-      <template #footer>
-        <div class="flex flex-wrap items-center justify-between gap-3">
-          <p class="max-w-md text-sm text-muted">
-            {{ $t('captain.signOn.cookie') }}
-          </p>
-          <UButton
-            icon="i-lucide-anchor"
-            :label="$t('captain.signOn.action', { captain: name })"
-            :loading="busy"
-            @click="signOn"
-          />
-        </div>
-      </template>
     </UCard>
   </section>
 </template>

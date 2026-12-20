@@ -131,6 +131,7 @@ useSeoMeta({
         class="mt-10 flex flex-wrap gap-2"
       >
         <UButton
+          v-if="!view"
           to="/"
           external
           icon="i-lucide-anchor"

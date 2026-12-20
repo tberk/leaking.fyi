@@ -162,7 +162,9 @@ test('buys wool cheap in Kelpford and sells it dear in Brinmouth, for a profit',
   await expect(page.getByTestId('market-ledger').locator('li').first()).toContainText(bought)
 
   // Foamwell is blockaded today: no ticket is asked for, and no voyage spent.
-  await page.getByRole('link', { name: de('common.backToQuay') }).click()
+  const back = page.getByRole('link', { name: de('common.backToQuay') })
+  await expect(back).toBeInViewport({ ratio: 1 })
+  await back.click()
   await expect(page.getByRole('button', { name: de('captain.blockaded', { port: 'Foamwell' }) })).toBeDisabled()
   await expect(page.getByTestId('sea-today')).toHaveText('Heute auf See: eine Blockade von Foamwell, heute darf kein Schiff dorthin segeln.')
   await page.getByRole('button', { name: de('captain.sailTo', { port: 'Brinmouth' }) }).click()
