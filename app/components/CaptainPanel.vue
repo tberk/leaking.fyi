@@ -12,7 +12,13 @@ const { data, status, refresh } = useFetch<CaptainResponse>('/api/captain', {
   server: false,
 })
 const captain = computed(() => data.value?.captain ?? null)
-const { data: ports } = useFetch('/api/ports', { key: 'ports', server: false, default: () => [] })
+const signedOn = computed(() => !!captain.value)
+const { data: ports } = useFetch('/api/ports', {
+  server: false,
+  enabled: signedOn,
+  watch: [signedOn],
+  default: () => [],
+})
 const { data: today } = useFetch<TodayResponse>('/api/today', { key: 'today' })
 const { t } = useI18n()
 
@@ -158,7 +164,7 @@ const unitsAboard = computed(() => cargo.value.reduce((sum, item) => sum + item.
           <UBadge
             v-if="captain.port"
             icon="i-lucide-anchor"
-            :label="$t('captain.dockedAt', { port: portName(captain.port) })"
+            :label="$t('captain.dockedAt', { port: captain.port === props.port.id ? props.port.public.name : portName(captain.port) })"
             color="neutral"
             variant="subtle"
             size="lg"
