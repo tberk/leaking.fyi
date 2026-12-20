@@ -7,6 +7,14 @@ export interface TideObservation {
   id: string
 }
 
+const TIDE_MARK = /data-tide-port="([^"]+)" data-tide-host="([^"]+)" data-tide-at="([^"]+)" data-tide-id="([^"]+)"/
+
+/** Both the log and the full probe compare the document's own render mark. */
+export function readTideDocument(body: string): TideObservation | null {
+  const match = TIDE_MARK.exec(body)
+  return match ? { port: match[1]!, host: match[2]!, at: match[3]!, id: match[4]! } : null
+}
+
 // One simulated lunar tide. Phase and range stay with the port across aliases.
 const PERIOD = 745 * 60_000
 const TURN = 2 * Math.PI

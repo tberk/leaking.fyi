@@ -1,8 +1,8 @@
 import type { Page } from '@playwright/test'
-import { test as base } from '@playwright/test'
+import { expect, test as base } from '@playwright/test'
 import { waitBeforeMidnight } from '../test/midnight'
 
-export { expect } from '@playwright/test'
+export { expect }
 
 /**
  * Playwright's `test`, which never starts a test that could run across
@@ -43,4 +43,11 @@ export async function hydrated(page: Page): Promise<void> {
 export async function openShipsLog(page: Page): Promise<void> {
   await hydrated(page)
   await page.getByRole('banner').getByRole('button', { name: 'Ship\'s log' }).click()
+}
+
+/** Wait for the manual result so a stored check cannot satisfy the assertion. */
+export async function runLiveChecks(page: Page) {
+  await page.getByRole('button', { name: 'Run live checks' }).click()
+  await expect(page.getByText(/^Live checks ·/)).toBeVisible()
+  return page.getByTestId('leak-report')
 }

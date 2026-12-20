@@ -1,7 +1,7 @@
 import { setTimeout } from 'node:timers/promises'
 import { parse } from 'devalue'
 import type { TideObservation } from '../../shared/utils/tides'
-import { TIDE_SWR_SECONDS } from '../../shared/utils/tides'
+import { readTideDocument, TIDE_SWR_SECONDS } from '../../shared/utils/tides'
 import type { CaptainResponse } from '../../shared/types/captains'
 import type { MarketResponse } from '../../shared/types/market'
 import type { HostLeakReport, LeakCheck } from '../../shared/types/leaks'
@@ -117,14 +117,11 @@ export function readForeignSchemeLink(html: string, rootDomain: string): string 
 }
 
 export const TIDE_PATHS = ['/tides', '/tides/_payload.json'] as const
-const TIDE_MARK = /data-tide-port="([^"]+)" data-tide-host="([^"]+)" data-tide-at="([^"]+)" data-tide-id="([^"]+)"/
 
 /** HTML and Nuxt's extracted data render independently. Read each one's own stamp. */
 export function readTideMark(path: string, body: string): TideObservation | null {
-  if (path === '/tides') {
-    const match = TIDE_MARK.exec(body)
-    return match ? { port: match[1]!, host: match[2]!, at: match[3]!, id: match[4]! } : null
-  }
+  if (path === '/tides')
+    return readTideDocument(body)
   try {
     return parse(body, { ShallowReactive: value => value }).data.tide ?? null
   }

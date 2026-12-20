@@ -1,4 +1,4 @@
-import { expect, test, hydrated, openShipsLog } from './fixtures'
+import { expect, test, hydrated, openShipsLog, runLiveChecks } from './fixtures'
 import { port } from '../playwright.config'
 import { PORT_NAME_HEADS, PORT_NAME_TAILS } from '../shared/utils/port-names'
 
@@ -61,7 +61,7 @@ test('founds a port on the apex, takes office on its host, and a captain sails t
   // The ship's log says the lookup resolver found it, and that nothing leaks.
   await openShipsLog(page)
   await expect(page.getByTestId('resolution-matched-by')).toHaveText('The lookup resolver')
-  const report = page.getByTestId('leak-report')
+  const report = await runLiveChecks(page)
   for (const check of ['cache', 'payload', 'cookie', 'ledger', 'sitemap', 'image'])
     await expect(report.locator(`[data-check="${check}"]`)).toHaveAttribute('data-status', 'pass')
   await page.keyboard.press('Escape')

@@ -1,5 +1,5 @@
 import type { APIRequestContext, Page } from '@playwright/test'
-import { expect, test, translator, openShipsLog } from './fixtures'
+import { expect, test, translator, openShipsLog, runLiveChecks } from './fixtures'
 import type { TicketClaims } from '../server/utils/docking-tickets'
 import { deriveTicketKey, signTicket } from '../server/utils/docking-tickets'
 import { port, seaSecret } from '../playwright.config'
@@ -178,7 +178,7 @@ test('passes the leak report on every host while a ship is at sea', async ({ pag
   for (const host of [saltwick, gullhaven, tidemoor, apex]) {
     await page.goto(`${host}/`)
     await openShipsLog(page)
-    const report = page.getByTestId('leak-report')
+    const report = await runLiveChecks(page)
     for (const check of ['cache', 'payload', 'cookie'])
       await expect(report.locator(`[data-check="${check}"]`)).toHaveAttribute('data-status', 'pass')
   }

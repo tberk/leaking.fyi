@@ -1,5 +1,5 @@
 import type { Locator, Page } from '@playwright/test'
-import { describeTrade, expect, test, translator, hydrated, openShipsLog } from './fixtures'
+import { describeTrade, expect, test, translator, hydrated, openShipsLog, runLiveChecks } from './fixtures'
 import { port, seaEvent } from '../playwright.config'
 
 const apex = `http://localhost:${port}`
@@ -96,7 +96,7 @@ test('buys wool cheap in Kelpford and sells it dear in Brinmouth, for a profit',
   // The ship's log on Brinmouth: the ledger holds Brinmouth's trades only.
   await page.goto(`${brinmouth}/market`)
   await openShipsLog(page)
-  const report = page.getByTestId('leak-report')
+  const report = await runLiveChecks(page)
   for (const check of ['cache', 'payload', 'cookie', 'ledger', 'sitemap', 'image'])
     await expect(report.locator(`[data-check="${check}"]`)).toHaveAttribute('data-status', 'pass')
 })

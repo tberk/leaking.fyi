@@ -1,4 +1,4 @@
-import { expect, test, openShipsLog } from './fixtures'
+import { expect, test, openShipsLog, runLiveChecks } from './fixtures'
 import { port } from '../playwright.config'
 
 const apex = `http://localhost:${port}`
@@ -53,7 +53,7 @@ test('shows in the ship\'s log that the static directory found Calmcove, and tha
   await expect(page.getByTestId('resolution-host')).toHaveText('calmcove.localhost')
   await expect(page.getByTestId('resolution-matched-by')).toHaveText('The static directory')
 
-  const report = page.getByTestId('leak-report')
+  const report = await runLiveChecks(page)
   for (const check of ['cache', 'payload', 'cookie', 'ledger', 'sitemap', 'image'])
     await expect(report.locator(`[data-check="${check}"]`)).toHaveAttribute('data-status', 'pass')
   await expect(report.locator('[data-check="cookie"]')).toContainText('host-only')
