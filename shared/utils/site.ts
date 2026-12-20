@@ -19,8 +19,8 @@ export const SEA_SITE = {
 
 /** The site config of the operator host, which search engines are kept out of. */
 export const OPERATOR_SITE = {
-  name: 'Harbourmaster',
-  description: 'The operator\'s view of leaking.fyi: every port, and how the lookup resolver\'s cache is doing.',
+  name: 'Harbour authority',
+  description: 'View every port on leaking.fyi and see how often the lookup resolver answers from its cache.',
 } as const
 
 /** Let the deployment decide indexing. Short-lived founded ports can only opt out. */
@@ -40,7 +40,7 @@ export function portSite({ name, language, founded }: { name: string, language: 
  * the pages' `definePageMeta`. The site config tests request each
  * listed page so a missing scope shows up as a 404.
  */
-export const APEX_ONLY_PATHS = ['/found', '/captains', '/leaks'] as const
+export const APEX_ONLY_PATHS = ['/found', '/captains', '/how-it-works', '/leaks'] as const
 export const PORT_ONLY_PATHS = ['/tides', '/market', '/dashboard', '/dock', '/turned-away', '/harbour-master'] as const
 
 /**

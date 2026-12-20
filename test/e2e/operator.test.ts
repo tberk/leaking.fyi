@@ -79,8 +79,8 @@ describe('the operator host', async () => {
   it('shows the operator view at /, and no sea chart', async () => {
     const res = await fetchWithHost('/', OPERATOR, html)
     expect(res.status).toBe(200)
-    expect(res.body).toContain('Harbourmaster')
-    expect(res.body).toContain('Reading the harbourmaster')
+    expect(res.body).toContain('Harbour authority')
+    expect(res.body).toContain('Loading operator statistics')
     expect(res.body).not.toContain('Every ship leaks. No port does.')
     expect(res.body).toContain(`data-rendered-host="${OPERATOR}"`)
   })
@@ -102,7 +102,7 @@ describe('the operator host', async () => {
   })
 
   it('is not served the pages and routes scoped to the apex', async () => {
-    for (const path of ['/found', '/captains', '/leaks'])
+    for (const path of ['/found', '/captains', '/how-it-works', '/leaks'])
       expect((await fetchWithHost(path, OPERATOR, html)).status, path).toBe(404)
     for (const path of ['/api/captains', '/api/harbour-office', '/api/leaks/sea'])
       expect((await fetchWithHost(path, OPERATOR)).status, path).toBe(404)

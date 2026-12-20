@@ -28,7 +28,7 @@ describe('development origins and host simulation', async () => {
         const xml = await fetchWithHost(`/sitemap.xml${suffix}`, host)
         expect(xml.status).toBe(200)
         expect(xml.headers['cache-control']).toContain('no-store')
-        expect(readSitemapLocs(xml.body).sort()).toEqual(['/', '/captains', '/found', '/leaks'].map(path => `http://${suffix ? apex.host : host}${path}`))
+        expect(readSitemapLocs(xml.body).sort()).toEqual(['/', '/captains', '/found', '/how-it-works', '/leaks'].map(path => `http://${suffix ? apex.host : host}${path}`))
       }
       const report = JSON.parse((await fetchWithHost('/api/leaks', host)).body) as HostLeakReport
       expect(report.checks.filter(check => check.status !== 'pass')).toEqual([])
