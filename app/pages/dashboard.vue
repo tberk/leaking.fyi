@@ -181,7 +181,6 @@ const coins = (count: number) => coinsAmount(t, count)
             v-if="chartUrl"
             :to="chartUrl"
             external
-            icon="i-lucide-map"
             :label="$t('common.toChart')"
           />
         </template>
