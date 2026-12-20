@@ -37,12 +37,10 @@ defineProps<{
       </div>
     </div>
     <div class="min-w-0">
-      <figure class="overflow-hidden rounded-lg border border-default bg-elevated">
-        <figcaption class="border-b border-default px-4 py-2 font-mono text-xs wrap-anywhere text-muted">
-          {{ file }}
-        </figcaption>
-        <pre class="p-4 text-sm wrap-anywhere whitespace-pre-wrap"><code>{{ code }}</code></pre>
-      </figure>
+      <TourCode
+        :file="file"
+        :code="code"
+      />
       <a
         :href="docsUrl(guide)"
         class="mt-3 inline-flex items-center gap-2 text-sm font-medium text-sky-700 hover:underline dark:text-primary"

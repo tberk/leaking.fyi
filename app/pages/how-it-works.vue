@@ -32,8 +32,80 @@ function portPage(id: string, path: '/tides' | '/market') {
       How it works
     </h1>
     <p class="mt-3 max-w-2xl text-lg text-muted">
-      One Nuxt homepage serves every port. Open the examples in new tabs and compare the
-      <strong class="text-highlighted">Ship’s log</strong> in each header. You can try both comparisons without signing on.
+      One Nuxt homepage serves every port. Try it in a starter or
+      <a
+        href="#game"
+        class="text-highlighted underline underline-offset-4"
+      >compare the live ports</a> without signing on.
+    </p>
+
+    <section
+      aria-labelledby="starter"
+      class="mt-7 border-t border-default py-7"
+    >
+      <h2
+        id="starter"
+        class="text-xl font-semibold text-highlighted"
+      >
+        Serve two tenants from one page
+      </h2>
+      <p class="mt-2 text-muted">
+        In a fresh Nuxt 4 starter, run <code>npm install nuxt-tenancy@0.7</code> and replace these two files.
+        Nuxt Tenancy uses each name in <code>tenants</code> as both a subdomain and an ID.
+        <code>useTenant()</code> returns the match for the current host.
+        The root domain has no tenant, so the heading falls back to <code>apex</code>.
+      </p>
+      <div class="my-5 grid items-start gap-5 lg:grid-cols-2 lg:gap-10">
+        <TourCode
+          file="nuxt.config.ts"
+          :code="`export default defineNuxtConfig({
+  modules: ['nuxt-tenancy'],
+  tenancy: {
+    rootDomains: ['localhost'],
+    tenants: ['saltwick', 'gullhaven'],
+  },
+})`"
+        />
+        <TourCode
+          file="app/app.vue"
+          :code="`<script setup lang=&quot;ts&quot;>
+const tenant = useTenant()
+</script>
+
+<template>
+  <h1>{{ tenant?.id ?? 'apex' }}</h1>
+</template>`"
+        />
+      </div>
+      <p class="text-muted">
+        Run <code>npm run dev</code>. Use the port Nuxt prints if it differs from 3000.
+      </p>
+      <dl class="mt-3 space-y-2 font-mono text-sm">
+        <div
+          v-for="(result, url) in {
+            'http://saltwick.localhost:3000/': 'saltwick',
+            'http://gullhaven.localhost:3000/': 'gullhaven',
+            'http://localhost:3000/': 'apex',
+            'http://missing.localhost:3000/': '404',
+          }"
+          :key="url"
+          class="flex flex-wrap gap-x-4 wrap-anywhere"
+        >
+          <dt>{{ url }}</dt>
+          <dd class="font-semibold text-highlighted">
+            → {{ result }}
+          </dd>
+        </div>
+      </dl>
+    </section>
+
+    <p
+      id="game"
+      class="mt-4 mb-5 text-lg text-muted"
+    >
+      The game registers full port records in <code>nuxt.config.ts</code>, with public fields like language and private
+      fields like harbour fees. Both ports below match without a database lookup.
+      Compare the <strong class="text-highlighted">Ship’s log</strong> in each tab.
     </p>
 
     <UAlert
@@ -44,7 +116,6 @@ function portPage(id: string, path: '/tides' | '/market') {
     />
 
     <TourExample
-      class="mt-7"
       title="1. Open the same homepage twice"
       :links="[
         { label: 'Saltwick', href: quayUrl('saltwick') },
@@ -56,9 +127,11 @@ const tenancy = useTenancy()`"
       guide="/guide/app#different-pages-for-the-apex"
       guide-title="Using the tenant in Vue"
     >
-      Both addresses serve <code>/</code>. The host selects the tenant.
+      At <code>/</code>, the homepage passes the tenant to the quay.
+      Look for <code>saltwick</code> and <code>gullhaven</code> in the log’s Tenant ID row.
       Saltwick has an orange flag and speaks English. Gullhaven has a teal flag and speaks Dutch.
-      Find <code>saltwick</code> and <code>gullhaven</code> in the log’s Tenant ID row.
+      With no tenant, the <code>state</code> from <code>useTenancy()</code> distinguishes the sea chart (<code>apex</code>)
+      from the operator’s Harbour authority view (<code>reserved</code>).
     </TourExample>
 
     <TourExample
@@ -73,9 +146,9 @@ const tenancy = useTenancy()`"
       guide="/guide/caching"
       guide-title="Caching by tenant and host"
     >
-      Each log shows a different <strong>Render ID</strong>. Reload one report within
+      The <code>/tides</code> route requires a tenant, so the page can call <code>useRequiredTenant()</code>.
+      The apex returns 404. Each port’s log shows a different <strong>Render ID</strong>. Reload one report within
       {{ TIDE_SWR_SECONDS }} seconds of its observation and reopen the log. A fresh cache hit repeats the ID.
-      The tenant-only route returns 404 on the apex.
     </TourExample>
 
     <div class="my-6 rounded-xl bg-elevated p-5 sm:p-6">
