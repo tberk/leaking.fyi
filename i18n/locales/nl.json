@@ -122,7 +122,7 @@
     "founded": "Gesticht bij het havenkantoor.",
     "market": {
       "title": "De markt",
-      "text": "Meer hier aan en open de markt via je kapiteinspaneel om prijzen, voorraad en het havengeld te zien."
+      "text": "Alleen schepen die hier liggen zien de prijzen, de voorraad en het havengeld."
     }
   },
   "harbourMaster": {
@@ -159,11 +159,12 @@
     },
     "signOn": {
       "title": "Aanmonsteren in {port}",
-      "text": "Op deze host is geen kapitein aangemonsterd. Een kapitein is een naam, een schip met een ruim van 20 eenheden, en 100 munten per dag.",
+      "text": "Je krijgt 100 munten per dag en ruimte voor 20 eenheden vracht.",
       "name": "Je naam",
-      "reroll": "Een andere naam",
-      "cookie": "Verder wordt niets bewaard. De kapitein leeft alleen in een cookie van deze host: raak je die kwijt, dan ben je de kapitein kwijt.",
-      "action": "Aanmonsteren als {captain}"
+      "reroll": "Andere naam",
+      "cookie": "Bewaar de cookie van deze haven om als dezelfde kapitein terug te keren.",
+      "action": "Aanmonsteren als {captain}",
+      "button": "Aanmonsteren"
     },
     "failures": {
       "signOn": "De haven kon je niet laten aanmonsteren. Probeer het zo nog eens.",
@@ -213,7 +214,7 @@
   "tavern": {
     "title": "De herberg",
     "quiet": "Het is stil in de herberg vandaag: er is geen gerucht binnengekomen.",
-    "how": "Eén gerucht per dag, en de prijs kan veranderd zijn sinds het gehoord werd. De server las het van de markt van {port} zelf, met {code}: de enige plek waar de gegevens van een haven bij een andere komen, en dan met opzet.",
+    "how": "De server gebruikt {code} om één prijs op de markt van {port} op te vragen.",
     "howLink": "Hoe het werkt",
     "age": {
       "now": "zojuist gehoord",
@@ -224,7 +225,9 @@
       "buy": "In {port} kost {good} {price} per eenheid.",
       "sell": "In {port} betalen ze {price} per eenheid {good}.",
       "soldOut": "In {port} is {good} uitverkocht."
-    }
+    },
+    "note": "Eén gerucht per dag. Prijzen kunnen veranderen.",
+    "guide": "Gids voor tenantcontext"
   },
   "dashboard": {
     "title": "De havenmeester van {port}",

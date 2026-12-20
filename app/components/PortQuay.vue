@@ -23,8 +23,8 @@ defineOgImage('Sea', { flag: flag.value, portId: props.port.id })
       class="h-2 bg-(--flag)"
       aria-hidden="true"
     />
-    <UContainer class="grid max-w-6xl grid-cols-1 gap-y-6 py-8 sm:py-12 lg:grid-cols-[3fr_2fr] lg:gap-x-12">
-      <div class="flex flex-wrap items-center justify-between gap-4 self-center lg:block">
+    <UContainer class="grid max-w-6xl grid-cols-1 gap-y-4 py-5 sm:gap-y-6 sm:py-12 lg:grid-cols-[3fr_2fr] lg:gap-x-12">
+      <div class="flex flex-col items-start gap-2 self-center sm:flex-row sm:items-center sm:justify-between lg:block">
         <div>
           <p class="text-sm font-medium tracking-wide text-muted uppercase">
             {{ $t('quay.kicker') }}
@@ -40,7 +40,7 @@ defineOgImage('Sea', { flag: flag.value, portId: props.port.id })
           </p>
         </div>
         <UButton
-          class="text-sky-700 lg:mt-4 dark:text-primary"
+          class="lg:mt-4"
           to="/tides"
           external
           icon="i-lucide-waves"
@@ -51,7 +51,7 @@ defineOgImage('Sea', { flag: flag.value, portId: props.port.id })
 
       <QuayScene
         :port="port.id"
-        class="mx-auto w-full max-w-md"
+        class="mx-auto w-full max-w-64 sm:max-w-md"
       />
 
       <div class="min-w-0 space-y-6">

@@ -122,7 +122,7 @@
     "founded": "Founded at the harbour office.",
     "market": {
       "title": "The market",
-      "text": "Dock here and open the market from your captain’s panel to see prices, stock and the harbour fee."
+      "text": "Only ships docked here can see prices, stock and the harbour fee."
     }
   },
   "harbourMaster": {
@@ -159,11 +159,12 @@
     },
     "signOn": {
       "title": "Sign on at {port}",
-      "text": "No captain is signed on at this host. A captain is a name, a ship with a hold of 20 units, and 100 coins a day.",
+      "text": "Start with 100 coins a day and room for 20 units of cargo.",
       "name": "Your name",
       "reroll": "Another name",
-      "cookie": "Nothing else is kept. The captain lives in a cookie of this host alone: lose it, and the captain is lost.",
-      "action": "Sign on as {captain}"
+      "cookie": "Keep this port’s cookie to return as the same captain.",
+      "action": "Sign on as {captain}",
+      "button": "Sign on"
     },
     "failures": {
       "signOn": "The harbour could not sign you on. Try again in a moment.",
@@ -213,7 +214,7 @@
   "tavern": {
     "title": "The tavern",
     "quiet": "The tavern is quiet today: no rumour has reached it.",
-    "how": "One rumour a day, and the price may have moved since it was heard. The server read it from {port}'s own market with {code}: the one place where a port's data crosses to another, on purpose.",
+    "how": "The server uses {code} to read one price from the market at {port}.",
     "howLink": "How it works",
     "age": {
       "now": "heard just now",
@@ -224,7 +225,9 @@
       "buy": "At {port}, {good} sells for {price} a unit.",
       "sell": "At {port}, they pay {price} a unit for {good}.",
       "soldOut": "At {port}, {good} is sold out."
-    }
+    },
+    "note": "One rumour a day. Prices can change.",
+    "guide": "Tenant context guide"
   },
   "dashboard": {
     "title": "The harbour master of {port}",

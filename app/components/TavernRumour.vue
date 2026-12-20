@@ -9,6 +9,7 @@ import type { TavernRumour } from '#shared/types/market'
  */
 defineProps<{
   rumour: TavernRumour | null
+  blockaded: boolean
 }>()
 
 const { t } = useI18n()
@@ -58,8 +59,27 @@ const { t } = useI18n()
         />
         {{ rumourText(t, rumour) }}
       </p>
+      <p
+        v-if="blockaded"
+        class="mt-2 flex items-start gap-2 text-sm font-medium text-highlighted"
+      >
+        <UIcon
+          name="i-lucide-ban"
+          class="mt-0.5 size-4 shrink-0"
+          aria-hidden="true"
+        />
+        {{ $t('events.blockade.title', { port: rumour.name }) }}
+      </p>
       <p class="mt-2 text-sm text-muted">
+        {{ $t('tavern.note') }}
+      </p>
+      <details class="mt-2 text-sm">
+        <summary class="cursor-pointer font-medium text-primary">
+          {{ $t('tavern.howLink') }}
+        </summary>
         <i18n-t
+          tag="p"
+          class="my-2 text-muted"
           keypath="tavern.how"
           scope="global"
         >
@@ -70,15 +90,14 @@ const { t } = useI18n()
             <code class="font-mono text-xs">runWithTenant()</code>
           </template>
         </i18n-t>
-        {{ ' ' }}
         <ULink
           :to="docsUrl('/guide/tenant-context#code-outside-a-request')"
           target="_blank"
-          class="whitespace-nowrap text-primary"
+          class="text-primary underline underline-offset-4"
         >
-          {{ $t('tavern.howLink') }}
+          {{ $t('tavern.guide') }}
         </ULink>
-      </p>
+      </details>
     </template>
     <p
       v-else

@@ -122,7 +122,7 @@
     "founded": "Fundado en la capitanía.",
     "market": {
       "title": "El mercado",
-      "text": "Atraca aquí y abre el mercado desde el panel del capitán para ver los precios, las existencias y la tasa portuaria."
+      "text": "Solo los barcos atracados aquí ven los precios, las existencias y la tasa portuaria."
     }
   },
   "harbourMaster": {
@@ -159,11 +159,12 @@
     },
     "signOn": {
       "title": "Enrolarse en {port}",
-      "text": "No hay ningún capitán enrolado en este host. Un capitán es un nombre, un barco con una bodega de 20 unidades y 100 monedas al día.",
+      "text": "Tienes 100 monedas al día y espacio para 20 unidades de carga.",
       "name": "Tu nombre",
       "reroll": "Otro nombre",
-      "cookie": "No se guarda nada más. El capitán vive solo en una cookie de este host: si la pierdes, pierdes al capitán.",
-      "action": "Enrolarse como {captain}"
+      "cookie": "Conserva la cookie de este puerto para volver con el mismo capitán.",
+      "action": "Enrolarse como {captain}",
+      "button": "Enrolarse"
     },
     "failures": {
       "signOn": "El puerto no ha podido enrolarte. Vuelve a intentarlo en un momento.",
@@ -213,7 +214,7 @@
   "tavern": {
     "title": "La taberna",
     "quiet": "La taberna está tranquila hoy: no le ha llegado ningún rumor.",
-    "how": "Un rumor al día, y el precio puede haber cambiado desde que se oyó. El servidor lo leyó del propio mercado de {port} con {code}: el único lugar donde los datos de un puerto pasan a otro, a propósito.",
+    "how": "El servidor usa {code} para consultar un precio en el mercado de {port}.",
     "howLink": "Cómo funciona",
     "age": {
       "now": "oído ahora mismo",
@@ -224,7 +225,9 @@
       "buy": "En {port}, la unidad de {good} se vende a {price}.",
       "sell": "En {port}, pagan {price} por unidad de {good}.",
       "soldOut": "En {port}, no queda {good}."
-    }
+    },
+    "note": "Un rumor al día. Los precios pueden cambiar.",
+    "guide": "Guía del contexto del inquilino"
   },
   "dashboard": {
     "title": "El capitán de puerto de {port}",

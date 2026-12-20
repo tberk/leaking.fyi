@@ -122,7 +122,7 @@
     "founded": "Gegründet im Hafenamt.",
     "market": {
       "title": "Der Markt",
-      "text": "Lege hier an und öffne den Markt über die Kapitänsansicht, um Preise, Vorräte und die Hafengebühr zu sehen."
+      "text": "Nur hier angedockte Schiffe sehen Preise, Vorräte und die Hafengebühr."
     }
   },
   "harbourMaster": {
@@ -159,11 +159,12 @@
     },
     "signOn": {
       "title": "In {port} anheuern",
-      "text": "An diesem Host hat kein Kapitän angeheuert. Ein Kapitän ist ein Name, ein Schiff mit einem Laderaum für 20 Einheiten und 100 Münzen am Tag.",
+      "text": "Du hast täglich 100 Münzen und Platz für 20 Einheiten Fracht.",
       "name": "Dein Name",
       "reroll": "Anderer Name",
-      "cookie": "Sonst wird nichts gespeichert. Der Kapitän lebt allein in einem Cookie dieses Hosts: Geht es verloren, ist auch der Kapitän verloren.",
-      "action": "Als {captain} anheuern"
+      "cookie": "Behalte das Cookie dieses Hafens, um als derselbe Kapitän zurückzukehren.",
+      "action": "Als {captain} anheuern",
+      "button": "Anheuern"
     },
     "failures": {
       "signOn": "Der Hafen konnte dich nicht anheuern. Versuch es gleich noch einmal.",
@@ -213,7 +214,7 @@
   "tavern": {
     "title": "Die Taverne",
     "quiet": "In der Taverne ist es heute still: Kein Gerücht hat sie erreicht.",
-    "how": "Ein Gerücht am Tag, und der Preis kann sich bewegt haben, seit es zu hören war. Der Server hat ihn mit {code} vom Markt von {port} selbst gelesen: die eine Stelle, an der die Daten eines Hafens absichtlich zu einem anderen gelangen.",
+    "how": "Mit {code} fragt der Server einen Preis auf dem Markt von {port} ab.",
     "howLink": "So funktioniert es",
     "age": {
       "now": "gerade eben gehört",
@@ -224,7 +225,9 @@
       "buy": "In {port} kostet {good} {price} pro Einheit.",
       "sell": "In {port} zahlt man {price} pro Einheit {good}.",
       "soldOut": "In {port} ist {good} ausverkauft."
-    }
+    },
+    "note": "Ein Gerücht pro Tag. Preise können sich ändern.",
+    "guide": "Leitfaden zum Mandantenkontext"
   },
   "dashboard": {
     "title": "Der Hafenmeister von {port}",

@@ -65,14 +65,20 @@ for (const colorScheme of ['light', 'dark'] as const) {
         expect(name.y).toBeGreaterThan(goods.y + goods.height)
       }
     })
+  }
 
+  for (const width of [320, 360, 1280]) {
     test(`quay scenes leave the controls clear at ${width}px in ${colorScheme} mode`, async ({ page }) => {
       await page.emulateMedia({ colorScheme })
-      await page.setViewportSize({ width, height: 800 })
+      await page.setViewportSize({ width, height: width === 320 ? 640 : 800 })
       for (const id of ports) {
         await page.goto(`http://${id}.localhost:${port}/`)
         await hydrated(page)
         await expect(page.getByTestId('captain-offer')).toBeVisible()
+        const offer = page.getByTestId('captain-ashore')
+        await expect(offer.getByRole('button').last()).toBeInViewport({ ratio: 1 })
+        for (const label of await offer.locator('button [data-slot="label"]').all())
+          expect(await label.evaluate(el => el.scrollWidth <= el.clientWidth), id).toBe(true)
         const scene = page.getByTestId('quay-scene')
         await expect(scene).toBeInViewport({ ratio: 1 })
         await expect(scene).toHaveAttribute('aria-hidden', 'true')

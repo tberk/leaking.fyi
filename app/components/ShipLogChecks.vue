@@ -29,6 +29,8 @@ onMounted(async () => {
 })
 
 async function runLive() {
+  if (running.value)
+    return
   running.value = true
   liveFailed.value = false
   try {
@@ -62,7 +64,9 @@ function timestamp(iso: string) {
         color="neutral"
         variant="outline"
         size="sm"
-        :loading="running"
+        :aria-disabled="running"
+        :aria-busy="running"
+        :ui="{ leadingIcon: running ? 'animate-spin' : '' }"
         @click="runLive"
       />
     </div>

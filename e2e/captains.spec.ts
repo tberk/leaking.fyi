@@ -22,7 +22,7 @@ async function leakReport(page: Page) {
 
 test('signs on at a port, and shows the captain there and on no other host', async ({ page, context }) => {
   await page.goto(`${saltwick}/`)
-  await expect(page.getByTestId('captain-ashore')).toContainText('No captain is signed on at this host.')
+  await expect(page.getByTestId('captain-ashore')).toContainText('Start with 100 coins a day and room for 20 units of cargo.')
 
   // A reroll offers another name from the word lists.
   const first = (await page.getByTestId('captain-offer').textContent())!.trim()

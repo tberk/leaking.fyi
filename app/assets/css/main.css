@@ -1,2 +1,19 @@
 @import "tailwindcss";
 @import "@nuxt/ui";
+
+:root:not(.dark) {
+  --ui-primary: var(--color-sky-800);
+  --ui-text-muted: var(--color-slate-600);
+  --ui-success: var(--color-green-800);
+  --ui-error: var(--color-red-800);
+}
+
+:is(a, button).bg-primary:is(:hover, :active) {
+  @apply bg-sky-900 dark:bg-sky-300;
+}
+
+:is(a, button, summary, [tabindex]):focus-visible {
+  outline: 2px solid var(--ui-primary);
+  outline-offset: 3px;
+  scroll-margin: 0.5rem;
+}
