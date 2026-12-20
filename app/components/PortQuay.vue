@@ -23,37 +23,42 @@ defineOgImage('Sea', { flag: flag.value, portId: props.port.id })
       class="h-2 bg-(--flag)"
       aria-hidden="true"
     />
-    <UContainer class="py-12 sm:py-16">
-      <p class="text-sm font-medium tracking-wide text-muted uppercase">
-        {{ $t('quay.kicker') }}
-      </p>
-      <h1 class="mt-2 text-3xl font-bold text-highlighted sm:text-4xl">
-        {{ port.public.name }}
-      </h1>
-      <p
-        v-if="port.public.founded"
-        class="mt-2 text-sm text-muted"
-      >
-        {{ $t('quay.founded') }}
-      </p>
+    <UContainer class="grid max-w-6xl grid-cols-1 gap-y-6 py-8 sm:py-12 lg:grid-cols-[3fr_2fr] lg:gap-x-12">
+      <div class="flex flex-wrap items-center justify-between gap-4 self-center lg:block">
+        <div>
+          <p class="text-sm font-medium tracking-wide text-muted uppercase">
+            {{ $t('quay.kicker') }}
+          </p>
+          <h1 class="mt-2 text-3xl font-bold text-highlighted sm:text-4xl">
+            {{ port.public.name }}
+          </h1>
+          <p
+            v-if="port.public.founded"
+            class="mt-2 text-sm text-muted"
+          >
+            {{ $t('quay.founded') }}
+          </p>
+        </div>
+        <UButton
+          class="text-sky-700 lg:mt-4 dark:text-primary"
+          to="/tides"
+          external
+          icon="i-lucide-waves"
+          :label="$t('tides.title')"
+          variant="subtle"
+        />
+      </div>
 
-      <UButton
-        class="mt-4"
-        to="/tides"
-        external
-        icon="i-lucide-waves"
-        :label="$t('tides.title')"
-        variant="subtle"
+      <QuayScene
+        :port="port.id"
+        class="mx-auto w-full max-w-md"
       />
 
-      <ClientOnly v-if="port.public.founded">
-        <HarbourMasterNotice
-          class="mt-6 max-w-2xl"
-          :port="port"
-        />
-      </ClientOnly>
+      <div class="min-w-0 space-y-6">
+        <ClientOnly v-if="port.public.founded">
+          <HarbourMasterNotice :port="port" />
+        </ClientOnly>
 
-      <div class="mt-10 max-w-2xl">
         <ClientOnly>
           <CaptainPanel :port="port" />
           <template #fallback>
@@ -62,61 +67,54 @@ defineOgImage('Sea', { flag: flag.value, portId: props.port.id })
         </ClientOnly>
       </div>
 
-      <section
-        class="mt-10"
-        aria-labelledby="quay-produces"
-      >
-        <h2
-          id="quay-produces"
-          class="font-semibold text-highlighted"
-        >
-          {{ $t('common.producedHere') }}
-        </h2>
-        <ul class="mt-3 flex flex-wrap gap-2">
-          <li
-            v-for="good in port.public.produces"
-            :key="good"
+      <div class="space-y-8">
+        <section aria-labelledby="quay-produces">
+          <h2
+            id="quay-produces"
+            class="font-semibold text-highlighted"
           >
-            <UBadge
-              :icon="GOODS[good].icon"
-              :label="$t(`goods.${good}`)"
-              color="neutral"
-              variant="soft"
-              size="lg"
-            />
-          </li>
-        </ul>
-      </section>
+            {{ $t('common.producedHere') }}
+          </h2>
+          <ul class="mt-3 flex flex-wrap gap-2">
+            <li
+              v-for="good in port.public.produces"
+              :key="good"
+            >
+              <UBadge
+                :icon="GOODS[good].icon"
+                :label="$t(`goods.${good}`)"
+                color="neutral"
+                variant="soft"
+                size="lg"
+              />
+            </li>
+          </ul>
+        </section>
 
-      <section
-        class="mt-10 max-w-2xl"
-        aria-labelledby="quay-market"
-      >
-        <h2
-          id="quay-market"
-          class="font-semibold text-highlighted"
-        >
-          {{ $t('quay.market.title') }}
-        </h2>
-        <p class="mt-2 text-muted">
-          {{ $t('quay.market.text') }}
+        <section aria-labelledby="quay-market">
+          <h2
+            id="quay-market"
+            class="font-semibold text-highlighted"
+          >
+            {{ $t('quay.market.title') }}
+          </h2>
+          <p class="mt-2 text-muted">
+            {{ $t('quay.market.text') }}
+          </p>
+          <SeaToday class="mt-4" />
+        </section>
+
+        <p v-if="chartUrl">
+          <UButton
+            :to="chartUrl"
+            external
+            icon="i-lucide-map"
+            :label="$t('common.backToChart')"
+            color="neutral"
+            variant="outline"
+          />
         </p>
-        <SeaToday class="mt-4" />
-      </section>
-
-      <p
-        v-if="chartUrl"
-        class="mt-10"
-      >
-        <UButton
-          :to="chartUrl"
-          external
-          icon="i-lucide-map"
-          :label="$t('common.backToChart')"
-          color="neutral"
-          variant="outline"
-        />
-      </p>
+      </div>
     </UContainer>
   </div>
 </template>

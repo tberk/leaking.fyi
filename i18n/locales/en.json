@@ -122,7 +122,7 @@
     "founded": "Founded at the harbour office.",
     "market": {
       "title": "The market",
-      "text": "Prices, stock and the harbour fee are told only to a ship docked here, at the market. A captain whose ship lies here finds the way in above."
+      "text": "Dock here and open the market from your captain’s panel to see prices, stock and the harbour fee."
     }
   },
   "harbourMaster": {

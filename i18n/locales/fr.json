@@ -122,7 +122,7 @@
     "founded": "Fondé à la capitainerie.",
     "market": {
       "title": "Le marché",
-      "text": "Les prix, les stocks et les droits de port ne sont donnés qu'à un navire à quai ici, au marché. Un capitaine dont le navire mouille ici en trouve l'entrée ci-dessus."
+      "text": "Accostez ici et ouvrez le marché depuis le panneau du capitaine pour voir les prix, les stocks et les droits de port."
     }
   },
   "harbourMaster": {

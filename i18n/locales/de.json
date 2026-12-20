@@ -122,7 +122,7 @@
     "founded": "Gegründet im Hafenamt.",
     "market": {
       "title": "Der Markt",
-      "text": "Preise, Vorräte und die Hafengebühr erfährt nur ein Schiff, das hier angelegt hat, auf dem Markt. Wessen Schiff hier liegt, findet oben den Weg hinein."
+      "text": "Lege hier an und öffne den Markt über die Kapitänsansicht, um Preise, Vorräte und die Hafengebühr zu sehen."
     }
   },
   "harbourMaster": {

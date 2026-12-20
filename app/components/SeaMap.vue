@@ -60,8 +60,19 @@ function onClick(event: MouseEvent) {
   emit('pick', { x: point.x, y: point.y })
 }
 
-const latitudes = [100, 200, 300, 400, 500]
-const longitudes = [100, 200, 300, 400, 500, 600, 700, 800, 900]
+// The row of anchorages just south of a port falls under its goods.
+// Put the new name below the marker there, leaving the goods readable.
+const landmarks = computed(() => [CAPITAL, ...props.ports.filter(port => !port.public.founded).map(port => port.public.chart)])
+
+function labelBelow(point: ChartPoint) {
+  return landmarks.value.some(({ x, y }) =>
+    Math.abs(point.x - x) < 145 && point.y - y >= 35 && point.y - y <= 95)
+}
+
+// Keep long names inside the chart at the outermost anchorages.
+function labelOffset(x: number) {
+  return Math.max(96, Math.min(904, x)) - x
+}
 
 const byId = computed(() => new Map(props.ports.map(port => [port.id, port])))
 
@@ -76,8 +87,11 @@ const shipMark = computed(() => {
   if (!ship)
     return null
   const docked = ship.port ? byId.value.get(ship.port) : undefined
-  if (docked)
-    return { x: docked.public.chart.x + 58, y: docked.public.chart.y, route: null, label: t('map.shipDocked', { port: docked.public.name }) }
+  if (docked) {
+    const { x, y } = docked.public.chart
+    // A ship needs 58 units to the side and a further 26 for its badge.
+    return { x: x + (x > 916 ? -58 : 58), y, route: null, label: t('map.shipDocked', { port: docked.public.name }) }
+  }
   const from = ship.voyage && byId.value.get(ship.voyage.from)
   const to = ship.voyage && byId.value.get(ship.voyage.to)
   if (!from || !to)
@@ -108,47 +122,81 @@ const shipMark = computed(() => {
       class="fill-sky-50 dark:fill-sky-950"
     />
     <g
-      class="stroke-sky-200 dark:stroke-sky-900"
-      stroke-width="1"
       aria-hidden="true"
+      class="fill-none stroke-sky-200 dark:stroke-sky-900"
     >
-      <line
-        v-for="y in latitudes"
-        :key="`lat-${y}`"
-        x1="0"
-        :y1="y"
-        x2="1000"
-        :y2="y"
+      <path d="M100 0V600M200 0V600M300 0V600M400 0V600M500 0V600M600 0V600M700 0V600M800 0V600M900 0V600M0 100H1000M0 200H1000M0 300H1000M0 400H1000M0 500H1000" />
+      <!-- Shoals along the margins leave the anchorage grid clear. -->
+      <path
+        d="M0 155Q29 128 25 86T78 41Q111 42 134 21T208 0H0ZM0 504Q36 511 44 547T131 578L211 600H0ZM1000 223Q955 253 967 299T951 387Q938 420 1000 447Z"
+        class="fill-sky-100 dark:fill-sky-900"
       />
-      <line
-        v-for="x in longitudes"
-        :key="`lon-${x}`"
-        :x1="x"
-        y1="0"
-        :x2="x"
-        y2="600"
+      <path d="M0 169Q41 133 35 89T80 52Q121 51 142 30T242 0M0 491Q44 500 54 544T128 567Q165 565 249 600M1000 209Q944 244 955 298T940 383Q925 428 1000 460" />
+      <path
+        d="M94 288q7 6 14 0t14 0t14 0m-34 9q7 6 14 0t14 0M358 498q7 6 14 0t14 0t14 0m-34 9q7 6 14 0t14 0M786 216q7 6 14 0t14 0t14 0m-34 9q7 6 14 0t14 0M596 58q7 6 14 0t14 0t14 0"
+        stroke-width="2.5"
+        stroke-linecap="round"
       />
     </g>
+    <!-- Opaque sRGB facets avoid discoloured edges on the scaled chart. -->
     <g
       transform="translate(910 520)"
-      class="fill-sky-300 stroke-sky-300 dark:fill-sky-800 dark:stroke-sky-800"
+      class="text-[#03658c] dark:text-[#7dd3fc]"
+      fill="currentColor"
       aria-hidden="true"
+      data-testid="sea-map-compass"
     >
       <circle
-        r="34"
-        fill="none"
+        r="35"
+        stroke="currentColor"
         stroke-width="1.5"
+        class="fill-sky-50 dark:fill-sky-950"
       />
-      <path d="M0 -44 L7 0 L0 44 L-7 0 Z" />
+      <circle
+        r="29"
+        stroke="currentColor"
+        stroke-width="4"
+        stroke-dasharray="1 4.06"
+        fill="none"
+      />
+      <path d="M-22-22L0-7L22-22L7 0L22 22L0 7L-22 22L-7 0Z" />
+      <g
+        v-for="angle in [0, 90, 180, 270]"
+        :key="angle"
+        :transform="`rotate(${angle})`"
+      >
+        <path d="M-8-8L0-46L8-8L0 0Z" />
+        <path
+          d="M0-46L8-8L0 0Z"
+          class="fill-[#7ac5e3] dark:fill-[#16719b]"
+        />
+      </g>
+      <circle
+        r="4"
+        class="fill-sky-50 dark:fill-sky-950"
+      />
       <path
-        d="M-44 0 L0 -7 L44 0 L0 7 Z"
-        opacity="0.6"
+        d="M-5-51V-64L5-51V-64"
+        stroke="currentColor"
+        stroke-width="3"
+        stroke-linejoin="round"
+        fill="none"
       />
-      <text
-        y="-50"
-        text-anchor="middle"
-        class="stroke-none text-[14px] font-semibold"
-      >N</text>
+    </g>
+
+    <g
+      v-if="anchorages?.length"
+      class="fill-sky-400/60 dark:fill-sky-600/70"
+      aria-hidden="true"
+      data-testid="sea-map-anchorages"
+    >
+      <circle
+        v-for="spot in anchorages"
+        :key="`${spot.x}-${spot.y}`"
+        :cx="spot.x"
+        :cy="spot.y"
+        r="4"
+      />
     </g>
 
     <g
@@ -228,10 +276,13 @@ const shipMark = computed(() => {
           width="12"
           height="12"
           rx="2"
+          class="stroke-white"
+          stroke-width="1.5"
           :fill="port.public.flag"
         />
         <text
-          y="-16"
+          :x="labelOffset(port.public.chart.x)"
+          :y="labelBelow(port.public.chart) ? 29 : -16"
           text-anchor="middle"
           class="fill-neutral-900 text-[16px] font-semibold transition-opacity dark:fill-neutral-100"
           :class="!isNamed(port) && 'opacity-0 group-hover:opacity-100 group-focus:opacity-100'"
@@ -242,49 +293,42 @@ const shipMark = computed(() => {
         :transform="`translate(${port.public.chart.x} ${port.public.chart.y})`"
       >
         <circle
-          r="26"
+          r="29"
           :fill="port.public.flag"
           opacity="0.15"
           class="transition-opacity group-hover:opacity-30"
         />
         <circle
           v-if="port.id === here"
-          r="18"
+          r="27"
           fill="none"
           :stroke="port.public.flag"
           stroke-width="3"
         />
-        <circle
-          r="9"
+        <path
+          d="M-9-18V13M-18 15Q-13 11-8 15T2 15T12 15"
+          class="fill-none stroke-sky-900 dark:stroke-sky-100"
+          stroke-width="3"
+          stroke-linecap="round"
+        />
+        <path
+          d="M-8-17C1-22 7-11 19-16L14-7L19 0C8 5 1-6-8-1Z"
           :fill="port.public.flag"
+          class="stroke-white dark:stroke-sky-100"
+          stroke-width="1.5"
         />
         <text
           y="-36"
           text-anchor="middle"
-          class="fill-neutral-900 text-[22px] font-semibold dark:fill-neutral-100"
+          class="fill-neutral-900 text-[30px] font-semibold sm:text-[22px] dark:fill-neutral-100"
         >{{ port.public.name }}</text>
         <text
           y="50"
           text-anchor="middle"
-          class="fill-neutral-600 text-[15px] dark:fill-neutral-400"
+          class="fill-neutral-600 text-[20px] sm:text-[16px] dark:fill-neutral-300"
         >{{ port.public.produces.map(good => $t(`goods.${good}`)).join(' · ') }}</text>
       </g>
     </component>
-
-    <g
-      v-if="anchorages?.length"
-      class="fill-sky-400/60 dark:fill-sky-600/70"
-      aria-hidden="true"
-      data-testid="sea-map-anchorages"
-    >
-      <circle
-        v-for="spot in anchorages"
-        :key="`${spot.x}-${spot.y}`"
-        :cx="spot.x"
-        :cy="spot.y"
-        r="3"
-      />
-    </g>
 
     <g
       v-if="planned"
@@ -297,8 +341,8 @@ const shipMark = computed(() => {
     >
       <circle
         r="20"
-        :fill="planned.flag"
-        opacity="0.2"
+        class="fill-white stroke-sky-800 dark:stroke-sky-200"
+        stroke-width="2"
       />
       <circle
         r="14"
@@ -316,9 +360,12 @@ const shipMark = computed(() => {
         :fill="planned.flag"
       />
       <text
-        y="-26"
+        :x="labelOffset(planned.chart.x)"
+        :y="labelBelow(planned.chart) ? 42 : -26"
         text-anchor="middle"
-        class="fill-neutral-900 text-[18px] font-semibold dark:fill-neutral-100"
+        class="fill-neutral-900 stroke-sky-50 text-[22px] font-bold dark:fill-neutral-100 dark:stroke-sky-950"
+        stroke-width="5"
+        paint-order="stroke"
       >{{ planned.name }}</text>
     </g>
 

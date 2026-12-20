@@ -10,6 +10,11 @@
       class="fill-amber-200 dark:fill-sky-900"
     />
     <path
+      d="M68 14V24M63 19H73M249 53V61M245 57H253M128 11V17M125 14H131"
+      class="hidden stroke-sky-200 dark:block"
+      stroke-width="2"
+    />
+    <path
       d="M288 86L260 83L222 102L188 106L147 97L82 112L288 127Z"
       class="fill-sky-200 dark:fill-sky-800"
     />
@@ -19,45 +24,8 @@
     />
     <g class="fill-sky-900 dark:fill-slate-950">
       <path d="M128 123L168 102L187 104L216 99L254 108L272 98L288 102V127Z" />
-      <path
-        d="M191 108L198 49H217L225 108Z"
-        fill="#fff7ed"
-      />
-      <path
-        d="M196 64H219L221 79H194Z"
-        fill="#d45136"
-      />
-      <path
-        d="M207 49H217L225 108H207Z"
-        opacity=".2"
-      />
-      <path d="M193 46H222V52H193ZM197 45V31H218V45ZM194 30L207 20L221 30ZM206 17H209V24H206ZM204 109V99A4 4 0 0 1 212 99V109ZM206 59V54H209V59ZM206 90V84H209V90Z" />
-      <path
-        d="M200 34H215V43H200Z"
-        fill="#fbbf24"
-      />
-      <path
-        d="M200 35L33 58V89L200 42Z"
-        class="fill-amber-100 opacity-0 dark:opacity-30"
-      />
-      <path
-        d="M227 110V92H255V110Z"
-        fill="#fff7ed"
-      />
-      <path
-        d="M223 94L234 84H252L260 94Z"
-        fill="#d45136"
-      />
-      <path d="M232 97H238V103H232ZM245 97H251V103H245Z" />
-      <path d="M65 107H114L105 116H76ZM88 65H90V109H88Z" />
-      <path
-        d="M86 73L68 104H86ZM93 78L110 103H93Z"
-        fill="#fff7ed"
-      />
-      <path
-        d="M88 64L74 67L88 71Z"
-        fill="#d45136"
-      />
+      <BeaconTower />
+      <FishingBoat />
     </g>
     <g
       fill="none"

@@ -53,6 +53,7 @@ test('founds a port on the apex, takes office on its host, and a captain sails t
   expect(id).toBeTruthy()
   expect(id).not.toBe(slug)
   await expect(page.getByRole('heading', { level: 1 })).toHaveText(name)
+  await expect(page.getByTestId('quay-scene')).toBeVisible()
   await expect(page.getByTestId('harbour-master')).toContainText(`You are the harbour master of ${name}`)
   const cookies = await page.context().cookies(quay(slug))
   expect(cookies.map(cookie => cookie.name)).toContain('harbourmaster')
