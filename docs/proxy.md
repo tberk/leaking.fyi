@@ -26,6 +26,14 @@ http:
 
 With the file provider, reference it as `leaking-origin@file`. Leave `trustForwardedHost` off. [Site Config reads forwarding headers](https://nuxt-tenancy.tberk.com/guide/proxies) before application middleware runs.
 
+## How Nuxt uses the request
+
+The [tenancy settings](../nuxt.config.ts) enable `trustForwardedProto` because the proxy overwrites the header. Nuxt Tenancy passes that scheme to `tenantFetch` and separates cached Tide Reports by scheme, host and owner. An internal HTTP render cannot warm the HTTPS entry.
+
+The [market reader](../server/plugins/port-market.ts) uses the admitted request to pin the API GET to the same port, even if the hostname changes hands during rendering. The API receives the captain’s cookie and checks its own route scope and docking permissions. Keep the page and API out of shared caches. Two visitors on the same host can see different results.
+
+The app excludes two paths from tenant resolution. Coolify checks `/healthz` by container IP. The browser loads shared translations from `/_i18n` on the current host, including on an unknown host’s error page. For gameplay requests on unknown hosts, [application middleware](../server/middleware/port-homes.ts) returns a `no-store` 404 before route caching.
+
 ## External caching
 
 Bypass edge storage for dynamic documents, APIs, redirects, XML and both Tide Report paths. Nitro owns the 60-second SWR window. On reusable hosts include `/_og/` and `/robots.txt`. The app sends `no-store` for those responses while a port is founded. Existing browser copies may survive until expiry. Purge prior CDN entries, including those for retired hosts, and inspect cache rules in both zones. Limit custom-domain changes to the game.

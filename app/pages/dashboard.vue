@@ -1,10 +1,9 @@
 <script setup lang="ts">
 import type { ClosedPortResponse, DashboardRefusal, DashboardResponse, PortSettings } from '#shared/types/harbour-office'
 
-// Ports only: the apex has no harbour master, and gets the 404.
 definePageMeta({ tenancy: 'tenant' })
 
-const port = useTenant()
+const port = useRequiredTenant()
 const tenancy = useTenancy()
 const route = useRoute()
 const router = useRouter()
@@ -12,13 +11,12 @@ const { chartUrl } = useSeaLinks()
 const { t } = useI18n()
 
 useSeoMeta({
-  title: () => t('dashboard.title', { port: port.value?.public.name ?? '' }),
+  title: () => t('dashboard.title', { port: port.public.name }),
   description: () => t('dashboard.description'),
   robots: 'noindex',
 })
 
-// Rendered on the server with this browser's cookies, as the page is never
-// cached; the harbour master's cookie is this host's alone.
+// The API checks the harbour master's cookie on this host.
 const { data: dashboard, error } = await useFetch<DashboardResponse>('/api/dashboard', { key: 'dashboard' })
 
 const refused = computed(() => {
@@ -94,7 +92,7 @@ const coins = (count: number) => coinsAmount(t, count)
 </script>
 
 <template>
-  <div v-if="port">
+  <div>
     <div
       class="h-2 bg-(--flag)"
       aria-hidden="true"
