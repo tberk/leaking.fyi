@@ -27,7 +27,7 @@ const robots = (siteHost = host) => () => new Response(`User-agent: *\nDisallow:
 
 /** The social image a host draws: its bytes name the host, so no two hosts draw the same. */
 function imageOf(target: string, headers: Record<string, string> = {}): Response {
-  return new Response(new TextEncoder().encode(`png of ${target}`), { headers: { 'content-type': 'image/png', ...headers } })
+  return new Response(new Uint8Array([137, 80, 78, 71, 13, 10, 26, 10, ...new TextEncoder().encode(target)]), { headers: { 'content-type': 'image/png', ...headers } })
 }
 
 type Route = (init: PathInit) => Response | Promise<Response>
@@ -42,7 +42,7 @@ function fetcher(routes: Record<string, Route[] | Route>): PathFetcher {
     const key = `${init.method ?? 'GET'} ${path}`
     const route = routes[key] ?? (init.method && init.method !== 'GET' ? undefined : routes[path])
     if (!route)
-      return new Response('Not found', { status: 404 })
+      return new Response('Not Found', { status: 404 })
     const count = calls.get(key) ?? 0
     calls.set(key, count + 1)
     return Array.isArray(route) ? route[Math.min(count, route.length - 1)]!(init) : route(init)
@@ -83,9 +83,9 @@ function captainRoutes(options: { cookie?: string[] } = {}) {
         const headers = new Headers({ 'content-type': 'application/json' })
         for (const cookie of options.cookie ?? [COOKIE])
           headers.append('set-cookie', cookie)
-        return new Response(JSON.stringify({ captain: { name } }), { status: 201, headers })
+        return new Response(JSON.stringify({ captain: { name, port: 'saltwick' } }), { status: 201, headers })
       },
-      'GET /api/captain': (init: PathInit) => Response.json({ captain: signedIn(init) ? { name } : null }),
+      'GET /api/captain': (init: PathInit) => Response.json({ captain: signedIn(init) ? { name, port: 'saltwick' } : null }),
       'DELETE /api/captain': (init: PathInit) => {
         if (!signedIn(init))
           return new Response(null, { status: 404 })
@@ -103,6 +103,8 @@ function captainRoutes(options: { cookie?: string[] } = {}) {
 function seaHosts(): HostFetcher {
   const drawn = new Set<string>()
   return async (target, path) => {
+    if (path === '/api/captain' && ['leaking.fyi', 'www.leaking.fyi', 'harbourmaster.leaking.fyi'].includes(target))
+      return new Response('Not Found', { status: 404 })
     if (path !== IMAGE)
       return Response.json({ captain: null })
     const cached = drawn.has(target)
@@ -135,15 +137,18 @@ function cleanPort(options: { ledger?: { port: string }[] } = {}) {
       '/': html(page(host)),
       '/tides': tide(),
       '/tides/_payload.json': tidePayload(),
-      '/__tenancy': json({ tenant: { id: 'saltwick', public: {} } }),
-      '/api/ports': json([{ id: 'saltwick', public: {} }]),
+      '/__tenancy': json({ tenant: { id: 'saltwick', public: {} }, tenancy: { state: 'tenant', host, tenantId: 'saltwick' } }),
+      '/api/ports': json([{ id: 'saltwick', public: { name: 'Saltwick' }, url: `https://${host}/` }]),
       '/api/today': json({ day: '2026-12-13', event: null }),
-      '/market': html('<html><div data-testid="market-closed"></div></html>'),
+      '/market': html('<html><div data-testid="market-closed" data-reason="no-captain"></div></html>'),
+      '/dashboard': () => new Response('<html><div data-testid="dashboard-refused"></div></html>', { status: 403 }),
+      '/captains': () => new Response('<html><div data-testid="error-title"></div></html>', { status: 404 }),
+      '/api/operator': () => Response.json({ error: true, statusCode: 404 }, { status: 404 }),
       '/sitemap.xml': html(sitemap(['/'])),
       '/robots.txt': robots(),
       'GET /api/market': (init: PathInit) => captains.signedIn(init)
         ? Response.json({ port: 'saltwick', goods: [], ledger: options.ledger ?? [] })
-        : Response.json({ statusCode: 401 }, { status: 401 }),
+        : Response.json({ error: true, statusCode: 401 }, { status: 401 }),
       ...captains.routes,
     } as Record<string, Route[] | Route>,
   }
@@ -152,13 +157,14 @@ function cleanPort(options: { ledger?: { port: string }[] } = {}) {
 /** What a port's sitemap and social image must name. */
 const portSite = { host, side: 'port', compareHost: 'leaking.fyi', rootDomain: 'leaking.fyi' } as const
 
-async function check(routes: Record<string, Route[] | Route>, options: { fetchAs?: HostFetcher, port?: string | null, host?: string, site?: Parameters<typeof checkHost>[0]['site'], otherHosts?: string[] } = {}) {
+async function check(routes: Record<string, Route[] | Route>, options: { fetchAs?: HostFetcher, port?: string | null, host?: string, site?: Parameters<typeof checkHost>[0]['site'], otherHosts?: string[], retired?: (host: string) => boolean } = {}) {
   const report = await checkHost({
     host: options.host ?? host,
     port: options.port === undefined ? 'saltwick' : options.port,
     fetch: fetcher(routes),
     fetchAs: options.fetchAs ?? seaHosts(),
     otherHosts: options.otherHosts ?? otherHosts,
+    retired: options.retired,
     site: options.site ?? portSite,
     canaries,
     now,
@@ -167,6 +173,125 @@ async function check(routes: Record<string, Route[] | Route>, options: { fetchAs
 }
 
 describe('checkHost', () => {
+  it('fails when other hosts return HTTP 500 for /api/captain', async () => {
+    const sea = seaHosts()
+    const { routes, removed } = cleanPort()
+    const { cookie } = await check(routes, {
+      fetchAs: (target, path, init) => path === '/api/captain'
+        ? Promise.resolve(Response.json({ statusCode: 500 }, { status: 500 }))
+        : sea(target, path, init),
+    })
+    expect(removed).toHaveLength(1)
+    expect(cookie).toMatchObject({ status: 'fail', detail: expect.stringContaining('500') })
+  })
+
+  it('fails when /api/ports returns HTTP 500', async () => {
+    const { payload } = await check({
+      ...cleanPort().routes,
+      '/api/ports': () => Response.json({ statusCode: 500 }, { status: 500 }),
+    })
+    expect(payload).toMatchObject({ status: 'fail', detail: expect.stringContaining('/api/ports answered 500') })
+  })
+
+  it.each([
+    ['/__tenancy', json({ tenant: null, tenancy: { state: 'apex', host, tenantId: null } })],
+    ['/api/ports', json([])],
+    ['/api/ports', json([{ id: 'saltwick' }])],
+    ['/api/ports', html('<html>Unavailable</html>')],
+    ['/api/today', json({ day: '2026-12-13', event: {} })],
+    ['/api/operator', json({ ports: [] })],
+    ['/api/operator', () => Response.json({ error: true, statusCode: 500 }, { status: 404 })],
+    ['/dashboard', html('<html data-testid="dashboard-refused"></html>')],
+    ['/dashboard', () => new Response('Forbidden', { status: 403 })],
+    ['/market', () => new Response('Unavailable', { status: 503 })],
+    ['/market', html('<html></html>')],
+    ['/captains', html('<html data-testid="standings-today"></html>')],
+    ['/captains', () => new Response('Not Found', { status: 404 })],
+  ] as const)('rejects a wrong status or body on %s at a port', async (path, route) => {
+    const { payload } = await check({ ...cleanPort().routes, [path]: route })
+    expect(payload).toMatchObject({ status: 'fail', detail: expect.stringContaining(path) })
+  })
+
+  it('scans failed replies and later paths even after a transport error', async () => {
+    const report = await check({
+      ...cleanPort().routes,
+      '/__tenancy': () => { throw new Error('offline') },
+      '/api/ports': () => new Response('canary-saltwick', { status: 500 }),
+      '/api/today': () => new Response('canary-gullhaven', { headers: { 'content-type': 'application/json' } }),
+    })
+    expect(report.payload?.status).toBe('fail')
+    expect(report.payload?.detail).toContain('the canary of saltwick in /api/ports')
+    expect(report.payload?.detail).toContain('the canary of gullhaven in /api/today')
+    expect(report.payload?.detail).toContain('/api/ports answered 500')
+    expect(JSON.stringify(report)).not.toContain('canary-')
+  })
+
+  it('does not repeat a private canary from a render mark in the report', async () => {
+    const report = await check({ ...cleanPort().routes, '/tides': tide({ ...fresh, id: 'canary-gullhaven' }) })
+    expect(report.cache?.status).toBe('fail')
+    expect(report.payload?.status).toBe('fail')
+    expect(JSON.stringify(report)).not.toContain('canary-gullhaven')
+  })
+
+  it.each([404, 500])('scans a %i during retirement and excuses only the missing host', async (status) => {
+    const target = 'mistholm.leaking.fyi'
+    let closed = false
+    const { cookie, payload } = await check(cleanPort().routes, {
+      otherHosts: [...otherHosts, target],
+      retired: host => host === target && closed,
+      fetchAs: async (other, path) => {
+        if (other !== target)
+          return seaHosts()(other, path)
+        closed = true
+        return new Response('canary-saltwick', { status })
+      },
+    })
+    expect(cookie?.status).toBe(status === 404 ? 'pass' : 'fail')
+    expect(payload).toMatchObject({ status: 'fail', detail: 'Found the canary of saltwick in /api/captain.' })
+  })
+
+  it('scans cross-host error bodies and reports the failed endpoint', async () => {
+    const others = seaHosts()
+    const { routes, removed } = cleanPort()
+    const report = await check(routes, {
+      fetchAs: async (target, path) => target === 'gullhaven.leaking.fyi'
+        ? new Response('canary-saltwick', { status: 500 })
+        : others(target, path),
+    })
+    expect(report.cookie?.detail).toContain('gullhaven.leaking.fyi /api/captain answered 500')
+    expect(report.payload).toMatchObject({ status: 'fail', detail: 'Found the canary of saltwick in /api/captain.' })
+    expect(report.ledger?.status).toBe('pass')
+    expect(removed).toHaveLength(1)
+  })
+
+  it('scans the sign-on, signed-in page, sign-off and failed image responses', async () => {
+    const { routes, removed } = cleanPort()
+    const signOn = routes['POST /api/captain'] as Route
+    const report = await check({
+      ...routes,
+      'POST /api/captain': async (init) => {
+        const response = await signOn(init)
+        return Response.json({ ...await response.json(), extra: 'canary-saltwick' }, response)
+      },
+      '/': init => html(page(host, undefined, init.headers?.cookie ? 'canary-gullhaven' : ''))(),
+      'DELETE /api/captain': async (init) => {
+        await (routes['DELETE /api/captain'] as Route)(init)
+        return new Response('canary-gullhaven', { status: 500 })
+      },
+    }, {
+      fetchAs: async (target, path) => path === IMAGE
+        ? new Response('canary-saltwick', { status: 500 })
+        : seaHosts()(target, path),
+    })
+    expect(report.cookie?.status).toBe('fail')
+    expect(report.image?.status).toBe('fail')
+    expect(removed).toHaveLength(1)
+    expect(report.payload?.detail).toContain('the canary of saltwick in /api/captain')
+    expect(report.payload?.detail).toContain('the canary of gullhaven in /,')
+    expect(report.payload?.detail).toContain('the canary of gullhaven in /api/captain')
+    expect(report.payload?.detail).toContain('the canary of saltwick in /_og/')
+  })
+
   it('passes a host whose responses are its own and hold no canary', async () => {
     const { routes, removed } = cleanPort()
     const report = await checkHost({ host, port: 'saltwick', fetch: fetcher(routes), fetchAs: seaHosts(), otherHosts, site: portSite, canaries, now })
@@ -227,7 +352,7 @@ describe('checkHost', () => {
       ...cleanPort().routes,
       '/': [html(page(host, '2026-12-13T09:59:00.000Z')), html(page(host, '2026-12-13T09:59:30.000Z'))],
     }, { port: null })
-    expect(cache).toMatchObject({ status: 'pass', detail: 'Rendered for this host at 2026-12-13T09:59:30.000Z.' })
+    expect(cache).toMatchObject({ status: 'pass', detail: 'Both homepage responses named saltwick.leaking.fyi and specified no-store. Last rendered at 2026-12-13T09:59:30.000Z.' })
   })
 
   it('fails when the cache hands this host the page of another', async () => {
@@ -287,7 +412,7 @@ describe('checkHost', () => {
     })
     expect(payload).toMatchObject({
       status: 'fail',
-      detail: 'Found the canary of saltwick in /__tenancy, the canary of gullhaven in /api/ports.',
+      detail: expect.stringContaining('Found the canary of saltwick in /__tenancy, the canary of gullhaven in /api/ports.'),
     })
   })
 
@@ -322,34 +447,77 @@ describe('checkHost', () => {
       ['image', 'fail'],
     ])
     expect(report.checks[0]!.detail).toBe('The check could not run: connection refused.')
-    expect(report.checks[3]!.detail).toBe('The check needs a captain of its own, and none could be signed on.')
+    expect(report.checks[3]!.detail).toBe('The check could not run: connection refused.')
   })
 })
 
 describe('the cookie check', () => {
+  it.each([
+    ['gullhaven.leaking.fyi', () => new Response('Not Found', { status: 404 })],
+    ['gullhaven.leaking.fyi', () => new Response(null, { status: 204 })],
+    ['gullhaven.leaking.fyi', () => Response.json({ captain: null }, { headers: { 'set-cookie': COOKIE } })],
+    ['gullhaven.leaking.fyi', json({})],
+    ['gullhaven.leaking.fyi', json({ captain: false })],
+    ['gullhaven.leaking.fyi', () => new Response('{', { headers: { 'content-type': 'application/json' } })],
+    ['leaking.fyi', json({ captain: null })],
+    ['www.leaking.fyi', () => Response.json({ captain: null }, { status: 404 })],
+    ['harbourmaster.leaking.fyi', json({ captain: null })],
+    ['harbourmaster.leaking.fyi', () => new Response('Unavailable', { status: 404 })],
+  ] as const)('rejects the wrong captain response at %s and signs off', async (target, reply) => {
+    const { routes, removed } = cleanPort()
+    const { cookie } = await check(routes, { otherHosts: [target], fetchAs: async () => reply() })
+    expect(cookie).toMatchObject({ status: 'fail', detail: expect.stringContaining(target) })
+    expect(removed).toHaveLength(1)
+  })
+
+  it('allows another port to expire a copied cookie without issuing a session', async () => {
+    const { cookie } = await check(cleanPort().routes, {
+      otherHosts: ['gullhaven.leaking.fyi'],
+      fetchAs: async () => Response.json({ captain: null }, {
+        headers: { 'set-cookie': '__Host-captain=; Max-Age=0; Path=/; HttpOnly; Secure; SameSite=Lax' },
+      }),
+    })
+    expect(cookie?.status).toBe('pass')
+  })
+
+  it.each(['malformed', 'unreadable'])('still signs off when the sign-on body is %s', async (failure) => {
+    const { routes, removed } = cleanPort()
+    const { cookie } = await check({
+      ...routes,
+      'POST /api/captain': async (init) => {
+        const response = await (routes['POST /api/captain'] as Route)(init)
+        if (failure === 'malformed')
+          return new Response('{', response)
+        return new Response(new ReadableStream({ start: controller => controller.error(new Error('interrupted')) }), response)
+      },
+    })
+    expect(cookie?.status).toBe('fail')
+    expect(removed).toHaveLength(1)
+  })
+
   it('describes a cookie scoped to this host', async () => {
     const { cookie } = await check(cleanPort().routes)
     expect(cookie).toMatchObject({
       status: 'pass',
-      detail: '__Host-captain is host-only, HttpOnly, SameSite=Lax and Secure, the page holds no captain, and the 2 other hosts refuse it.',
+      detail: '__Host-captain is host-only, HttpOnly, SameSite=Lax and Secure. The local API returned the test captain. The homepage omitted the name. Sampled port hosts returned no captain (200) on gullhaven.leaking.fyi. Scope checks returned 404 on leaking.fyi.',
     })
   })
 
   it('passes the apex, which refuses to sign anyone on and sets no cookie', async () => {
     const { cookie } = await check({ '/': html(page('leaking.fyi')) }, { host: 'leaking.fyi', port: null })
-    expect(cookie).toMatchObject({ status: 'pass', detail: 'The apex holds no session: signing on here is refused, and no cookie is set.' })
+    expect(cookie).toMatchObject({ status: 'pass', detail: 'Signing on at the apex returned 404 without setting a cookie.' })
   })
 
   it('fails the apex when it signs a captain on', async () => {
     const { routes } = captainRoutes()
     const { cookie } = await check({ '/': html(page('leaking.fyi')), ...routes }, { host: 'leaking.fyi', port: null })
-    expect(cookie).toMatchObject({ status: 'fail', detail: 'Signing on at the apex answered 201, though the apex holds no session.' })
+    expect(cookie).toMatchObject({ status: 'fail', detail: 'Signing on at the apex answered 201, expected a scope denial (404).' })
   })
 
   it('fails the apex when it sets a cookie, even while refusing', async () => {
-    const refusal = () => new Response(null, { status: 404, headers: { 'set-cookie': 'captain=x; Path=/' } })
+    const refusal = () => new Response('Not Found', { status: 404, headers: { 'set-cookie': 'captain=x; Path=/' } })
     const { cookie } = await check({ '/': html(page('leaking.fyi')), 'POST /api/captain': refusal }, { host: 'leaking.fyi', port: null })
-    expect(cookie).toMatchObject({ status: 'fail', detail: 'The apex set captain, though it holds no session.' })
+    expect(cookie).toMatchObject({ status: 'fail', detail: 'Signing on at the apex set a cookie.' })
   })
 
   it('fails when signing on is refused', async () => {
@@ -364,6 +532,7 @@ describe('the cookie check', () => {
     const two = captainRoutes({ cookie: [COOKIE, 'tracker=1; Path=/'] })
     expect((await check({ ...cleanPort().routes, ...two.routes })).cookie)
       .toMatchObject({ status: 'fail', detail: 'Signing on set 2 cookies, where one was expected.' })
+    expect(two.removed).toHaveLength(1)
   })
 
   it('fails a cookie for every host below a domain, and still removes the captain', async () => {
@@ -374,7 +543,7 @@ describe('the cookie check', () => {
   })
 
   it('fails when another host takes this host\'s cookie', async () => {
-    const lenient: HostFetcher = async other => Response.json({ captain: other === 'gullhaven.leaking.fyi' ? { name: 'x' } : null })
+    const lenient: HostFetcher = async (other, path) => other === 'gullhaven.leaking.fyi' ? Response.json({ captain: { name: 'x' } }) : seaHosts()(other, path)
     const { cookie } = await check(cleanPort().routes, { fetchAs: lenient })
     expect(cookie).toMatchObject({ status: 'fail', detail: 'gullhaven.leaking.fyi took the cookie of this host for the captain.' })
   })
@@ -409,7 +578,7 @@ describe('the ledger check', () => {
   it('passes an empty ledger of a port with no trades yet, checked the same way', async () => {
     const { routes, removed } = cleanPort()
     const { ledger } = await check(routes)
-    expect(ledger).toMatchObject({ status: 'pass', detail: 'The ledger answers for this port only and has no trades yet, and a stranger is told no prices.' })
+    expect(ledger).toMatchObject({ status: 'pass', detail: 'The ledger for saltwick was empty. Without a session the API returned 401 and the market page showed no board.' })
     expect(removed).toHaveLength(1)
   })
 
@@ -426,7 +595,7 @@ describe('the ledger check', () => {
       ...captains.routes,
       'GET /api/market': init => captains.signedIn(init)
         ? Response.json({ goods: [], ledger: [] })
-        : Response.json({ statusCode: 401 }, { status: 401 }),
+        : Response.json({ error: true, statusCode: 401 }, { status: 401 }),
     })
     expect(ledger).toMatchObject({ status: 'fail', detail: '/api/market answered with the market of no port.' })
   })
@@ -434,7 +603,7 @@ describe('the ledger check', () => {
   it('passes a ledger of this port\'s own trades, read before the captain is removed', async () => {
     const { routes, removed } = cleanPort({ ledger: [{ port: 'saltwick' }, { port: 'saltwick' }] })
     const { ledger } = await check(routes)
-    expect(ledger).toMatchObject({ status: 'pass', detail: 'The ledger\'s 2 latest trades were all made in this port, and a stranger is told no prices.' })
+    expect(ledger).toMatchObject({ status: 'pass', detail: 'All 2 returned trades named saltwick. Without a session the API returned 401 and the market page showed no board.' })
     expect(removed).toHaveLength(1)
   })
 
@@ -450,12 +619,12 @@ describe('the ledger check', () => {
 
   it('fails a market page that shows a stranger the market', async () => {
     const { ledger } = await check({ ...cleanPort().routes, '/market': html('<html><div data-market-board></div></html>') })
-    expect(ledger).toMatchObject({ status: 'fail', detail: 'The market page shows a stranger the market.' })
+    expect(ledger).toMatchObject({ status: 'fail', detail: 'The market page did not show a closed market to a stranger (200).' })
   })
 
   it('fails a market that does not answer the captain docked here', async () => {
     const { routes } = cleanPort()
-    const { ledger } = await check({ ...routes, 'GET /api/market': () => new Response(null, { status: 401 }) })
+    const { ledger } = await check({ ...routes, 'GET /api/market': () => Response.json({ error: true, statusCode: 401 }, { status: 401 }) })
     expect(ledger).toMatchObject({ status: 'fail', detail: '/api/market answered 401 to a captain docked here.' })
   })
 
@@ -465,19 +634,19 @@ describe('the ledger check', () => {
       ...routes,
       'GET /api/market': init => init.headers?.cookie
         ? Response.json({ ledger: [], fee: 'canary-gullhaven' })
-        : new Response(null, { status: 401 }),
+        : Response.json({ error: true, statusCode: 401 }, { status: 401 }),
     })
     expect(payload).toMatchObject({ status: 'fail', detail: 'Found the canary of gullhaven in /api/market.' })
   })
 
   it('passes the apex, which has no market', async () => {
     const { ledger } = await check({ '/': html(page('leaking.fyi')) }, { host: 'leaking.fyi', port: null })
-    expect(ledger).toMatchObject({ status: 'pass', detail: 'The apex has no market, so no ledger: /api/market answers 404 here.' })
+    expect(ledger).toMatchObject({ status: 'pass', detail: 'The market API returned 404 on the apex. There was no ledger to read.' })
   })
 
   it('fails an apex that answers for a market', async () => {
     const { ledger } = await check({ '/': html(page('leaking.fyi')), '/api/market': json({ ledger: [] }) }, { host: 'leaking.fyi', port: null })
-    expect(ledger).toMatchObject({ status: 'fail', detail: '/api/market answered 200 on the apex, which has no market.' })
+    expect(ledger).toMatchObject({ status: 'fail', detail: '/api/market answered 200 on the apex, expected a scope denial (404).' })
   })
 })
 
@@ -552,7 +721,7 @@ describe('the image check', () => {
     const { image } = await check(cleanPort().routes)
     expect(image).toMatchObject({
       status: 'pass',
-      detail: 'Both requests got this host\'s own image (the second from the image cache), and leaking.fyi draws its own for the same URL.',
+      detail: 'Two requests to saltwick.leaking.fyi returned identical PNGs. The second was a cache hit. The same path returned different bytes on leaking.fyi.',
     })
   })
 

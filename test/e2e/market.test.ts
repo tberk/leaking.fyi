@@ -224,7 +224,7 @@ describe('the market', async () => {
       const res = await fetchWithHost('/api/leaks', host)
       const report = JSON.parse(res.body) as HostLeakReport
       expect(statuses(report)).toEqual({ cache: 'pass', payload: 'pass', cookie: 'pass', ledger: 'pass', sitemap: 'pass', image: 'pass' })
-      expect(report.checks.find(check => check.id === 'ledger')!.detail).toMatch(/made in this port, and a stranger is told no prices\.$/)
+      expect(report.checks.find(check => check.id === 'ledger')!.detail).toMatch(/returned trades? named \w+\./)
     }
 
     const sea = JSON.parse((await fetchWithHost('/api/leaks/sea', 'leaking.fyi')).body) as SeaLeakSummary

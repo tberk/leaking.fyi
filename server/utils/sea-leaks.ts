@@ -70,7 +70,15 @@ if (import.meta.dev)
 
 /** Dispatch only report operations. Never copy a visitor's headers or request context. */
 export function createSeaProbe(hosts: readonly SeaHost[], root: string, request?: URL) {
-  const allowed = new Set(hosts.map(entry => entry.host))
+  const allowed = new Map(hosts.map(entry => [entry.host, entry]))
+
+  // The run snapshots its directory once. A sampled founding can close
+  // before the next cookie check. Never transfer its place to a new owner.
+  function retired(host: string) {
+    const entry = allowed.get(host)
+    return !!entry?.founded && !!entry.port && !findFoundedPort(useDatabase(), entry.port)
+  }
+
   // Only the live tide comparison follows the visitor's authority. Rebuild
   // it from an allowed host, preserving the port in development simulation.
   function tideHost(host: string) {
@@ -103,6 +111,7 @@ export function createSeaProbe(hosts: readonly SeaHost[], root: string, request?
     fetch: (path, init) => fetchAs(host, path, init),
     fetchAs,
     otherHosts: otherSeaHosts(hosts, host),
+    retired,
     site: leakSiteOf({ host, port }, root, 'saltwick'),
   })
 }

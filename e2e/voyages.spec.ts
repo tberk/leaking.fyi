@@ -184,7 +184,7 @@ test('passes the leak report on every host while a ship is at sea', async ({ pag
   }
 
   await page.goto(`${apex}/leaks`)
-  await expect(page.getByTestId('leaks-verdict')).toContainText('Nothing leaks.')
+  await expect(page.getByTestId('leaks-verdict')).toContainText('All isolation checks passed')
   for (const cell of await page.locator('td[data-check="cookie"], td[data-check="payload"], td[data-check="cache"]').all())
     await expect(cell).toHaveAttribute('data-status', 'pass')
 })
