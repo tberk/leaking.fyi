@@ -41,7 +41,7 @@ Bypass edge storage for dynamic documents, APIs, redirects, XML and both Tide Re
 ## Verify through the public edge
 
 1. Confirm the three headers at the app boundary. Check the apex, `www`, two ports and both Farisle addresses.
-2. Fetch `/sitemap.xml` twice on each host. Expect HTTP 200, `no-store`, HTTPS links and fresh generation times. The apex and `www` list the four chart pages on the apex. Ports list their quay and Tide Report. Both Farisle hosts name the custom domain. An unknown host gets 404.
+2. Fetch `/sitemap.xml` twice on each host. Expect HTTP 200, `no-store`, HTTPS links and fresh generation times. The apex and `www` list `/`, `/captains`, `/found`, `/how-it-works` and `/leaks` on the apex. Ports list their quay and Tide Report. Both Farisle hosts name the custom domain. An unknown host gets 404.
 3. Check `/robots.txt`, the canonical link and the signed PNG from the quay HTML. Fetch the image at its published origin. Confirm that the operator and any founded ports remain excluded from indexing.
 4. On a disposable founded host behind equivalent ingress, fetch the same signed PNG twice. Expect `no-store` both times, even on an origin image cache hit. Check the same header on `robots.txt`. Inspect `Age` and CDN cache status. Request the warm URL after a flag edit and again after retirement. Both should return 404. Repeat after re-founding the name on the fixture.
 5. Compare a port’s Tide Report render ID with its live check. Repeat on a second port. Keep external caches off XML and clear obsolete pages, payloads, redirects and images when changing owners or deployments.
