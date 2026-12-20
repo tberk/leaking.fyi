@@ -14,12 +14,14 @@ Open each port’s **Tide Report**. The logs show different render IDs. Reload o
 
 ## Run locally
 
-Use Node.js 24 and the pnpm version pinned in [package.json](package.json).
+Use Node.js 24.x (minimum 24.15.0) and the pnpm version pinned in [package.json](package.json).
 
 ```sh
 pnpm install --frozen-lockfile
 pnpm dev
 ```
+
+You can skip pnpm’s approval request for optional `skills` and decline Nuxt’s telemetry prompt on first startup.
 
 Open the [local tour](http://localhost:3000/how-it-works) or [sea chart](http://localhost:3000). Development supplies a secret and runs migrations on `.data/ports.db` at startup.
 

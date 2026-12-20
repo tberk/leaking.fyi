@@ -24,8 +24,21 @@ dist
 .build-*
 .netlify
 
-# Env
+# Local environment and credentials
 .env
+.env.*
+.envrc
+.npmrc
+.netrc
+.ssh
+.aws
+*.token
+*.pem
+*.key
+*.p12
+*.pfx
+credentials.json
+secrets
 
 # Data the server writes at runtime, such as leak report runs
 /data

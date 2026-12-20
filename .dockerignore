@@ -5,6 +5,22 @@ node_modules
 .data
 data
 
+# Local environment and credentials
+**/.env
+**/.env.*
+**/.envrc
+**/.npmrc
+**/.netrc
+**/.ssh
+**/.aws
+**/*.token
+**/*.pem
+**/*.key
+**/*.p12
+**/*.pfx
+**/credentials.json
+**/secrets
+
 # Tests and their results
 test-results
 playwright-report
