@@ -1,9 +1,11 @@
 import type { Locator, Page } from '@playwright/test'
+import type { TradeResponse } from '../shared/types/market'
 import { describeTrade, expect, test, translator, hydrated, openShipsLog, runLiveChecks } from './fixtures'
 import { port, seaEvent } from '../playwright.config'
 
 const apex = `http://localhost:${port}`
 const quay = (id: string) => `http://${id}.localhost:${port}`
+const saltwick = quay('saltwick')
 const kelpford = quay('kelpford')
 const brinmouth = quay('brinmouth')
 
@@ -21,19 +23,109 @@ async function signOn(page: Page, at: string, t = en): Promise<string> {
   return name
 }
 
-/** Sets the units of a good's card, and returns the total its button quotes for `side`, in the page's language. */
-async function quoteFor(card: Locator, side: 'buy' | 'sell', units: number, t = en): Promise<number> {
-  await hydrated(card.page())
-  const input = card.getByRole('spinbutton')
-  await input.fill(String(units))
-  await input.press('Enter')
-  await expect(input).toHaveValue(String(units))
+/** Read the visible total before a click or Enter can commit the input. */
+async function quoteFor(card: Locator, side: 'buy' | 'sell', t = en): Promise<number> {
+  await expect(card.getByRole('spinbutton')).toBeFocused()
   const button = card.locator(`[data-trade="${side}"]`)
   const [before, after] = t(side === 'buy' ? 'market.buyFor' : 'market.sellFor', { total: '{total}' }).split('{total}')
   const quote = new RegExp(`^${before}(\\d+)${after}$`)
   await expect(button).toHaveText(quote)
   return Number(quote.exec((await button.textContent())!.trim())![1])
 }
+
+test('keeps the trade controls disabled while the market scripts are delayed', async ({ page }) => {
+  await signOn(page, saltwick)
+  const scripts = Promise.withResolvers<undefined>()
+  await page.route('**/_nuxt/*.js', async (route) => {
+    await scripts.promise
+    await route.continue()
+  })
+  const salt = page.locator('[data-good="salt"]')
+  const input = salt.getByRole('spinbutton', { name: 'Units of salt' })
+  const increment = salt.getByRole('button', { name: 'Increment' })
+  const buy = salt.locator('[data-trade="buy"]')
+  try {
+    await page.goto(`${saltwick}/market`, { waitUntil: 'commit' })
+    await expect(input).toBeDisabled()
+    await expect(increment).toBeDisabled()
+    await expect(buy).toBeDisabled()
+  }
+  finally {
+    scripts.resolve(undefined)
+  }
+  await expect(input).toBeEditable()
+  await expect(increment).toBeEnabled()
+  await expect(buy).toBeEnabled()
+  await input.fill('3')
+  await hydrated(page)
+  await expect(input).toHaveValue('3')
+})
+
+test('quotes keyboard and stepper changes and refuses invalid quantities on both sides', async ({ page }) => {
+  await signOn(page, saltwick)
+  await page.goto(`${saltwick}/market`)
+  const salt = page.locator('[data-good="salt"]')
+  const input = salt.getByRole('spinbutton')
+  const buy = salt.locator('[data-trade="buy"]')
+  const sell = salt.locator('[data-trade="sell"]')
+  await input.fill('5')
+  const cost = await quoteFor(salt, 'buy')
+  await input.press('ArrowDown')
+  await expect(input).toHaveValue('4')
+  expect(await quoteFor(salt, 'buy')).toBeLessThan(cost)
+  await salt.getByRole('button', { name: 'Increment' }).click()
+  await expect(input).toHaveValue('5')
+  await expect(buy).toHaveText(`Buy for ${cost}`)
+  await input.press('Tab')
+  await expect(buy).toBeFocused()
+  await page.keyboard.press('Enter')
+  await expect(page.getByTestId('market-coins')).toHaveText(String(100 - cost))
+  await expect(input).toHaveValue('1')
+  await expect(sell).toBeEnabled()
+
+  for (const value of ['', '0', '-1', '1.5', '1.0001', '21']) {
+    await input.fill(value)
+    await expect(input).toHaveValue(value)
+    await expect(input).toHaveAttribute('aria-invalid', 'true')
+    await expect(buy).toBeDisabled()
+    await expect(sell).toBeDisabled()
+    await input.blur()
+    await expect(buy).toBeDisabled()
+    await expect(sell).toBeDisabled()
+  }
+
+  await input.fill('3')
+  await salt.getByRole('button', { name: 'Decrement' }).click()
+  await expect(input).toHaveValue('2')
+  const income = await quoteFor(salt, 'sell')
+  await sell.click()
+  await expect(page.getByTestId('market-coins')).toHaveText(String(100 - cost + income))
+  await expect(salt.locator('[data-aboard]')).toHaveText('3')
+})
+
+test('submits the visible quote and refreshes it when another trade moves the price', async ({ page }) => {
+  await signOn(page, saltwick)
+  await page.goto(`${saltwick}/market`)
+  const fish = page.locator('[data-good="fish"]')
+  await fish.getByRole('spinbutton').fill('5')
+  const total = await quoteFor(fish, 'buy')
+  const trade = { good: 'fish', side: 'buy', units: 5, total }
+  const url = `${saltwick}/api/market/trade`
+  const other = await page.request.post(url, { data: trade })
+  expect(other.status()).toBe(201)
+  const { market } = await other.json() as TradeResponse
+  const updated = market.goods.find(item => item.good === trade.good)!.buyTotals[trade.units - 1]!
+  expect(updated).toBeGreaterThan(total)
+  const response = page.waitForResponse(url)
+  await fish.locator('[data-trade="buy"]').click()
+  const refusal = await response
+  expect(refusal.request().postDataJSON()).toEqual(trade)
+  expect(refusal.status()).toBe(409)
+  await expect(page.getByTestId('market-failure')).toHaveText(en('market.failures.moved'))
+  await expect(fish.locator('[data-aboard]')).toHaveText('5')
+  await expect(fish.getByRole('spinbutton')).toHaveValue('5')
+  await expect(fish.locator('[data-trade="buy"]')).toHaveText(`Buy for ${updated}`)
+})
 
 test('buys wool cheap in Kelpford and sells it dear in Brinmouth, for a profit', async ({ page }) => {
   expect(seaEvent).toBe('blockade:foamwell')
@@ -52,7 +144,8 @@ test('buys wool cheap in Kelpford and sells it dear in Brinmouth, for a profit',
   // Kelpford produces wool.
   const wool = board.locator('[data-good="wool"]')
   await expect(wool.locator('[data-stock]')).toHaveText('80')
-  const cost = await quoteFor(wool, 'buy', 6, de)
+  await wool.getByRole('spinbutton').fill('6')
+  const cost = await quoteFor(wool, 'buy', de)
   await wool.locator('[data-trade="buy"]').click()
   const bought = describeTrade(de, { side: 'buy', units: 6, good: 'wool', total: cost })
   expect(bought).toBe(`6 Einheiten Wolle für ${cost} Münzen gekauft`)
@@ -77,7 +170,8 @@ test('buys wool cheap in Kelpford and sells it dear in Brinmouth, for a profit',
   // Brinmouth wants wool.
   await page.getByTestId('captain-market').click()
   const sellWool = page.getByTestId('market-board').locator('[data-good="wool"]')
-  const income = await quoteFor(sellWool, 'sell', 6)
+  await sellWool.getByRole('spinbutton').fill('6')
+  const income = await quoteFor(sellWool, 'sell')
   await sellWool.locator('[data-trade="sell"]').click()
   await expect(page.getByTestId('market-success')).toHaveText(`Sold 6 wool for ${income} coins.`)
   const coins = 100 - cost - 5 + income

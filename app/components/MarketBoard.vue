@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import type { PublicTenant } from '#tenancy'
-import type { MarketGood, MarketResponse, TradeResponse, TradeSide } from '#shared/types/market'
+import type { MarketResponse, TradeRequest, TradeResponse } from '#shared/types/market'
 import type { GoodId } from '#shared/utils/goods'
 
 /**
@@ -24,7 +24,9 @@ const emit = defineEmits<{
 /** The units chosen for each good, one to start with. */
 const units = reactive(Object.fromEntries(Object.keys(GOODS).map(good => [good, 1])) as Record<GoodId, number | null>)
 const { t } = useI18n()
+const ready = ref(false)
 const busy = ref<string | null>(null)
+const disabled = computed(() => !ready.value || !!busy.value)
 const failure = ref<string | null>(null)
 const success = ref<string | null>(null)
 
@@ -32,25 +34,42 @@ const captain = computed(() => props.market.captain)
 const unitsAboard = computed(() => Object.values(captain.value.hold).reduce((sum, count) => sum + (count ?? 0), 0))
 const eventHere = computed(() => props.market.event?.port === props.market.port ? props.market.event : null)
 
-/** The units chosen for a good: one when the field was cleared. */
-function unitsOf(good: MarketGood): number {
-  return Math.max(1, units[good.good] ?? 1)
+onMounted(() => {
+  ready.value = true
+})
+
+// Don't round a fractional entry to a valid quantity when the field loses focus.
+const unitFormat = { useGrouping: false, maximumFractionDigits: 20 }
+
+// UInputNumber commits typed values on blur or Enter. Quote each edit while
+// the field still has focus, and keep v-model for keyboard and stepper changes.
+function editUnits(good: GoodId, event: Event) {
+  const { value } = event.target as HTMLInputElement
+  const count = Number(value)
+  units[good] = value !== '' && Number.isFinite(count) ? count : null
 }
 
-/** The most units of a good that can be traded either way, for the stepper. */
-function maxUnits(good: MarketGood): number {
-  return Math.max(1, good.buyTotals.length, good.sellTotals.length)
-}
+/** The button and the request share the same quote, including the number of units. */
+const cards = computed(() => props.market.goods.map((good) => {
+  const max = Math.max(1, good.buyTotals.length, good.sellTotals.length)
+  const count = units[good.good]
+  if (count == null || !Number.isInteger(count) || count < 1 || count > max)
+    return { good, max, invalid: true, buy: null, sell: null }
 
-/** What buying `count` units costs, or `null` when the stock, the hold or the coins do not allow it. */
-function buyTotal(good: MarketGood, count: number): number | null {
-  const total = good.buyTotals[count - 1]
-  return total !== undefined && total <= captain.value.coins ? total : null
-}
-
-function sellTotal(good: MarketGood, count: number): number | null {
-  return good.sellTotals[count - 1] ?? null
-}
+  const buy = good.buyTotals[count - 1]
+  const sell = good.sellTotals[count - 1]
+  return {
+    good,
+    max,
+    invalid: false,
+    buy: buy !== undefined && buy <= captain.value.coins
+      ? { good: good.good, side: 'buy' as const, units: count, total: buy }
+      : null,
+    sell: sell !== undefined
+      ? { good: good.good, side: 'sell' as const, units: count, total: sell }
+      : null,
+  }
+}))
 
 /** What a refused trade's status means for the captain, as a key of `market.failures`. */
 const FAILURES: Record<number, string> = {
@@ -61,21 +80,19 @@ const FAILURES: Record<number, string> = {
   429: 'tooMany',
 }
 
-async function trade(good: MarketGood, side: TradeSide) {
-  const count = unitsOf(good)
-  const total = side === 'buy' ? buyTotal(good, count) : sellTotal(good, count)
-  if (total === null)
+async function trade(quote: TradeRequest | null) {
+  if (!quote || disabled.value)
     return
-  busy.value = `${good.good}:${side}`
+  busy.value = `${quote.good}:${quote.side}`
   failure.value = null
   success.value = null
   try {
     const result = await $fetch<TradeResponse>('/api/market/trade', {
       method: 'POST',
-      body: { good: good.good, side, units: count, total },
+      body: quote,
     })
-    units[good.good] = 1
-    success.value = `${describeTrade(t, { side, units: count, good: good.good, total })}.`
+    units[quote.good] = 1
+    success.value = `${describeTrade(t, quote)}.`
     emit('traded', result.market)
   }
   catch (error) {
@@ -198,7 +215,7 @@ async function trade(good: MarketGood, side: TradeSide) {
       </h2>
       <ul class="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
         <li
-          v-for="good in market.goods"
+          v-for="{ good, max, invalid, buy, sell } in cards"
           :key="good.good"
           class="flex flex-col gap-4 rounded-lg border border-default p-4"
           :data-good="good.good"
@@ -271,28 +288,33 @@ async function trade(good: MarketGood, side: TradeSide) {
             <UInputNumber
               v-model="units[good.good]"
               :min="1"
-              :max="maxUnits(good)"
+              :max="max"
+              :disabled="disabled"
+              allow-invalid
+              :aria-invalid="invalid"
+              :format-options="unitFormat"
               size="sm"
               class="w-28"
               :aria-label="$t('market.units', { good: $t(`goodsInText.${good.good}`) })"
+              @input="editUnits(good.good, $event)"
             />
             <UButton
               size="sm"
-              :label="buyTotal(good, unitsOf(good)) === null ? $t('market.buy') : $t('market.buyFor', { total: buyTotal(good, unitsOf(good)) })"
-              :disabled="!!busy || buyTotal(good, unitsOf(good)) === null"
+              :label="buy ? $t('market.buyFor', { total: buy.total }) : $t('market.buy')"
+              :disabled="disabled || !buy"
               :loading="busy === `${good.good}:buy`"
               data-trade="buy"
-              @click="trade(good, 'buy')"
+              @click="trade(buy)"
             />
             <UButton
               size="sm"
               color="neutral"
               variant="outline"
-              :label="sellTotal(good, unitsOf(good)) === null ? $t('market.sell') : $t('market.sellFor', { total: sellTotal(good, unitsOf(good)) })"
-              :disabled="!!busy || sellTotal(good, unitsOf(good)) === null"
+              :label="sell ? $t('market.sellFor', { total: sell.total }) : $t('market.sell')"
+              :disabled="disabled || !sell"
               :loading="busy === `${good.good}:sell`"
               data-trade="sell"
-              @click="trade(good, 'sell')"
+              @click="trade(sell)"
             />
           </div>
         </li>
