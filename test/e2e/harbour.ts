@@ -28,12 +28,12 @@ const used = new Set<string>()
  * Founds a port of a free name at a free spot, takes office on its host, and
  * answers its id, its host and the harbour master's cookie.
  */
-export async function foundPort(change: Partial<FoundingRequest> = {}): Promise<{ id: string, host: string, cookie: string }> {
+export async function foundPort(change: Partial<FoundingRequest> = {}) {
   const sea = await chartPorts()
   const seeded = sea.filter(port => !port.public.founded).map(port => port.public.chart)
   const founded = sea.filter(port => port.public.founded).map(port => port.public.chart)
   const founding: FoundingRequest = {
-    name: PORT_NAMES.find(name => !sea.some(port => port.id === name) && !used.has(name))!,
+    name: PORT_NAMES.find(name => !sea.some(port => port.public.slug === name) && !used.has(name))!,
     chart: freeAnchorages(seeded, founded)[0]!,
     produces: ['wool', 'iron'],
     wants: ['salt', 'fish'],
@@ -45,9 +45,11 @@ export async function foundPort(change: Partial<FoundingRequest> = {}): Promise<
   used.add(founding.name)
   const res = await fetchWithHost('/api/harbour-office', APEX, json, { method: 'POST', body: JSON.stringify(founding) })
   expect(res.status).toBe(201)
-  const url = new URL((JSON.parse(res.body) as FoundingResponse).url)
+  const answer = JSON.parse(res.body) as FoundingResponse
+  const url = new URL(answer.url)
   const host = hostOf(founding.name)
+  expect(url.hostname).toBe(host)
   const office = await fetchWithHost(`${url.pathname}${url.search}`, host)
   expect(office.status).toBe(303)
-  return { id: founding.name, host, cookie: cookieOf(office) }
+  return { id: answer.port.id, slug: founding.name, host, cookie: cookieOf(office), ticket: url.searchParams.get('ticket')! }
 }

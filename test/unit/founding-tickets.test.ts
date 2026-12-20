@@ -1,8 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { FoundingTicketClaims } from '../../server/utils/founding-tickets'
 import { FOUNDING_TICKET_LIFETIME, signFoundingTicket, verifyFoundingTicket } from '../../server/utils/founding-tickets'
-import { harbourMasterCookie, isOfPort, signHarbourMasterToken, verifyHarbourMasterToken } from '../../server/utils/harbour-master-session'
-import type { PortRow } from '../../server/database/schema'
+import { harbourMasterCookie, signHarbourMasterToken, verifyHarbourMasterToken } from '../../server/utils/harbour-master-session'
 import { RETIRED_NAME_REST_MS } from '../../shared/utils/harbour-office'
 import { SESSION_MAX_AGE } from '../../server/utils/captain-session'
 import { deriveTicketKey, signTicket } from '../../server/utils/docking-tickets'
@@ -14,7 +13,7 @@ const now = new Date('2026-12-14T12:00:00.000Z')
 const nowSeconds = now.getTime() / 1000
 const claims: FoundingTicketClaims = {
   id: '3c1d2b4f-7a52-4e0f-9a8e-0b8f6c1e5a6e',
-  port: 'mistholm',
+  port: 'p-first',
   host: 'mistholm.leaking.fyi',
   expiresAt: nowSeconds + FOUNDING_TICKET_LIFETIME,
 }
@@ -25,7 +24,7 @@ describe('founding tickets', () => {
 
   it('read back on the host and port they name, for a minute', () => {
     expect(FOUNDING_TICKET_LIFETIME).toBe(60)
-    expect(ticket).toMatch(/^f1\.[\w-]+\.[\w-]+$/)
+    expect(ticket).toMatch(/^f2\.[\w-]+\.[\w-]+$/)
     expect(verifyFoundingTicket(ticket, key, at)).toEqual({ ok: true, claims })
     expect(verifyFoundingTicket(ticket, key, { ...at, now: new Date((claims.expiresAt - 1) * 1000) }).ok).toBe(true)
   })
@@ -47,14 +46,14 @@ describe('founding tickets', () => {
     expect(verifyFoundingTicket(signFoundingTicket(claims, deriveSeaKey('another-secret-of-the-sea-entirely-x', 'founding-ticket')), key, at)).toEqual({ ok: false, reason: 'invalid' })
     // Signed with the docking ticket key, and as a docking ticket.
     expect(verifyFoundingTicket(signFoundingTicket(claims, deriveTicketKey(secret)), key, at)).toEqual({ ok: false, reason: 'invalid' })
-    const docking = signTicket({ id: claims.id, captain: 'x', from: 'saltwick', host: claims.host, expiresAt: claims.expiresAt }, key)
+    const docking = signTicket({ id: claims.id, captain: 'x', from: 'saltwick', to: claims.port, host: claims.host, expiresAt: claims.expiresAt }, key)
     expect(verifyFoundingTicket(docking, key, at)).toEqual({ ok: false, reason: 'invalid' })
   })
 })
 
 describe('the harbour master\'s cookie', () => {
   const masterKey = deriveSeaKey(secret, 'harbour-master')
-  const master = { port: 'mistholm', host: 'mistholm.leaking.fyi', issuedAt: nowSeconds }
+  const master = { port: 'p-first', host: 'mistholm.leaking.fyi', issuedAt: nowSeconds }
   const token = signHarbourMasterToken(master, masterKey)
 
   it('is named with the __Host- prefix in production, and plainly on *.localhost', () => {
@@ -83,16 +82,15 @@ describe('a name that rests', () => {
     expect(RETIRED_NAME_REST_MS).toBeGreaterThanOrEqual(SESSION_MAX_AGE * 1000)
     expect(RETIRED_NAME_REST_MS).toBeGreaterThan(FOUNDING_TICKET_LIFETIME * 1000)
     // A cookie issued as the old port went is refused once its name has rested.
-    const master = { port: 'mistholm', host: 'mistholm.leaking.fyi', issuedAt: nowSeconds }
+    const master = { port: 'p-first', host: 'mistholm.leaking.fyi', issuedAt: nowSeconds }
     const rested = new Date(now.getTime() + RETIRED_NAME_REST_MS)
     expect(verifyHarbourMasterToken(signHarbourMasterToken(master, masterKey), masterKey, { ...at, now: rested })).toBeNull()
   })
 
   it('makes no harbour master of a new port of that name with a cookie of the old one', () => {
-    const row = { id: 'mistholm', foundedAt: new Date(now.getTime() + 1500) } as PortRow
-    expect(isOfPort({ port: 'mistholm', host: 'mistholm.leaking.fyi', issuedAt: nowSeconds }, row)).toBe(false)
-    expect(isOfPort({ port: 'mistholm', host: 'mistholm.leaking.fyi', issuedAt: nowSeconds + 1 }, row)).toBe(true)
-    expect(isOfPort({ port: 'mistholm', host: 'mistholm.leaking.fyi', issuedAt: nowSeconds + 2 }, row)).toBe(true)
-    expect(isOfPort({ port: 'gullhaven', host: 'mistholm.leaking.fyi', issuedAt: nowSeconds + 2 }, row)).toBe(false)
+    const master = { port: claims.port, host: claims.host, issuedAt: nowSeconds }
+    const token = signHarbourMasterToken(master, masterKey)
+    expect(verifyHarbourMasterToken(token, masterKey, at)).toEqual(master)
+    expect(verifyHarbourMasterToken(token, masterKey, { ...at, port: 'p-second' })).toBeNull()
   })
 })

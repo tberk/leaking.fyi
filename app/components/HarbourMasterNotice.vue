@@ -2,9 +2,7 @@
 import type { PublicTenant } from '#tenancy'
 import type { HarbourMasterResponse } from '#shared/types/harbour-office'
 
-// The harbour master's cookie belongs to this host, so whether this browser
-// holds it is asked in the browser only: the quay is cached per host, not per
-// cookie.
+// Only the browser checks for an active harbour master session.
 defineProps<{ port: PublicTenant }>()
 
 const { data } = useFetch<HarbourMasterResponse>('/api/harbour-master', { server: false })

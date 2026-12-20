@@ -12,11 +12,6 @@ function langOf(body: string): string | undefined {
   return /<html[^>]*\slang="([^"]*)"/.exec(body)?.[1]
 }
 
-/** The host and time a page was rendered for, which a cached page keeps. */
-function renderMark(body: string): string | undefined {
-  return /data-rendered-at="([^"]+)"/.exec(body)?.[1]
-}
-
 /** Whether `body` says the message `key` as a page in `language` says it. */
 function says(body: string, language: PortLanguage, key: string, values: Record<string, unknown> = {}): boolean {
   return body.includes(inHtml(translator(language)(key, values)))
@@ -37,6 +32,22 @@ describe('a language per port', async () => {
       expect(says(res.body, language, `goods.${good}`), good).toBe(true)
   })
 
+  it('keeps public Site Config and localized metadata aligned during concurrent renders', async () => {
+    await Promise.all(seededPorts.map(async ({ id, public: { name, language } }) => {
+      const host = hostOf(id)
+      const [bootstrap, page] = await Promise.all([
+        fetchWithHost('/__tenancy', host),
+        fetchWithHost('/tides', host, { ...html, 'accept-language': 'fr', 'cookie': 'i18n_redirected=es' }),
+      ])
+      expect(JSON.parse(bootstrap.body).site).toMatchObject({ name, defaultLocale: language, url: `https://${host}` })
+      expect(langOf(page.body)).toBe(language)
+      const t = translator(language)
+      expect(page.body).toContain(`property="og:title" content="${t('tides.title')} · ${name}"`)
+      expect(page.body).toContain(`property="og:description" content="${t('tides.note')}"`)
+      expect(page.body).not.toContain('hreflang=')
+    }))
+  })
+
   it('speaks English on the apex, the operator host and uncharted waters', async () => {
     for (const [host, status] of [[APEX, 200], [`www.${APEX}`, 200], [`harbourmaster.${APEX}`, 200], [`nowhere.${APEX}`, 404]] as const) {
       const res = await fetchWithHost('/', host, html)
@@ -47,16 +58,13 @@ describe('a language per port', async () => {
     expect(uncharted.body).toContain('Uncharted waters')
   })
 
-  it('takes the language from the port alone, not the browser or a cookie, and keeps one cached quay per host', async () => {
-    const first = await fetchWithHost('/', hostOf('kelpford'), html)
+  it('uses the port language regardless of browser settings or cookies', async () => {
     for (const headers of [{ 'accept-language': 'fr-FR,fr;q=0.9' }, { cookie: 'i18n_redirected=nl' }, { 'accept-language': 'en' }]) {
       const res = await fetchWithHost('/', hostOf('kelpford'), { ...html, ...headers })
       expect(langOf(res.body)).toBe('de')
-      // The same entry of the cache, rendered once for this host.
-      expect(renderMark(res.body)).toBe(renderMark(first.body))
+      expect(res.headers['cache-control']).toContain('no-store')
       expect(setCookies(res)).toEqual([])
     }
-    // Another host's quay is its own entry, in its own language.
     const tidemoor = await fetchWithHost('/', hostOf('tidemoor'), { ...html, 'accept-language': 'de' })
     expect(langOf(tidemoor.body)).toBe('fr')
     expect(tidemoor.body).toContain(`data-rendered-host="${hostOf('tidemoor')}"`)

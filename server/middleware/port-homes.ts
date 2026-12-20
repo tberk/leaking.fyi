@@ -1,26 +1,63 @@
-/**
- * Sends a port's pages home when they are requested elsewhere: a seeded port
- * named in the path of the root domain, such as `leaking.fyi/saltwick`, to
- * its own host, and the port in the capital's bay on its subdomain or on
- * `www` to the bay, `leaking.fyi/calmcove` (see `strayPortBase`). Every other
- * request there, such as an API call, is refused with a 404, so no captain is
- * ever served away from the port's home, where its cookie is scoped.
- *
- * Pages are a `GET` or `HEAD` that accepts HTML, as for the module's
- * `redirectToPrimaryHost`, which leaves tenants in the path alone.
- */
-export default defineEventHandler((event) => {
+/** Require an explicit, acceptable HTML representation on these document routes. */
+function acceptsHtml(accept = '') {
+  return accept.split(',').some((range) => {
+    const [type, ...parameters] = range.toLowerCase().split(';').map(part => part.trim())
+    const quality = parameters.find(part => /^q\s*=/.test(part))
+    return type === 'text/html' && (!quality || Number(quality.split('=')[1]) > 0)
+  })
+}
+
+export default defineEventHandler(async (event) => {
   const tenancy = getTenancy(event)
-  if (tenancy?.state !== 'tenant' || event.path.startsWith('/__nuxt_error'))
+  if (!tenancy)
     return
-  const base = strayPortBase(tenancy, getRequestURL(event))
-  if (!base)
+  const { pathname, searchParams } = getRequestURL(event)
+  if (tenancy.state === 'unknown') {
+    // Nuxt renders HTML errors with a second request. Set no-store on
+    // that response too, as it supplies the final headers.
+    setResponseHeader(event, 'cache-control', 'no-store')
+    if (pathname === '/__nuxt_error')
+      return
+    if (event.method === 'GET' && acceptsHtml(getRequestHeader(event, 'accept')) && !searchParams.has('ticket'))
+      throw createError({ status: 404 })
+    return new Response('Not Found', { status: 404 })
+  }
+
+  // Nuxt serializes the full request path in the document. No query (including
+  // a misplaced ticket) belongs in a public tide observation.
+  if (/^\/tides(?:\/_payload\.json)?\/?$/.test(pathname) && searchParams.size) {
+    setResponseHeader(event, 'cache-control', 'no-store')
+    setResponseHeader(event, 'referrer-policy', 'no-referrer')
+    return sendRedirect(event, pathname, 302)
+  }
+
+  const legacy = tenancy.state === 'apex' && /^\/calmcove(?:\/|$)/.test(pathname)
+  const alias = tenancy.state === 'tenant' && tenancy.tenantId === 'farisle' && tenancy.isPrimary === false
+  if (!legacy && !alias)
     return
 
-  appendResponseHeader(event, 'vary', 'accept')
-  const page = (event.method === 'GET' || event.method === 'HEAD') && !!getRequestHeader(event, 'accept')?.includes('text/html')
-  if (page)
-    // The path the app sees, below the prefix it was requested at, and its query.
-    return sendRedirect(event, `${base}${event.path}`, 302)
-  throw createError({ status: 404, statusText: 'This port lies elsewhere' })
+  const requested = legacy ? pathname.slice('/calmcove'.length) || '/' : pathname
+  const path = requested === '/market/' ? '/market' : requested
+  if (!legacy && path !== '/' && path !== '/market')
+    return
+
+  setResponseHeader(event, 'cache-control', 'no-store')
+  appendResponseHeader(event, 'vary', 'Accept')
+  if (legacy) {
+    // Retire the old path-scoped session on either apex.
+    const secure = !isLoopbackHost(tenancy.host)
+    deleteCookie(event, secure ? '__Secure-captain' : 'captain', { path: '/calmcove', secure, httpOnly: true })
+  }
+  const document = ['GET', 'HEAD'].includes(event.method) && acceptsHtml(getRequestHeader(event, 'accept'))
+  if (!document || searchParams.has('ticket') || (path !== '/' && path !== '/market')) {
+    if (legacy)
+      return new Response('Not Found', { status: 404 })
+    return
+  }
+
+  const url = legacy ? getTenantUrl('calmcove', { event, path }) : await getVerifiedPrimaryUrl(event, { path })
+  if (url)
+    return sendRedirect(event, url, 302)
+  if (legacy)
+    throw createError({ status: 503 })
 })

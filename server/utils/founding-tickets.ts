@@ -27,7 +27,7 @@ export interface FoundingTicketClaims {
 export const FOUNDING_TICKET_LIFETIME = 60
 
 /** The prefix of a founding ticket, which names its format. */
-const FOUNDING_TICKET_PREFIX = 'f1'
+const FOUNDING_TICKET_PREFIX = 'f2'
 
 /** The founding ticket key, or `null` when `NUXT_SEA_SECRET` is not set to at least 32 characters. */
 export function useFoundingTicketKey(): Buffer | null {

@@ -4,9 +4,11 @@ import type { PortLanguage } from '../utils/languages'
 declare module '#tenancy' {
   /** What every visitor may see of a port: it is in the page payload. */
   interface TenantPublicData {
+    /** The routing label. Only seeded ports use it as their ID. */
+    slug: string
     name: string
     /** The flag colour, as a hex colour such as `#c2410c`. */
-    flag: string
+    flag?: string
     /** Where the port sits on the sea chart, in the chart's 1000 × 600 grid. */
     chart: { x: number, y: number }
     produces: GoodId[]
@@ -20,7 +22,9 @@ declare module '#tenancy' {
   }
 
   /** What stays on the server: it never reaches the browser. */
-  interface TenantData {
+  interface TenantPrivateData {
+    /** Published separately on fresh pages so the cached snapshot never freezes a dashboard edit. */
+    editableFlag?: string
     /** Coins a ship pays to dock. */
     harbourFee: number
     wants: GoodId[]

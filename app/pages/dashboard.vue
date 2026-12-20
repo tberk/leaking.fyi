@@ -8,7 +8,7 @@ const port = useTenant()
 const tenancy = useTenancy()
 const route = useRoute()
 const router = useRouter()
-const { chartUrl, pageUrl } = useSeaLinks()
+const { chartUrl } = useSeaLinks()
 const { t } = useI18n()
 
 useSeoMeta({
@@ -53,8 +53,7 @@ async function save() {
   failure.value = null
   try {
     await $fetch<DashboardResponse>('/api/dashboard', { method: 'PATCH', body: settings.value })
-    // A full load, below the prefix of this place.
-    window.location.replace(pageUrl('/dashboard?saved'))
+    window.location.replace('/dashboard?saved')
   }
   catch (caught) {
     const status = (caught as { statusCode?: number }).statusCode
@@ -82,14 +81,13 @@ async function close() {
   }
 }
 
-const portName = (id: string) => displayPortName(id)
 const foundedOn = computed(() => dashboard.value?.port.foundedAt.slice(0, 10))
 /** A time as the server sent it, in UTC, the same on the server and in the browser. */
 const utcTime = (iso: string) => `${iso.slice(0, 10)} ${iso.slice(11, 16)} UTC`
 const ships = (count: number) => t('amount.ships', { n: count }, count)
 /** Where the ships lying here went, such as "2 ships to Saltwick and one ship to Gullhaven". */
 const movedTo = computed(() => {
-  const parts = (closed.value?.movedTo ?? []).map(entry => t('dashboard.closed.movedTo', { ships: ships(entry.ships), port: portName(entry.port) }))
+  const parts = (closed.value?.movedTo ?? []).map(entry => t('dashboard.closed.movedTo', { ships: ships(entry.ships), port: entry.name }))
   return parts.length > 1 ? t('common.list', { items: parts.slice(0, -1).join(', '), last: parts.at(-1) }) : parts[0] ?? ''
 })
 const coins = (count: number) => coinsAmount(t, count)
@@ -130,7 +128,7 @@ const coins = (count: number) => coinsAmount(t, count)
         <template #footer>
           <div class="flex flex-wrap gap-2">
             <UButton
-              :to="pageUrl('/')"
+              to="/"
               external
               icon="i-lucide-anchor"
               :label="$t('common.toQuay')"
@@ -389,7 +387,7 @@ const coins = (count: number) => coinsAmount(t, count)
             {{ $t('dashboard.close.title') }}
           </h2>
           <p class="mt-2 text-sm text-muted">
-            {{ $t('dashboard.close.text', { port: portName(dashboard.movesTo) }) }}
+            {{ $t('dashboard.close.text', { port: displayPortName(dashboard.movesTo) }) }}
           </p>
           <UModal
             v-model:open="confirmClose"

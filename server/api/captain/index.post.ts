@@ -22,6 +22,9 @@ export default defineEventHandler(async (event): Promise<CaptainResponse> => {
     throw createError({ status: 503, statusText: 'Captains cannot sign on at the moment' })
   if (getSessionCaptain(event))
     throw createError({ status: 409, statusText: 'A captain is already signed on at this port' })
+  // The port may have closed while the request body was arriving.
+  if (port.public.founded && !findFoundedPort(useDatabase(), port.id))
+    throw createError({ status: 404 })
   limitSignOns(event)
 
   const row = createCaptain(useDatabase(), { name, port: port.id, now: new Date() })

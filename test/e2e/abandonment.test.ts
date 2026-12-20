@@ -61,9 +61,9 @@ describe('abandoned ports', async () => {
     return onDisk(db => db.prepare('select key from storage where key like ? or key like ?').pluck().all(`market:${port}:%`, `tavern:${port}:%`) as string[])
   }
 
-  let idle: { id: string, host: string, cookie: string }
-  let stale: { id: string, host: string, cookie: string }
-  let busy: { id: string, host: string, cookie: string }
+  let idle: Awaited<ReturnType<typeof foundPort>>
+  let stale: Awaited<ReturnType<typeof foundPort>>
+  let busy: Awaited<ReturnType<typeof foundPort>>
 
   it('removes the founded ports with no trade for 24 hours, by the real task, and moves their ships where their captains are known', async () => {
     idle = await foundPort()
@@ -131,7 +131,7 @@ describe('abandoned ports', async () => {
       expect(quay.body).toContain('Uncharted waters')
       expect((await fetchWithHost('/api/dashboard', port.host, { cookie: port.cookie })).status).toBe(404)
     }
-    // They are off the chart, in its data and in its cached page; the busy port and every seeded port stay.
+    // They are off the chart, in its data and in its rendered page; the busy port and every seeded port stay.
     const sea = (await chartPorts()).map(port => port.id)
     expect(sea).toEqual([...seededPorts.map(port => port.id), busy.id])
     const chart = (await fetchWithHost('/', APEX, html)).body
@@ -156,8 +156,8 @@ describe('abandoned ports', async () => {
     expect(onDisk(db => db.prepare('select count(*) from trades where port = ?').pluck().get(busy.id))).toBe(1)
 
     // Their names rest, as abandoned.
-    expect(onDisk(db => db.prepare('select name, reason from retired_port_names order by name').all()))
-      .toEqual([idle.id, stale.id].sort().map(name => ({ name, reason: 'abandoned' })))
+    expect(onDisk(db => db.prepare('select slug, reason from retired_port_names order by slug').all()))
+      .toEqual([idle.slug, stale.slug].sort().map(slug => ({ slug, reason: 'abandoned' })))
 
     // A second run finds nothing more to do.
     expect(await runTask<AbandonResult>('ports:abandon')).toEqual({ abandoned: [], forgotten: 0 })
@@ -186,28 +186,26 @@ describe('abandoned ports', async () => {
 
   it('founds no port of an abandoned name while it rests, then founds one again that the old cookies are no use on', async () => {
     const office = async () => JSON.parse((await fetchWithHost('/api/harbour-office', APEX)).body) as HarbourOfficeStatus
-    expect((await office()).retired).toEqual([idle.id, stale.id].sort())
+    expect((await office()).retired).toEqual([idle.slug, stale.slug].sort())
 
     const sea = await chartPorts()
     const spot = freeAnchorages(
       sea.filter(port => !port.public.founded).map(port => port.public.chart),
       sea.filter(port => port.public.founded).map(port => port.public.chart),
     )[0]!
-    const again: FoundingRequest = { name: idle.id, chart: spot, produces: ['tea', 'salt'], wants: ['iron', 'fish'], flag: '#047857', language: 'nl', fee: 2 }
+    const again: FoundingRequest = { name: idle.slug, chart: spot, produces: ['tea', 'salt'], wants: ['iron', 'fish'], flag: '#047857', language: 'nl', fee: 2 }
     const refused = await fetchWithHost('/api/harbour-office', APEX, json, { method: 'POST', body: JSON.stringify(again) })
     expect(refused.status).toBe(409)
     expect((JSON.parse(refused.body) as { data?: { reason?: string } }).data?.reason).toBe('name-taken')
 
     // 30 days pass for the idle port's name: the task forgets it, and the office offers it again.
-    onDisk(db => db.prepare('update retired_port_names set retired_at = retired_at - ? where name = ?').run(RETIRED_NAME_REST_MS, idle.id))
+    onDisk(db => db.prepare('update retired_port_names set expires_at = expires_at - ? where slug = ?').run(RETIRED_NAME_REST_MS, idle.slug))
     expect(await runTask<AbandonResult>('ports:abandon')).toEqual({ abandoned: [], forgotten: 1 })
-    expect((await office()).retired).toEqual([stale.id])
+    expect((await office()).retired).toEqual([stale.slug])
 
-    // Cookies name the second they were issued in, so the new port is founded
-    // a second later than the old one's cookie, as it would be 30 days later.
-    await new Promise(resolve => setTimeout(resolve, 1000))
     const founded = await fetchWithHost('/api/harbour-office', APEX, json, { method: 'POST', body: JSON.stringify(again) })
     expect(founded.status).toBe(201)
+    expect(JSON.parse(founded.body).port.id).not.toBe(idle.id)
     expect((await fetchWithHost('/', idle.host, html)).status).toBe(200)
     // The old port's harbour master is no harbour master of the new one, though
     // its cookie has not expired here (the 30 days passed for the name only).

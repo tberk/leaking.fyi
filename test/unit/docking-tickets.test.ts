@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { TicketClaims } from '../../server/utils/docking-tickets'
 import { deriveTicketKey, signTicket, TICKET_LIFETIME, verifyTicket } from '../../server/utils/docking-tickets'
+import { signToken } from '../../server/utils/sea-secret'
 import { deriveSessionKey, signCaptainToken } from '../../server/utils/captain-session'
 
 const secret = 'a-secret-of-the-sea-for-unit-tests-only'
@@ -11,10 +12,11 @@ const claims: TicketClaims = {
   id: '0b8f6c1e-7a52-4e0f-9a8e-3c1d2b4f5a6e',
   captain: '6f1c1c9e-0d7b-4a3e-9d3c-2f0a3b6c1e2d',
   from: 'saltwick',
+  to: 'gullhaven',
   host: 'gullhaven.leaking.fyi',
   expiresAt: nowSeconds + TICKET_LIFETIME,
 }
-const at = { host: claims.host, now }
+const at = { host: claims.host, port: claims.to, now }
 
 describe('docking tickets', () => {
   const ticket = signTicket(claims, key)
@@ -24,23 +26,21 @@ describe('docking tickets', () => {
   })
 
   it('reads back a ticket it signed, on the host it names', () => {
-    expect(ticket).toMatch(/^t1\.[\w-]+\.[\w-]+$/)
+    expect(ticket).toMatch(/^t3\.[\w-]+\.[\w-]+$/)
     expect(verifyTicket(ticket, key, at)).toEqual({ ok: true, claims })
   })
 
-  it('refuses a ticket on another host, and names the port it came from', () => {
+  it('refuses the old format even with a valid signature and matching host', () => {
+    const { to: _to, ...legacy } = claims
+    expect(verifyTicket(signToken('t1', legacy, key), key, at)).toEqual({ ok: false, reason: 'invalid' })
+  })
+
+  it('refuses a ticket on another host or for another owner, and names the port it came from', () => {
+    expect(verifyTicket(ticket, key, { ...at, port: 'other-owner' })).toEqual({ ok: false, reason: 'elsewhere', claims })
     expect(verifyTicket(ticket, key, { ...at, host: 'tidemoor.leaking.fyi' })).toEqual({ ok: false, reason: 'elsewhere', claims })
     expect(verifyTicket(ticket, key, { ...at, host: 'leaking.fyi' })).toMatchObject({ ok: false, reason: 'elsewhere' })
     // The host must match exactly, not only end like it.
     expect(verifyTicket(ticket, key, { ...at, host: 'evil-gullhaven.leaking.fyi' })).toMatchObject({ ok: false, reason: 'elsewhere' })
-  })
-
-  it('binds a ticket into the bay to its prefix, apart from the apex and the bay\'s subdomain', () => {
-    const bay = { ...claims, host: 'leaking.fyi/calmcove' }
-    const bayTicket = signTicket(bay, key)
-    expect(verifyTicket(bayTicket, key, { ...at, host: 'leaking.fyi/calmcove' })).toEqual({ ok: true, claims: bay })
-    for (const place of ['leaking.fyi', 'calmcove.leaking.fyi', 'www.leaking.fyi/calmcove', 'leaking.fyi/saltwick'])
-      expect(verifyTicket(bayTicket, key, { ...at, host: place })).toMatchObject({ ok: false, reason: 'elsewhere' })
   })
 
   it('refuses a ticket from the second it expires', () => {
@@ -71,11 +71,12 @@ describe('docking tickets', () => {
   it('refuses a session cookie presented as a ticket, signed with the same secret', () => {
     const session = signCaptainToken({ captain: claims.captain, port: 'gullhaven', host: claims.host, issuedAt: nowSeconds }, deriveSessionKey(secret))
     expect(verifyTicket(session, key, at)).toEqual({ ok: false, reason: 'invalid' })
-    expect(verifyTicket(session.replace(/^v1\./, 't1.'), key, at)).toEqual({ ok: false, reason: 'invalid' })
+    expect(verifyTicket(session.replace(/^v2\./, 't3.'), key, at)).toEqual({ ok: false, reason: 'invalid' })
   })
 
   it.each([
     ['an expiry that is no whole number', { ...claims, expiresAt: 1.5 }],
+    ['no destination', { ...claims, to: undefined }],
     ['no captain', { ...claims, captain: undefined }],
     ['no id', { ...claims, id: 42 }],
     ['no claims at all', null],

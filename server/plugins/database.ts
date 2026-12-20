@@ -1,5 +1,5 @@
 /**
- * Opens the database and applies pending migrations when the server starts,
+ * Opens and checks the database when the server starts,
  * rather than on the first request, and closes it when the server stops.
  */
 export default defineNitroPlugin((nitroApp) => {
@@ -7,8 +7,7 @@ export default defineNitroPlugin((nitroApp) => {
     useDatabase()
   }
   catch (error) {
-    // The health check fails too, so a deploy with a broken migration never
-    // takes over from the one before it.
+    // Keep serving /healthz so the operator can detect a failed start.
     console.error('[leaking.fyi] The database could not be opened:', error)
   }
   nitroApp.hooks.hook('close', closeDatabase)

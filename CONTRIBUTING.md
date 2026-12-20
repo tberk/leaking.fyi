@@ -10,7 +10,7 @@ pnpm typecheck
 pnpm test
 ```
 
-Run a single Vitest suite with `pnpm test test/e2e/market.test.ts`. For browser tests, Playwright starts the production build on port 3100. Set `PLAYWRIGHT_PORT` to use another port.
+Run a single Vitest suite with `pnpm test test/e2e/market.test.ts`. Vitest builds both deployment roots. `pnpm test:e2e` builds the localhost version and starts it on port 3100. Set `PLAYWRIGHT_PORT` to use another port.
 
 ```sh
 pnpm build

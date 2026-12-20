@@ -6,9 +6,9 @@ import type { HostLeakReport, SeaLeakRun, SeaLeakSummary } from '../../shared/ty
 import { seededPorts } from '../../server/data/sea'
 import { fetchWithHost } from '../utils'
 import { setupApp } from './setup'
-import { hostOf } from './sea'
+import { captainAt, hostOf, signOn } from './sea'
 
-const hosts = ['leaking.fyi', 'www.leaking.fyi', 'harbourmaster.leaking.fyi', ...seededPorts.map(port => hostOf(port.id))]
+const hosts = ['leaking.fyi', 'www.leaking.fyi', 'harbourmaster.leaking.fyi', ...seededPorts.map(port => hostOf(port.id)), 'farisle.leaking.fyi']
 
 function statuses(report: HostLeakReport) {
   return Object.fromEntries(report.checks.map(check => [check.id, check.status]))
@@ -37,6 +37,17 @@ describe('the leak report', async () => {
       expect(report.checks.find(check => check.id === 'ledger')?.detail).toBe('The ledger answers for this port only and has no trades yet, and a stranger is told no prices.')
   })
 
+  it('leaves a visiting captain signed on and uses only probe credentials', async () => {
+    const host = hostOf('saltwick')
+    const cookie = await signOn(host)
+    const captain = await captainAt(host, cookie)
+    expect(captain).toBeTruthy()
+    const res = await fetchWithHost('/api/leaks', host, { cookie, authorization: 'Bearer visitor' })
+    expect(statuses(JSON.parse(res.body))).toEqual(clean())
+    expect(res.headers['set-cookie']).toBeUndefined()
+    expect(await captainAt(host, cookie)).toEqual(captain)
+  })
+
   it('passes across the sea', async () => {
     const res = await fetchWithHost('/api/leaks/sea', 'leaking.fyi')
     const summary = JSON.parse(res.body) as SeaLeakSummary
@@ -46,47 +57,11 @@ describe('the leak report', async () => {
     expect(summary.lastFailure).toBeNull()
   })
 
-  it('checks the cache entries that visitors are handed, over HTTPS', async () => {
-    const summary = JSON.parse((await fetchWithHost('/api/leaks/sea', 'leaking.fyi')).body) as SeaLeakSummary
-    const host = hostOf('saltwick')
-    const detail = summary.latest!.hosts.find(report => report.host === host)!.checks.find(check => check.id === 'cache')!.detail
-    const checkedAt = /rendered at (\S+?)\.?$/.exec(detail)?.[1]
-    expect(checkedAt).toBeTruthy()
-    const renderedAt = async (headers: Record<string, string>) =>
-      /data-rendered-at="([^"]+)"/.exec((await fetchWithHost('/', host, headers)).body)?.[1]
-    // The run names each host's scheme as its proxy would, so it reads the
-    // entry of an HTTPS visitor, not one of its own over plain HTTP.
-    expect(await renderedAt({ 'x-forwarded-proto': 'https' })).toBe(checkedAt)
-    expect(await renderedAt({})).not.toBe(checkedAt)
-  })
-
   it('shows the run on /leaks', async () => {
     const res = await fetchWithHost('/leaks', 'leaking.fyi', { accept: 'text/html' })
     expect(res.body).toContain('Nothing leaks.')
     for (const host of hosts)
       expect(res.body).toContain(`data-host="${host}"`)
-  })
-})
-
-// The report is only worth its passes if it fails on a real leak. Without
-// `cache.varyByHost`, Nitro keys the cached / by path alone, so every host
-// after the first gets the first host's page. A `cacheKey` of its own makes
-// the social images' cache keep one image for every host likewise.
-describe('the leak report, when the cache is shared by every host', async () => {
-  await setupApp({ build: 'sharedCache' })
-
-  it('fails the cache and image checks, and keeps the run as the last failure', async () => {
-    const res = await fetchWithHost('/api/leaks/sea', 'leaking.fyi')
-    const summary = JSON.parse(res.body) as SeaLeakSummary
-    expect(summary.latest?.passed).toBe(false)
-    const failed = summary.latest!.hosts.filter(report => statuses(report).cache === 'fail')
-    expect(failed.length).toBeGreaterThan(0)
-    // Each host's image is compared with another host's, which is served the
-    // image cached first; a host handed another's cached / names that host's image.
-    const images = summary.latest!.hosts.map(report => report.checks.find(check => check.id === 'image')!)
-    expect(images.map(image => image.status)).toEqual(summary.latest!.hosts.map(() => 'fail'))
-    expect(images.some(image => image.detail.endsWith(' was served the social image of this host.'))).toBe(true)
-    expect(summary.lastFailure?.startedAt).toBe(summary.latest?.startedAt)
   })
 })
 

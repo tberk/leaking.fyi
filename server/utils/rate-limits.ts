@@ -66,8 +66,7 @@ export const TRADE_LIMIT = { limit: 60, windowMs: 60 * 1000 }
 export const FOUNDING_LIMIT = { limit: 3, windowMs: 60 * 60 * 1000 }
 
 /**
- * Changes on a harbour master's dashboard: 20 per port a minute. Each one
- * drops the cached chart and quays, which are rendered again.
+ * Changes on a harbour master's dashboard: 20 per port a minute.
  */
 export const DASHBOARD_LIMIT = { limit: 20, windowMs: 60 * 1000 }
 

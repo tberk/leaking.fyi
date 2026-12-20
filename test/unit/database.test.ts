@@ -1,11 +1,16 @@
-import { existsSync, mkdtempSync, rmSync } from 'node:fs'
+import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import Database from 'better-sqlite3'
 import { sql } from 'drizzle-orm'
 import type { MigrationMeta } from 'drizzle-orm/migrator'
 import { readMigrationFiles } from 'drizzle-orm/migrator'
-import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { legacyMigrations } from '../../scripts/legacy-migrations'
+import { prepareDatabase } from '../../scripts/prepare-database'
+import { RETIRED_NAME_REST_MS } from '../../shared/utils/harbour-office'
+import { listRetiredPortNames } from '../../server/utils/founded-ports'
 import type { SeaDatabase } from '../../server/database/open'
 import { applyMigrations, openDatabase } from '../../server/database/open'
 import { createCaptain, deleteCaptain, findCaptain, toCaptain, touchCaptain } from '../../server/utils/captains'
@@ -76,28 +81,176 @@ describe('openDatabase', () => {
     const broken: MigrationMeta = { sql: ['CREATE TABLE `fine` (`id` integer)', 'NOT SQL'], bps: true, folderMillis: Date.now(), hash: 'broken' }
     const path = join(dir, 'leaking.db')
     expect(() => openDatabase(path, [...migrations, broken])).toThrow()
-    const db = open(path, [])
-    const tables = db.all<{ name: string }>(sql`select name from sqlite_master where type = 'table'`)
-    expect(tables.map(table => table.name)).toEqual(['__drizzle_migrations'])
-  })
-
-  it('upgrades a database of the first migration, keeping its captains', () => {
-    const path = join(dir, 'leaking.db')
-    const first = open(path, migrations.slice(0, 1))
-    first.run(sql`insert into captains (id, name, coins, hold, port, day, created_at, last_seen_at)
-      values ('a1', 'Salty Gull', 100, '{}', 'saltwick', '2026-12-13', 1, 1)`)
-    first.$client.close()
-
     const db = open(path)
-    expect(db.all(sql`select hash from __drizzle_migrations`)).toHaveLength(migrations.length)
-    const row = findCaptain(db, 'a1')!
-    expect(row).toMatchObject({ name: 'Salty Gull', port: 'saltwick', voyages: 0, departedFrom: null, boundFor: null, ticket: null, scoredAt: null })
-    expect(toCaptain(row)).toMatchObject({ port: 'saltwick', voyage: null, voyages: 0 })
+    expect(db.all(sql`select name from sqlite_schema where name = 'fine'`)).toEqual([])
   })
 
   it('opens a database in memory', () => {
     const db = open(':memory:')
     expect(db.all(sql`select id from captains`)).toEqual([])
+  })
+})
+
+describe('prepared database startup', () => {
+  const strict = { requirePrepared: true }
+
+  it('refuses missing paths, memory and zero-byte files without initializing them', () => {
+    const path = join(dir, 'ports.db')
+    for (const missing of [path, join(dir, 'typo', 'ports.db'), ':memory:'])
+      expect(() => openDatabase(missing, migrations, strict)).toThrow()
+    expect(existsSync(path)).toBe(false)
+    expect(existsSync(join(dir, 'typo'))).toBe(false)
+    writeFileSync(path, '')
+    expect(() => openDatabase(path, migrations, strict)).toThrow(/prepared/)
+    expect(readFileSync(path)).toHaveLength(0)
+  })
+
+  it.each([
+    'DROP TABLE __drizzle_migrations',
+    'DELETE FROM __drizzle_migrations',
+    'UPDATE __drizzle_migrations SET created_at = 0',
+    'DROP TABLE ports',
+  ])('refuses a damaged database after %s', (statement) => {
+    const path = join(dir, 'ports.db')
+    const db = open(path)
+    db.$client.exec(statement)
+    db.$client.close()
+    const before = readFileSync(path)
+    expect(() => openDatabase(path, migrations, strict)).toThrow()
+    expect(readFileSync(path)).toEqual(before)
+  })
+
+  it('does not apply pending migrations to a mounted file', () => {
+    const path = join(dir, 'ports.db')
+    open(path).$client.close()
+    const later = { ...migrations[0]!, hash: 'later', sql: ['DROP TABLE ports'] }
+    expect(() => openDatabase(path, [...migrations, later], strict)).toThrow(/prepared/)
+    openDatabase(path, migrations, strict).$client.close()
+  })
+})
+
+describe('a fresh database from a 0.6 backup', () => {
+  const cutover = new Date('2026-12-19T13:00:00.123Z')
+  const timestamp = cutover.toISOString()
+  const time = cutover.getTime()
+  let backup: string
+  let destination: string
+
+  beforeEach(() => {
+    vi.spyOn(Date, 'now').mockReturnValue(time + 1000)
+    backup = join(dir, 'old.db')
+    destination = join(dir, 'ports.db')
+    const old = new Database(backup)
+    old.exec(`
+      CREATE TABLE __drizzle_migrations (hash TEXT, created_at INTEGER);
+      CREATE TABLE ports (id TEXT PRIMARY KEY, ticket TEXT, fees_earned INTEGER, dockings INTEGER, founded_at INTEGER);
+      INSERT INTO ports VALUES ('mistholm', 'old-ticket', 80, 20, ${time - 500});
+      CREATE TABLE retired_port_names (name TEXT PRIMARY KEY, retired_at INTEGER);
+      INSERT INTO retired_port_names VALUES ('alderbay', ${time - 1000}), ('ashbay', ${time - RETIRED_NAME_REST_MS});
+      CREATE TABLE captains (id TEXT, port TEXT);
+      INSERT INTO captains VALUES ('old-captain', 'mistholm');
+      CREATE TABLE storage (key TEXT, value TEXT);
+      INSERT INTO storage VALUES ('market:saltwick:stock', 'old-stock');
+    `)
+    const insert = old.prepare('INSERT INTO __drizzle_migrations VALUES (?, ?)')
+    for (const [at, hash] of legacyMigrations)
+      insert.run(hash, at)
+    old.close()
+  })
+
+  afterEach(() => vi.restoreAllMocks())
+
+  it('refuses the old migration history before writing even the journal mode', () => {
+    const before = readFileSync(backup)
+    expect(() => open(backup)).toThrow(/NUXT_DATABASE_PATH/)
+    expect(readFileSync(backup)).toEqual(before)
+  })
+
+  it('refuses old tables even if the migration journal is missing', () => {
+    const db = new Database(backup)
+    db.exec('DROP TABLE __drizzle_migrations')
+    db.close()
+    expect(() => open(backup)).toThrow(/Incompatible database/)
+  })
+
+  it('reserves active slugs from cutover and keeps only the unexpired remainder for retired names across restarts', () => {
+    const before = readFileSync(backup)
+    expect(prepareDatabase(backup, destination, timestamp)).toBe(2)
+    expect(readFileSync(backup)).toEqual(before)
+    for (let start = 0; start < 2; start++) {
+      const db = openDatabase(destination, migrations, { requirePrepared: true })
+      opened.push(db)
+      for (const table of ['ports', 'captains', 'trades', 'scores', 'storage'])
+        expect(db.all(sql`select * from ${sql.identifier(table)}`)).toEqual([])
+      expect(listRetiredPortNames(db, cutover)).toEqual(['alderbay', 'mistholm'])
+      const expiry = time + RETIRED_NAME_REST_MS
+      expect(listRetiredPortNames(db, new Date(expiry - 1001))).toEqual(['alderbay', 'mistholm'])
+      expect(listRetiredPortNames(db, new Date(expiry - 1000))).toEqual(['mistholm'])
+      expect(listRetiredPortNames(db, new Date(expiry))).toEqual([])
+      db.$client.close()
+    }
+  })
+
+  it.each([
+    'DROP TABLE __drizzle_migrations',
+    'DELETE FROM __drizzle_migrations WHERE rowid = 4',
+    'INSERT INTO __drizzle_migrations VALUES (\'extra\', 1)',
+    'UPDATE __drizzle_migrations SET hash = \'wrong\' WHERE rowid = 7',
+    'UPDATE __drizzle_migrations SET created_at = created_at + 1 WHERE rowid = 1',
+    'UPDATE ports SET founded_at = NULL',
+    'UPDATE ports SET founded_at = -1',
+    'UPDATE retired_port_names SET retired_at = 0.5',
+    `UPDATE retired_port_names SET retired_at = ${time + 1}`,
+    'UPDATE ports SET id = \'bad-name\'',
+  ])('rejects invalid source data before publishing after %s', (statement) => {
+    new Database(backup).exec(statement).close()
+    const before = readFileSync(backup)
+    expect(() => prepareDatabase(backup, destination, timestamp)).toThrow()
+    expect(readFileSync(backup)).toEqual(before)
+    expect(existsSync(destination)).toBe(false)
+  })
+
+  it('checks active founding times independently of retirements', () => {
+    new Database(backup).exec('DELETE FROM retired_port_names').close()
+    expect(() => prepareDatabase(backup, destination, new Date(time - 501).toISOString())).toThrow(/cutover/)
+    expect(existsSync(destination)).toBe(false)
+    expect(prepareDatabase(backup, destination, new Date(time - 500).toISOString())).toBe(1)
+  })
+
+  it.each([
+    '2026-12-19', '2026-12-19T13:00Z', '2026-12-19 13:00:00Z', '2026-12-19T13:00:00+00:00',
+    '2026-12-19T13:00:00.1234Z', '2026-11-31T13:00:00Z', '2026-12-18T24:00:00Z', '2999-01-01T00:00:00Z',
+  ])('rejects a malformed or future cutover %s even with no reservations', (invalid) => {
+    new Database(backup).exec('DELETE FROM ports; DELETE FROM retired_port_names').close()
+    expect(() => prepareDatabase(backup, destination, invalid)).toThrow(/cutover/)
+    expect(existsSync(destination)).toBe(false)
+  })
+
+  it('accepts whole UTC seconds and an empty set, but refuses stale sidecars', () => {
+    new Database(backup).exec('DELETE FROM ports; DELETE FROM retired_port_names').close()
+    writeFileSync(destination + '-wal', '')
+    expect(() => prepareDatabase(backup, destination, timestamp)).toThrow(/sidecars/)
+    expect(existsSync(destination)).toBe(false)
+    rmSync(destination + '-wal')
+    expect(prepareDatabase(backup, destination, '2026-12-19T13:00:00Z')).toBe(0)
+  })
+
+  it('publishes no file if a name has two conflicting reservations', () => {
+    const db = new Database(backup)
+    db.prepare('INSERT INTO retired_port_names VALUES (?, ?)').run('mistholm', time - 1000)
+    db.close()
+    expect(() => prepareDatabase(backup, destination, timestamp)).toThrow()
+    expect(existsSync(destination)).toBe(false)
+  })
+
+  it('refuses to overwrite a database or use the wrong source or cutover time', () => {
+    const before = readFileSync(backup)
+    expect(() => prepareDatabase(backup, backup, timestamp)).toThrow(/EEXIST/)
+    expect(readFileSync(backup)).toEqual(before)
+    expect(() => prepareDatabase(backup, destination, new Date(time - 5000).toISOString())).toThrow(/cutover/)
+    expect(existsSync(destination)).toBe(false)
+    open(destination).$client.close()
+    expect(() => prepareDatabase(destination, join(dir, 'another.db'), timestamp)).toThrow()
   })
 })
 

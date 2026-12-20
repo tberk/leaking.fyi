@@ -23,21 +23,23 @@ const rootDir = fileURLToPath(new URL('../..', import.meta.url))
 const builds = {
   standard: {},
   tasks: {
+    // Simulate an otherwise valid founding whose host the directory reserves.
+    tenancy: { reservedSubdomains: ['wrenworth'] },
     nitro: {
-      handlers: [{ route: '/__test/tasks/:name', handler: fileURLToPath(new URL('fixtures/run-task.ts', import.meta.url)) }],
+      handlers: [
+        { route: '/__test/tasks/:name', handler: fileURLToPath(new URL('fixtures/run-task.ts', import.meta.url)) },
+        { route: '/__test/lookup/:action', handler: fileURLToPath(new URL('fixtures/hold-lookup.ts', import.meta.url)) },
+      ],
     },
   },
-  redirect: { tenancy: { redirectToPrimaryHost: true } },
-  sharedCache: {
-    tenancy: { cache: { varyByHost: false } },
-    ogImage: { defaults: { cacheKey: 'one-image-for-every-host' } },
-  },
+  local: {},
 } satisfies Record<string, NuxtConfig>
 
 type AppOptions = {
   build?: keyof typeof builds
   runtimeConfig?: {
-    database?: { path: string }
+    database?: { path: string, requirePrepared?: boolean }
+    jobsEnableFile?: string
     leakRuns?: { dir: string }
     seaSecret?: string
     seaEvent?: string
@@ -46,13 +48,14 @@ type AppOptions = {
   }
 }
 
-async function ensureBuild(buildDir: string, nuxtConfig: NuxtConfig) {
+async function ensureBuild(buildDir: string, build: keyof typeof builds) {
   const ready = join(buildDir, 'ready')
   const failed = join(buildDir, 'failed')
   // Only the worker that creates the directory builds. Pre-creating it also
   // leaves cleanup to global teardown, after the last server has stopped.
   if (mkdirSync(buildDir, { recursive: true })) {
-    const fixture = createTest({ rootDir, buildDir, nuxtConfig, server: false, build: true })
+    vi.stubEnv('SEA_LOCAL', build === 'local' ? '1' : '0')
+    const fixture = createTest({ rootDir, buildDir, nuxtConfig: builds[build], server: false, build: true })
     try {
       await fixture.setup()
       writeFileSync(ready, '')
@@ -62,6 +65,7 @@ async function ensureBuild(buildDir: string, nuxtConfig: NuxtConfig) {
       throw error
     }
     finally {
+      vi.unstubAllEnvs()
       await fixture.afterAll()
     }
   }
@@ -77,13 +81,15 @@ async function ensureBuild(buildDir: string, nuxtConfig: NuxtConfig) {
 /** Share compiled code only. Each suite gets its own process, port and storage. */
 export async function setupApp({ build = 'standard', runtimeConfig = {} }: AppOptions = {}) {
   const buildDir = join(inject('nuxtBuilds'), build)
-  beforeAll(() => ensureBuild(buildDir, builds[build]))
+  beforeAll(() => ensureBuild(buildDir, build))
   await setup({
     rootDir,
     buildDir,
     build: false,
     env: {
       NUXT_DATABASE_PATH: runtimeConfig.database?.path ?? ':memory:',
+      NUXT_DATABASE_REQUIRE_PREPARED: String(runtimeConfig.database?.requirePrepared ?? false),
+      NUXT_JOBS_ENABLE_FILE: runtimeConfig.jobsEnableFile ?? '',
       NUXT_LEAK_RUNS_DIR: runtimeConfig.leakRuns?.dir ?? ':memory:',
       NUXT_SEA_SECRET: runtimeConfig.seaSecret ?? TEST_SEA_SECRET,
       NUXT_APP_SECRET: TEST_SEA_SECRET,

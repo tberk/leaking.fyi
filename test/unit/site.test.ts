@@ -1,19 +1,20 @@
 import { describe, expect, it } from 'vitest'
 import type { Tenancy } from '#tenancy'
 import { leakSiteOf } from '../../server/utils/sea-leaks'
-import { hostSiteOf, siteOrigin } from '../../server/utils/site-config'
-import { APEX_ONLY_PATHS, canonicalUrl, inSitemapOf, OPERATOR_SITE, PORT_ONLY_PATHS, portSite, withSinglePrefix } from '../../shared/utils/site'
+import { hostSiteOf } from '../../server/utils/site-config'
+import { APEX_ONLY_PATHS, inSitemapOf, OPERATOR_SITE, PORT_ONLY_PATHS, portSite } from '../../shared/utils/site'
 
 describe('portSite', () => {
   it('names and describes a seeded port, which search engines may index', () => {
-    expect(portSite('Saltwick')).toEqual({
+    expect(portSite({ name: 'Saltwick', language: 'en' })).toEqual({
       name: 'Saltwick',
+      defaultLocale: 'en',
       description: 'The port of Saltwick on leaking.fyi, a trading game in which every port is a tenant.',
     })
   })
 
   it('keeps a founded port out of search engines', () => {
-    expect(portSite('Brackenholt', { founded: true })).toMatchObject({ name: 'Brackenholt', indexable: false })
+    expect(portSite({ name: 'Brackenholt', language: 'nl', founded: true })).toMatchObject({ name: 'Brackenholt', indexable: false })
   })
 })
 
@@ -58,12 +59,12 @@ describe('hostSiteOf', () => {
   })
 
   it('names the operator host and keeps it out of search engines, leaving its URL to Nuxt Tenancy', () => {
-    expect(hostSiteOf({ ...apex, host: 'harbourmaster.leaking.fyi', subdomain: 'harbourmaster', reserved: true }))
+    expect(hostSiteOf({ ...apex, host: 'harbourmaster.leaking.fyi', subdomain: 'harbourmaster', state: 'reserved' }))
       .toEqual({ ...OPERATOR_SITE, indexable: false })
   })
 
   it('keeps another reserved subdomain out of search engines', () => {
-    expect(hostSiteOf({ ...apex, host: 'admin.leaking.fyi', subdomain: 'admin', reserved: true })).toEqual({ indexable: false })
+    expect(hostSiteOf({ ...apex, host: 'admin.leaking.fyi', subdomain: 'admin', state: 'reserved' })).toEqual({ indexable: false })
   })
 
   it('names an unknown host itself, under a root domain or not, and keeps it out of search engines', () => {
@@ -73,88 +74,38 @@ describe('hostSiteOf', () => {
   })
 
   it('leaves a port, a request without a host and one without a resolution alone', () => {
-    expect(hostSiteOf({ state: 'tenant', tenantId: 'saltwick', host: 'saltwick.leaking.fyi', resolver: 'subdomain', rootDomain: 'leaking.fyi', subdomain: 'saltwick' })).toBeNull()
+    expect(hostSiteOf({ state: 'tenant', tenantId: 'saltwick', host: 'saltwick.leaking.fyi', source: 'static', isPrimary: true, address: { subdomain: 'saltwick' }, rootDomain: 'leaking.fyi', subdomain: 'saltwick' })).toBeNull()
     expect(hostSiteOf({ state: 'unknown', tenantId: null, host: null, reason: 'malformed-host' })).toBeNull()
     expect(hostSiteOf(null)).toBeNull()
-  })
-})
-
-describe('siteOrigin', () => {
-  const origin = (host: string, hostHeader: string | undefined, production = true, requestProtocol = 'http:') =>
-    siteOrigin({ host, hostHeader, requestProtocol, production })
-
-  it('is https in production, whatever the request reached the server with', () => {
-    expect(origin('leaking.fyi', 'www.leaking.fyi')).toBe('https://leaking.fyi')
-  })
-
-  it('keeps the port of the Host header, unless it is a default one', () => {
-    expect(origin('leaking.fyi', 'leaking.fyi:8443')).toBe('https://leaking.fyi:8443')
-    expect(origin('leaking.fyi', 'leaking.fyi:443')).toBe('https://leaking.fyi')
-    expect(origin('leaking.fyi', 'leaking.fyi:80')).toBe('https://leaking.fyi')
-  })
-
-  it('follows the request on a local host and in development', () => {
-    expect(origin('localhost', 'www.localhost:3000')).toBe('http://localhost:3000')
-    expect(origin('harbourmaster.localhost', 'harbourmaster.localhost:3000')).toBe('http://harbourmaster.localhost:3000')
-    expect(origin('leaking.fyi', 'leaking.fyi', false)).toBe('http://leaking.fyi')
   })
 })
 
 describe('leakSiteOf', () => {
   it('names a port\'s own host, and compares its image with the apex\'s', () => {
     expect(leakSiteOf({ host: 'gullhaven.leaking.fyi', port: 'gullhaven' }, 'leaking.fyi', 'saltwick'))
-      .toEqual({ host: 'gullhaven.leaking.fyi', side: 'port', compareHost: 'leaking.fyi', rootDomain: 'leaking.fyi', baySitemaps: [] })
+      .toEqual({ host: 'gullhaven.leaking.fyi', side: 'port', compareHost: 'leaking.fyi', rootDomain: 'leaking.fyi' })
   })
 
   it('names the far island\'s own domain, its site URL, on every host it answers on', () => {
-    for (const host of ['farisle.tberk.com', 'farisle.leaking.fyi', 'farisle.localhost']) {
+    for (const host of ['farisle.tberk.com', 'farisle.leaking.fyi']) {
       expect(leakSiteOf({ host, port: 'farisle' }, 'leaking.fyi', 'saltwick'))
-        .toEqual({ host: 'farisle.tberk.com', side: 'port', compareHost: 'leaking.fyi', rootDomain: 'leaking.fyi', baySitemaps: [] })
+        .toEqual({ host: 'farisle.tberk.com', side: 'port', compareHost: 'leaking.fyi', rootDomain: 'leaking.fyi' })
     }
   })
 
   it('names the apex on the apex and www, and compares their image with a port\'s', () => {
     for (const host of ['leaking.fyi', 'www.leaking.fyi']) {
       expect(leakSiteOf({ host, port: null }, 'leaking.fyi', 'saltwick'))
-        .toEqual({ host: 'leaking.fyi', side: 'apex', compareHost: 'saltwick.leaking.fyi', rootDomain: 'leaking.fyi', baySitemaps: ['leaking.fyi/calmcove'] })
+        .toEqual({ host: 'leaking.fyi', side: 'apex', compareHost: 'saltwick.leaking.fyi', rootDomain: 'leaking.fyi' })
     }
   })
 
   it('names the operator host itself, on neither side', () => {
     expect(leakSiteOf({ host: 'harbourmaster.leaking.fyi', port: null }, 'leaking.fyi', 'saltwick'))
-      .toEqual({ host: 'harbourmaster.leaking.fyi', side: 'neither', compareHost: 'leaking.fyi', rootDomain: 'leaking.fyi', baySitemaps: [] })
+      .toEqual({ host: 'harbourmaster.leaking.fyi', side: 'neither', compareHost: 'leaking.fyi', rootDomain: 'leaking.fyi' })
   })
 
-  it('names the bay\'s place, below its prefix, and compares its image with the apex\'s, whose host it shares', () => {
-    expect(leakSiteOf({ host: 'leaking.fyi/calmcove', port: 'calmcove' }, 'leaking.fyi', 'saltwick'))
-      .toEqual({ host: 'leaking.fyi/calmcove', side: 'port', compareHost: 'leaking.fyi', rootDomain: 'leaking.fyi', baySitemaps: [] })
-  })
-
-  it('compares the apex\'s image with the bay\'s, below its prefix, when the bay is the port compared', () => {
-    expect(leakSiteOf({ host: 'leaking.fyi', port: null }, 'leaking.fyi', 'calmcove').compareHost).toBe('leaking.fyi/calmcove')
-  })
-})
-
-describe('withSinglePrefix', () => {
-  it('drops a prefix written twice', () => {
-    expect(withSinglePrefix('https://leaking.fyi/calmcove/calmcove/_og/d/x.png?a=1', '/calmcove')).toBe('https://leaking.fyi/calmcove/_og/d/x.png?a=1')
-    expect(withSinglePrefix('https://leaking.fyi/calmcove/calmcove', '/calmcove')).toBe('https://leaking.fyi/calmcove')
-  })
-
-  it('leaves a URL with the prefix once, or none, as it is', () => {
-    for (const url of ['https://leaking.fyi/calmcove/_og/d/x.png', 'https://leaking.fyi/_og/d/x.png', 'https://leaking.fyi/calmcove/calmcovex/x.png', 'not a url'])
-      expect(withSinglePrefix(url, '/calmcove')).toBe(url)
-  })
-})
-
-describe('canonicalUrl', () => {
-  it('drops a trailing slash below the root, as sitemaps list pages', () => {
-    expect(canonicalUrl('https://leaking.fyi/calmcove/')).toBe('https://leaking.fyi/calmcove')
-    expect(canonicalUrl('http://localhost:3000/calmcove/')).toBe('http://localhost:3000/calmcove')
-  })
-
-  it('keeps the root of a host, and a page without a trailing slash, as they are', () => {
-    for (const url of ['https://saltwick.leaking.fyi/', 'https://leaking.fyi/calmcove/market', 'https://leaking.fyi/captains', 'not a url'])
-      expect(canonicalUrl(url)).toBe(url)
+  it('keeps the island on the local deployment', () => {
+    expect(leakSiteOf({ host: 'farisle.localhost', port: 'farisle' }, 'localhost', 'saltwick').host).toBe('farisle.localhost')
   })
 })

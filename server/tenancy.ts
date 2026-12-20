@@ -1,16 +1,18 @@
-/**
- * The lookup resolver: finds the ports founded at the harbour office. The
- * module runs it after the `subdomain` resolver, which answers for the seeded
- * ports in `tenants`, so it is asked only about other hosts, and never about
- * `www` or the operator host, an apex and a reserved subdomain. Its answers
- * are cached in memory per host, a port for a minute and "no port here" for
- * ten seconds; founding a port drops the cached "no port here" of its host
- * with `invalidateTenant()`.
- *
- * The operator host shows the cache's numbers, which the module counts
- * (`getTenantCacheStats()`).
- */
-export default defineTenantResolver((_host, _event, { subdomain }) => {
-  const row = subdomain ? findFoundedPort(useDatabase(), subdomain) : undefined
-  return row ? toFoundedTenant(row) : null
+// Only single labels beneath this build's root can name a founded port.
+// The static directory, apex and reserved hosts never reach this resolver.
+export default defineTenantResolver({
+  cache: {},
+  resolve({ rootDomain, subdomain }) {
+    if (!rootDomain || rootDomain !== useAppConfig().seaRoot || !subdomain)
+      return null
+    const row = findFoundedPortBySlug(useDatabase(), subdomain)
+    if (!row)
+      return null
+
+    // Nuxt Tenancy serializes all public fields on every page, including /tides.
+    // The uncached directory still publishes the full record.
+    const port = foundedTenantAt(row, rootDomain)
+    const { flag, ...stable } = port.public
+    return { ...port, public: stable, private: { ...port.private, editableFlag: flag } }
+  },
 })

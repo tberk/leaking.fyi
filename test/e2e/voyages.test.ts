@@ -38,7 +38,7 @@ describe('sailing between ports', async () => {
     expect(`${url.host}${url.pathname}`).toBe(`${gullhaven}/dock`)
     expect([...url.searchParams.keys()]).toEqual(['ticket'])
     const claims = claimsOf(url.searchParams.get('ticket')!)
-    expect(claims).toMatchObject({ from: 'saltwick', host: gullhaven })
+    expect(claims).toMatchObject({ from: 'saltwick', to: 'gullhaven', host: gullhaven })
     expect(claims.expiresAt - before).toBeGreaterThanOrEqual(59)
     expect(claims.expiresAt - before).toBeLessThanOrEqual(61)
     expect(new Date(body.expiresAt).getTime()).toBe(claims.expiresAt * 1000)
@@ -67,7 +67,7 @@ describe('sailing between ports', async () => {
     const cookies = setCookies(res)
     expect(cookies).toHaveLength(1)
     const [pair, ...attributes] = cookies[0]!.split('; ')
-    expect(pair).toMatch(/^__Host-captain=v1\.[\w-]+\.[\w-]+$/)
+    expect(pair).toMatch(/^__Host-captain=v2\.[\w-]+\.[\w-]+$/)
     expect(attributes).toEqual(['Max-Age=2592000', 'Path=/', 'HttpOnly', 'Secure', 'SameSite=Lax'])
 
     // Gullhaven's fee is 6.
@@ -80,7 +80,7 @@ describe('sailing between ports', async () => {
     expect(await captainAt(tidemoor, docked)).toBeNull()
   })
 
-  it('never puts the captain in the cached quay of the destination', async () => {
+  it('never puts the captain in the public quay of the destination', async () => {
     const cookie = await voyage(await signOn(), 'saltwick', 'tidemoor')
     const name = (await captainAt(tidemoor, cookie))!.name
     const res = await fetchWithHost('/', tidemoor, { cookie })

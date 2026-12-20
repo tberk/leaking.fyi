@@ -8,7 +8,7 @@ import { bestCargo, checkReport, dayRoutes, daysFrom, playDay, SeaDay, simulate,
 
 const seed = deriveSeaKey('a-secret-of-the-sea-for-the-simulation-tests', 'day-seed')
 const day = '2027-03-14'
-const ports: SimulatedPort[] = seededPorts.map(port => ({ id: port.id, produces: port.public.produces, wants: port.wants, charter: port.charter, harbourFee: port.harbourFee }))
+const ports: SimulatedPort[] = seededPorts.map(port => ({ id: port.id, produces: port.public.produces, wants: port.private.wants, charter: port.private.charter, harbourFee: port.private.harbourFee }))
 const ids = ports.map(port => port.id)
 
 /** A sequence of draws in [0, 1), the same each time. */

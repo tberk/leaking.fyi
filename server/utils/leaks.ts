@@ -1,8 +1,12 @@
+import { setTimeout } from 'node:timers/promises'
+import { parse } from 'devalue'
+import type { TideObservation } from '../../shared/utils/tides'
+import { TIDE_SWR_SECONDS } from '../../shared/utils/tides'
 import type { CaptainResponse } from '../../shared/types/captains'
 import type { MarketResponse } from '../../shared/types/market'
 import type { HostLeakReport, LeakCheck } from '../../shared/types/leaks'
 import { generateCaptainName } from '../../shared/utils/captain-names'
-import { isLoopbackHost, PORT_DOMAINS, placeOfUrl, splitPlace } from '../../shared/utils/hosts'
+import { FARISLE_DOMAIN, isLoopbackHost } from '../../shared/utils/hosts'
 import type { SitemapSide } from '../../shared/utils/site'
 import { inSitemapOf } from '../../shared/utils/site'
 
@@ -10,6 +14,29 @@ import { inSitemapOf } from '../../shared/utils/site'
 export interface Canary {
   port: string
   value: string
+}
+
+/**
+ * The scheme an in-process request names for `host`: the one its visitors
+ * use, `https` in production and `http` in development and on a local host.
+ * Cached routes keep an entry per scheme (`trustForwardedProto`), so the leak
+ * report must ask for the entries that visitors are handed.
+ */
+export function visitorProtocol(host: string, production: boolean = !import.meta.dev): 'http' | 'https' {
+  return production && !isLoopbackHost(host) ? 'https' : 'http'
+}
+
+// SEO probes use default ports. Only the live Tide Report probe includes
+// the browser's local port to compare its cache entry.
+function siteOrigin(host: string) {
+  return `${visitorProtocol(host)}://${host}`
+}
+
+export interface LeakSite {
+  host: string
+  side: SitemapSide
+  compareHost: string
+  rootDomain: string
 }
 
 /** A request the leak report makes. */
@@ -52,11 +79,6 @@ export function readRenderMark(html: string): { host: string, at: string } | nul
   return match ? { host: match[1]!, at: match[2]! } : null
 }
 
-/** Whether a `Vary` header names `host`. */
-export function variesByHost(vary: string | null): boolean {
-  return !!vary && vary.split(',').some(name => name.trim().toLowerCase() === 'host')
-}
-
 interface Page {
   path: string
   body: string
@@ -64,7 +86,6 @@ interface Page {
 
 const CANONICAL_RE = /<link rel="canonical" href="([^"]*)"/
 const ABSOLUTE_HREF_RE = /href="(https?:\/\/[^"]*)"/g
-const CUSTOM_HOSTS = new Set(Object.values(PORT_DOMAINS))
 
 /** Reads the canonical URL of a page, or `null` when it names none. */
 export function readCanonical(html: string): string | null {
@@ -73,7 +94,7 @@ export function readCanonical(html: string): string | null {
 
 /** Whether `hostname` is a host of the sea: the root domain, a host below it, or a port's own domain. */
 function isSeaHostname(hostname: string, rootDomain: string): boolean {
-  return hostname === rootDomain || hostname.endsWith(`.${rootDomain}`) || CUSTOM_HOSTS.has(hostname)
+  return hostname === rootDomain || hostname.endsWith(`.${rootDomain}`) || hostname === FARISLE_DOMAIN
 }
 
 /**
@@ -82,7 +103,7 @@ function isSeaHostname(hostname: string, rootDomain: string): boolean {
  * rendered by a request with another scheme, such as the leak report's own
  * in-process ones, and then cached, would send every visitor there.
  */
-export function readForeignSchemeLink(html: string, rootDomain: string, production: boolean = !import.meta.dev): string | null {
+export function readForeignSchemeLink(html: string, rootDomain: string): string | null {
   const canonical = URL.parse(readCanonical(html) ?? '')
   if (!canonical)
     return null
@@ -90,30 +111,86 @@ export function readForeignSchemeLink(html: string, rootDomain: string, producti
     const url = URL.parse(decodeXml(href!))
     if (!url || url.protocol === canonical.protocol || !isSeaHostname(url.hostname, rootDomain))
       continue
-    // In development a port's own domain still uses HTTPS, while the
-    // chart and subdomains follow the in-process request over HTTP.
-    if (!production) {
-      const [secure, plain] = url.protocol === 'https:' ? [url, canonical] : [canonical, url]
-      if (CUSTOM_HOSTS.has(secure.hostname) && !CUSTOM_HOSTS.has(plain.hostname))
-        continue
-    }
     return href!
   }
   return null
 }
 
-/**
- * The cached `/` belongs to this host: requested twice, so the second request
- * is answered from the cache, both copies must carry this host's render mark
- * and vary by host. `host` is a place: in the bay, the host and the port's
- * prefix, which the render mark names too, so the apex's cache entry for `/`
- * handed to the bay, which shares its host, fails the check. In production
- * both copies must also link to the sea with the scheme of their canonical
- * URL, as they are handed to every visitor whichever request rendered them.
- */
-async function checkCache(host: string, rootDomain: string, fetch: PathFetcher): Promise<{ check: LeakCheck, pages: Page[] }> {
+export const TIDE_PATHS = ['/tides', '/tides/_payload.json'] as const
+const TIDE_MARK = /data-tide-port="([^"]+)" data-tide-host="([^"]+)" data-tide-at="([^"]+)" data-tide-id="([^"]+)"/
+
+/** HTML and Nuxt's extracted data render independently. Read each one's own stamp. */
+export function readTideMark(path: string, body: string): TideObservation | null {
+  if (path === '/tides') {
+    const match = TIDE_MARK.exec(body)
+    return match ? { port: match[1]!, host: match[2]!, at: match[3]!, id: match[4]! } : null
+  }
+  try {
+    return parse(body, { ShallowReactive: value => value }).data.tide ?? null
+  }
+  catch {
+    return null
+  }
+}
+
+interface CacheProbe {
+  host: string
+  port: string | null
+  tideHost: string
+  rootDomain: string
+  fetch: PathFetcher
+  now: () => Date
+}
+
+async function checkTides(path: string, probe: CacheProbe, pages: Page[]) {
+  const { tideHost: host, port, rootDomain, fetch, now } = probe
+  let stale: string | undefined
+  let fresh: TideObservation | undefined
+  // The first request after expiry can start a background fill. Bound retries
+  // and validate even stale replies before letting the next one replace them.
+  for (let attempt = 0; attempt < 8; attempt++) {
+    const res = await fetch(path)
+    const body = await res.text()
+    pages.push({ path, body })
+    if (!res.ok)
+      throw new Error(`${path} answered ${res.status}`)
+    const mark = readTideMark(path, body)
+    const age = now().getTime() - Date.parse(mark?.at ?? '')
+    if (!mark?.id || !Number.isFinite(age) || age < 0)
+      throw new Error(`${path} carries no valid render mark`)
+    if (mark.port !== port || mark.host !== host)
+      throw new Error(`${path} belongs to ${mark.port} on ${mark.host}, expected ${port} on ${host}`)
+    const policy = res.headers.get('cache-control')?.split(',').map(directive => directive.trim())
+    if (!policy?.includes(`s-maxage=${TIDE_SWR_SECONDS}`) || !policy.includes('stale-while-revalidate') || res.headers.has('set-cookie'))
+      throw new Error(`${path} lacks the public ${TIDE_SWR_SECONDS}s SWR policy or sets a cookie`)
+    if (path === '/tides' && readForeignSchemeLink(body, rootDomain))
+      throw new Error('/tides links to the sea with a different scheme')
+
+    if (age >= TIDE_SWR_SECONDS * 1000) {
+      stale = mark.id
+      fresh = undefined
+      await setTimeout(40)
+      continue
+    }
+    if (mark.id === stale)
+      throw new Error(`${path} reused an expired render ID`)
+    if (fresh) {
+      if (fresh.id === mark.id && fresh.at === mark.at)
+        return { stale, id: mark.id }
+      if (now().getTime() - Date.parse(fresh.at) < TIDE_SWR_SECONDS * 1000)
+        throw new Error(`${path} changed within the fresh window`)
+      stale = fresh.id
+    }
+    fresh = mark
+  }
+  throw new Error(`${path} did not settle on a fresh render after expiry`)
+}
+
+/** The chart, quays and operator page must always be fresh and belong to this host. */
+async function checkCache(probe: CacheProbe): Promise<{ check: LeakCheck, pages: Page[] }> {
+  const { host, port, tideHost, rootDomain, fetch } = probe
   const pages: Page[] = []
-  const marks: { host: string, at: string }[] = []
+  let renderedAt = ''
   const fail = (detail: string) => ({ check: { id: 'cache', status: 'fail', detail } satisfies LeakCheck, pages })
 
   for (let i = 0; i < 2; i++) {
@@ -127,18 +204,32 @@ async function checkCache(host: string, rootDomain: string, fetch: PathFetcher):
       return fail('/ carries no render mark.')
     if (mark.host !== host)
       return fail(`/ was rendered for ${mark.host || 'no host'}.`)
-    if (!variesByHost(res.headers.get('vary')))
-      return fail('/ is cached without Vary: host.')
+    if (!res.headers.get('cache-control')?.includes('no-store'))
+      return fail('/ may be cached.')
     const foreign = readForeignSchemeLink(body, rootDomain)
     if (foreign)
       return fail(`/ links to ${foreign}, with another scheme than its canonical URL.`)
-    marks.push(mark)
+    renderedAt = mark.at
   }
 
-  const [first, second] = [marks[0]!, marks[1]!]
-  const detail = first.at === second.at
-    ? `Both requests got this host's own cache entry, rendered at ${second.at}.`
-    : `Rendered for this host at ${second.at}.`
+  if (port) {
+    const hits = []
+    let tideRenderId: string | undefined
+    try {
+      for (const path of TIDE_PATHS) {
+        const { stale, id } = await checkTides(path, probe, pages)
+        if (path === '/tides')
+          tideRenderId = id
+        hits.push(`${path === '/tides' ? 'Page' : 'Payload'} ${stale ? `revalidated ${stale}, then ` : ''}hit ${id}.`)
+      }
+    }
+    catch (error) {
+      return fail(errorDetail(error))
+    }
+    const detail = `Tide Report for ${port} on ${tideHost} (${TIDE_SWR_SECONDS}s SWR). ${hits.join(' ')}`
+    return { check: { id: 'cache', status: 'pass', detail, tideRenderId }, pages }
+  }
+  const detail = `Rendered for this host at ${renderedAt}.`
   return { check: { id: 'cache', status: 'pass', detail }, pages }
 }
 
@@ -195,16 +286,10 @@ export function parseSetCookie(header: string): SetCookie {
  * What is wrong with a session cookie that a host sets, or `null` when it is
  * scoped to that host alone. Written apart from the code that sets the cookie,
  * so the check does not take that code's word for it.
- *
- * `place` is the host, and the path prefix of a port in the bay, which shares
- * its host with the apex: its cookie must be scoped to the prefix, so the
- * apex's pages never get it, and so carries `__Secure-`, as `__Host-` needs
- * `Path=/`.
  */
-export function sessionCookieProblem(place: string, cookie: SetCookie): string | null {
+export function sessionCookieProblem(host: string, cookie: SetCookie): string | null {
   const { name, attributes } = cookie
-  const { host, prefix } = splitPlace(place)
-  const path = prefix || '/'
+  const path = '/'
   const domain = attributes.get('domain')
   if (domain !== undefined)
     return `${name} names Domain=${domain}, which hands it to every host below that domain.`
@@ -217,12 +302,8 @@ export function sessionCookieProblem(place: string, cookie: SetCookie): string |
     return `${name} has ${typeof sameSite === 'string' ? `SameSite=${sameSite}` : 'no SameSite'}, so requests from other sites carry it.`
   // `*.localhost` is served over plain HTTP, where the prefix cannot be used.
   const loopback = isLoopbackHost(host)
-  const wanted = prefix ? '__Secure-' : '__Host-'
-  if (!loopback && !name.startsWith(wanted)) {
-    return prefix
-      ? `${name} has no __Secure- prefix, so a page over plain HTTP could set it for this place.`
-      : `${name} has no __Host- prefix, so another subdomain could set it for this host.`
-  }
+  if (!loopback && !name.startsWith('__Host-'))
+    return `${name} has no __Host- prefix, so another subdomain could set it for this host.`
   if (/^__(?:Host|Secure)-/.test(name) && attributes.get('secure') !== true)
     return `${name} has the ${name.startsWith('__Host-') ? '__Host-' : '__Secure-'} prefix but no Secure, so browsers refuse it.`
   return null
@@ -243,7 +324,7 @@ async function readCaptain(res: Response): Promise<CaptainResponse['captain']> {
  * The session cookie is scoped to this host. On a port, a captain signs on for
  * the check: the cookie it gets must be host-only, `HttpOnly`, `SameSite`, and
  * `__Host-` outside development; this host must know the captain by it, the
- * cached page must not, and every other host must refuse it. The captain is
+ * page must not, and every other host must refuse it. The captain is
  * removed afterwards. On the apex, which holds no session, signing on must be
  * refused without a cookie.
  */
@@ -305,7 +386,7 @@ async function checkCookie(options: {
 
     const quay = await (await fetch('/', { headers: jar })).text()
     if (quay.includes(name))
-      return fail('The cached page holds the captain who requested it.')
+      return fail('The page holds the captain who requested it.')
 
     const accepted: string[] = []
     for (const other of otherHosts) {
@@ -315,11 +396,10 @@ async function checkCookie(options: {
     if (accepted.length)
       return fail(`${formatList(accepted, 'and')} took the cookie of this host for the captain.`)
 
-    const path = cookie.attributes.get('path')
-    const flags = [path === '/' ? 'host-only' : `host-only with Path=${path}`, 'HttpOnly', `SameSite=${cookie.attributes.get('samesite')}`]
+    const flags = ['host-only', 'HttpOnly', `SameSite=${cookie.attributes.get('samesite')}`]
     if (cookie.attributes.get('secure') === true)
       flags.push('Secure')
-    return pass(`${cookie.name} is ${formatList(flags, 'and')}, the cached page holds no captain, and the ${otherHosts.length} other hosts refuse it.`)
+    return pass(`${cookie.name} is ${formatList(flags, 'and')}, the page holds no captain, and the ${otherHosts.length} other hosts refuse it.`)
   }
 }
 
@@ -407,48 +487,37 @@ function decodeXml(value: string): string {
   return value.replace(/&(amp|lt|gt|quot|apos|#39);/g, (_, name: string) => XML_ENTITIES[name]!)
 }
 
-/** The path of a URL below the prefix of `place`, as the app sees it. */
-function pathBelow(url: string, place: string): string {
-  const { prefix } = splitPlace(place)
-  return new URL(url).pathname.slice(prefix.length) || '/'
-}
-
-/**
- * The cached sitemap belongs to this host. `/sitemap.xml` is requested twice,
- * so the second request is answered from the cache when there is one: both
- * copies must vary by host and list only pages of this host's site, and none
- * of the pages that are scoped to the other side, which this host answers
- * 404. A port in the bay lists pages below its prefix only, and the apex
- * none of them. `robots.txt` must name no sitemap but this host's site's,
- * and on the apex, whose `robots.txt` is the only one crawlers read on its
- * host, those of the ports in the bay, every one of them.
- */
-async function checkSitemap(options: { siteHost: string, side: SitemapSide, rootDomain: string, baySitemaps: string[], fetch: PathFetcher }): Promise<{ check: LeakCheck, pages: Page[] }> {
-  const { siteHost, side, rootDomain, baySitemaps, fetch } = options
-  const placeOf = (url: string) => placeOfUrl(url, rootDomain)
+async function checkSitemap(options: { siteHost: string, previewHost?: string, side: SitemapSide, fetch: PathFetcher }): Promise<{ check: LeakCheck, pages: Page[] }> {
+  const { siteHost, previewHost, side, fetch } = options
   const pages: Page[] = []
   const fail = (detail: string) => ({ check: { id: 'sitemap', status: 'fail', detail } satisfies LeakCheck, pages })
 
-  const generated: (string | null)[] = []
+  let generated: string | null = null
   let count = 0
-  for (let i = 0; i < 2; i++) {
-    const res = await fetch('/sitemap.xml')
+  // In dev, Sitemap previews the requested alias unless asked for canonical links.
+  // Check both outputs on www and keep the repeated canonical read.
+  const canonical = previewHost ? '/sitemap.xml?canonical' : '/sitemap.xml'
+  const requests: [string, string][] = [[canonical, siteHost], [canonical, siteHost]]
+  if (previewHost)
+    requests.unshift(['/sitemap.xml', previewHost])
+  for (const [path, expected] of requests) {
+    const res = await fetch(path)
     const body = await res.text()
-    pages.push({ path: '/sitemap.xml', body })
+    pages.push({ path, body })
     if (!res.ok)
-      return fail(`/sitemap.xml answered ${res.status}.`)
-    if (!variesByHost(res.headers.get('vary')))
-      return fail('/sitemap.xml is cached without Vary: host.')
+      return fail(`${path} answered ${res.status}.`)
+    if (!res.headers.get('cache-control')?.includes('no-store'))
+      return fail(`${path} may be cached.`)
     const locs = readSitemapLocs(body)
     if (!locs.length)
-      return fail('/sitemap.xml lists no page.')
-    const foreign = locs.filter(loc => placeOf(loc) !== siteHost)
+      return fail(`${path} lists no page.`)
+    const foreign = locs.filter(loc => URL.parse(loc)?.origin !== siteOrigin(expected))
     if (foreign.length)
-      return fail(`/sitemap.xml lists ${formatList(foreign.slice(0, 3), 'and')}, not of ${siteHost}.`)
-    const scoped = locs.map(loc => pathBelow(loc, siteHost)).filter(path => !inSitemapOf(side, path))
+      return fail(`${path} lists ${formatList(foreign.slice(0, 3), 'and')}, not of ${expected}.`)
+    const scoped = locs.map(loc => new URL(loc).pathname).filter(path => !inSitemapOf(side, path))
     if (scoped.length)
-      return fail(`/sitemap.xml lists ${formatList(scoped, 'and')}, which this host does not serve.`)
-    generated.push(readSitemapGeneratedAt(body))
+      return fail(`${path} lists ${formatList(scoped, 'and')}, which this host does not serve.`)
+    generated = readSitemapGeneratedAt(body)
     count = locs.length
   }
 
@@ -458,20 +527,12 @@ async function checkSitemap(options: { siteHost: string, side: SitemapSide, root
   if (!robots.ok)
     return fail(`/robots.txt answered ${robots.status}.`)
   const named = readRobotsSitemaps(text)
-  const foreign = named.filter(url => placeOf(url) !== siteHost && !baySitemaps.includes(placeOf(url) ?? ''))
+  const foreign = named.filter(url => url !== `${siteOrigin(siteHost)}/sitemap.xml`)
   if (foreign.length)
     return fail(`/robots.txt names ${formatList(foreign, 'and')}, not of ${siteHost}.`)
-  const unnamed = baySitemaps.filter(bay => !named.some(url => placeOf(url) === bay && pathBelow(url, bay) === '/sitemap.xml'))
-  if (unnamed.length)
-    return fail(`/robots.txt does not name the sitemap of ${formatList(unnamed, 'and')}, which crawlers find only here.`)
-
   const pagesOf = `${count === 1 ? 'one page' : `${count} pages`} of ${siteHost}`
-  const [first, second] = generated
-  const listed = second && first === second
-    ? `Both requests got this host's own cache entry, listing ${pagesOf}, generated at ${second}`
-    : `The sitemap lists ${pagesOf}${second ? `, generated at ${second}` : ''}`
-  const bays = baySitemaps.length ? ` and those of ${formatList(baySitemaps, 'and')}` : ''
-  const robotsSays = named.length ? `robots.txt names it${bays}` : 'robots.txt names no sitemap'
+  const listed = `The sitemap lists ${pagesOf}${generated ? `, generated at ${generated}` : ''}`
+  const robotsSays = named.length ? `robots.txt names it` : 'robots.txt names no sitemap'
   return { check: { id: 'sitemap', status: 'pass', detail: `${listed}, and ${robotsSays}.` }, pages }
 }
 
@@ -481,21 +542,24 @@ async function checkSitemap(options: { siteHost: string, side: SitemapSide, root
  * from the image cache: both must be the same image. The image is drawn from
  * the site config of the host it is requested on, so the same URL requested
  * on `compareHost` must give another image; a cache that kept one entry for
- * both hosts would hand it this host's. The hosts are places: in the bay, the
- * image's path is below the port's prefix, and the same path below the
- * apex's root is the apex's image.
+ * both hosts would hand it this host's.
  */
-async function checkImage(options: { siteHost: string, compareHost: string, rootDomain: string, fetch: PathFetcher, fetchAs: HostFetcher }): Promise<LeakCheck> {
-  const { siteHost, compareHost, rootDomain, fetch, fetchAs } = options
+async function checkImage(options: { siteHost: string, previewHost?: string, compareHost: string, fetch: PathFetcher, fetchAs: HostFetcher }): Promise<LeakCheck> {
+  const { siteHost, compareHost, fetch, fetchAs } = options
   const fail = (detail: string): LeakCheck => ({ id: 'image', status: 'fail', detail })
 
   const page = await fetch('/')
-  const url = readOgImage(await page.text())
+  const body = await page.text()
+  const url = readOgImage(body)
   if (!url)
     return fail('/ names no social image.')
-  if (placeOfUrl(url, rootDomain) !== siteHost)
-    return fail(`/ names the social image ${url}, not of ${siteHost}.`)
-  const path = pathBelow(url, siteHost) + new URL(url).search
+  const imageHost = options.previewHost ?? siteHost
+  const imageUrl = URL.parse(url)
+  if (imageUrl?.origin !== siteOrigin(imageHost))
+    return fail(`/ names the social image ${url}, not of ${imageHost}.`)
+  if (readCanonical(body) !== `${siteOrigin(siteHost)}/`)
+    return fail(`/ lacks a canonical URL on ${siteHost}.`)
+  const path = imageUrl.pathname + imageUrl.search
 
   const read = async (host: string) => {
     const res = await fetchAs(host, path)
@@ -504,8 +568,8 @@ async function checkImage(options: { siteHost: string, compareHost: string, root
     const problem = !res.ok ? `answered ${res.status}` : !type.startsWith('image/') ? `answered with ${type || 'no type'}` : null
     return { problem, cache: res.headers.get('x-og-cache'), bytes }
   }
-  const first = await read(siteHost)
-  const second = await read(siteHost)
+  const first = await read(imageHost)
+  const second = await read(imageHost)
   for (const image of [first, second]) {
     if (image.problem)
       return fail(`The social image ${image.problem}.`)
@@ -529,8 +593,7 @@ async function checkImage(options: { siteHost: string, compareHost: string, root
 
 /**
  * Runs the leak report for one host, with `fetch` requesting paths as that
- * host. Hosts are places: a port in the bay is its host and its path prefix,
- * and `fetch` and `fetchAs` request paths below it.
+ * host.
  */
 export async function checkHost(options: {
   host: string
@@ -541,19 +604,9 @@ export async function checkHost(options: {
   /** The other hosts of the sea, which must refuse this host's session cookie. */
   otherHosts: string[]
   /** What this host's sitemap and social image must name. */
-  site: {
-    /** The place this host's site config names: its own, or the apex's for `www`. */
-    host: string
-    /** Which pages this host serves, of those with a route scope. */
-    side: SitemapSide
-    /** A place whose social image differs from this host's, for the image check. */
-    compareHost: string
-    /** The root domain, on which the places of the bay lie below their prefixes. */
-    rootDomain: string
-    /** The places of the bay whose sitemaps this host's `robots.txt` must name. */
-    baySitemaps: string[]
-  }
+  site: LeakSite
   canaries: Canary[]
+  tideHost?: string
   now?: () => Date
 }): Promise<HostLeakReport> {
   const { host, port, fetch, fetchAs, site, canaries, now = () => new Date() } = options
@@ -561,7 +614,7 @@ export async function checkHost(options: {
   let pages: Page[] = []
   let cache: LeakCheck
   try {
-    const result = await checkCache(host, site.rootDomain, fetch)
+    const result = await checkCache({ host, port, tideHost: options.tideHost ?? host, rootDomain: site.rootDomain, fetch, now })
     cache = result.check
     pages = result.pages
   }
@@ -596,9 +649,12 @@ export async function checkHost(options: {
     await readLedger(null)
 
   // Before the payload check too, so the sitemap and robots.txt are searched.
+  // The dev preview uses the requested origin for both XML and OG images.
+  // Built servers always publish on the canonical host, including on aliases.
+  const previewHost = import.meta.dev && host !== site.host ? host : undefined
   let sitemap: LeakCheck
   try {
-    const result = await checkSitemap({ siteHost: site.host, side: site.side, rootDomain: site.rootDomain, baySitemaps: site.baySitemaps, fetch })
+    const result = await checkSitemap({ siteHost: site.host, previewHost, side: site.side, fetch })
     sitemap = result.check
     pages.push(...result.pages)
   }
@@ -608,7 +664,7 @@ export async function checkHost(options: {
 
   let image: LeakCheck
   try {
-    image = await checkImage({ siteHost: site.host, compareHost: site.compareHost, rootDomain: site.rootDomain, fetch, fetchAs })
+    image = await checkImage({ siteHost: site.host, previewHost, compareHost: site.compareHost, fetch, fetchAs })
   }
   catch (error) {
     image = { id: 'image', status: 'fail', detail: errorDetail(error) }

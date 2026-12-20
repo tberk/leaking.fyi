@@ -16,15 +16,18 @@ test('runs a founded port from its dashboard: fee and flag, fees and ledger, and
   await page.goto(`${apex}/found`)
   await hydrated(page)
   const offer = page.getByTestId('found-name')
-  const id = (await offer.getAttribute('data-port-id'))!
+  const slug = (await offer.getAttribute('data-port-slug'))!
   const name = (await offer.textContent())!.trim()
   await page.getByRole('radio', { name: 'Teal' }).check({ force: true })
   await page.getByRole('button', { name: `Found ${name}` }).click()
-  await expect(page).toHaveURL(`${quay(id)}/`)
+  await expect(page).toHaveURL(`${quay(slug)}/`)
+  const id = (await page.locator('html').getAttribute('data-port'))!
+  expect(id).toBeTruthy()
+  expect(id).not.toBe(slug)
 
   // The harbour master opens the dashboard from the quay.
   await page.getByRole('link', { name: 'Open the dashboard' }).click()
-  await expect(page).toHaveURL(`${quay(id)}/dashboard`)
+  await expect(page).toHaveURL(`${quay(slug)}/dashboard`)
   await expect(page.getByRole('heading', { level: 1 })).toHaveText(name)
   await expect(page.getByTestId('dashboard-fees')).toHaveText('0 coins')
   await expect(page.getByTestId('dashboard-charter')).toHaveText('None')
@@ -43,7 +46,7 @@ test('runs a founded port from its dashboard: fee and flag, fees and ledger, and
   await destinations.getByRole('combobox').click()
   await captain.getByRole('option', { name }).click()
   await destinations.getByRole('button', { name: `Sail to ${name}` }).click()
-  await expect(captain).toHaveURL(`${quay(id)}/`)
+  await expect(captain).toHaveURL(`${quay(slug)}/`)
   await expect(captain.getByTestId('captain-coins')).toHaveText('95')
   await captain.getByTestId('captain-market').click()
   await expect(captain.getByTestId('market-fee')).toHaveText('5 coins')
@@ -54,7 +57,7 @@ test('runs a founded port from its dashboard: fee and flag, fees and ledger, and
   await expect(captain.getByTestId('market-success')).toContainText('Bought 1')
 
   // The captain is no harbour master.
-  const refused = await captain.goto(`${quay(id)}/dashboard`)
+  const refused = await captain.goto(`${quay(slug)}/dashboard`)
   expect(refused?.status()).toBe(403)
   await expect(captain.getByTestId('dashboard-refused')).toContainText(`Only the harbour master of ${name} may open its dashboard`)
 
@@ -76,20 +79,20 @@ test('runs a founded port from its dashboard: fee and flag, fees and ledger, and
   await page.getByRole('radio', { name: 'Red' }).check({ force: true })
   await page.getByRole('button', { name: 'Save the fee and the flag' }).click()
   await expect(page.getByTestId('dashboard-saved')).toBeVisible()
-  await expect(page).toHaveURL(`${quay(id)}/dashboard`)
+  await expect(page).toHaveURL(`${quay(slug)}/dashboard`)
   expect(await flagOf(page)).toBe('#b91c1c')
 
   // The port and the chart see both at once.
-  await page.goto(`${quay(id)}/`)
+  await page.goto(`${quay(slug)}/`)
   expect(await flagOf(page)).toBe('#b91c1c')
   await page.goto(`${apex}/`)
   await expect(page.locator(`[data-chart-port="${id}"] rect`)).toHaveAttribute('fill', '#b91c1c')
-  await captain.goto(`${quay(id)}/market`)
+  await captain.goto(`${quay(slug)}/market`)
   await expect(captain.getByTestId('market-fee')).toHaveText('8 coins')
   expect(await flagOf(captain)).toBe('#b91c1c')
 
   // Closing the port: it is gone from its host and from the chart.
-  await page.goto(`${quay(id)}/dashboard`)
+  await page.goto(`${quay(slug)}/dashboard`)
   await hydrated(page)
   await page.getByRole('button', { name: `Close ${name}`, exact: true }).click()
   await page.getByTestId('dashboard-close-confirm').click()
@@ -99,7 +102,7 @@ test('runs a founded port from its dashboard: fee and flag, fees and ledger, and
   await expect(page.getByTestId('dashboard-closed-ships')).toContainText('Ships lying here moved, each to the port it last sailed from')
   await expect(page.getByTestId('dashboard-closed-ships')).toContainText(': one ship to Saltwick.')
 
-  const gone = await page.goto(`${quay(id)}/`)
+  const gone = await page.goto(`${quay(slug)}/`)
   expect(gone?.status()).toBe(404)
   await expect(page.getByRole('heading', { level: 1 })).toContainText('Uncharted waters')
   await page.goto(`${apex}/`)

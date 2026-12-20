@@ -6,12 +6,15 @@ const props = defineProps<{ port: PublicTenant }>()
 const { chartUrl } = useSeaLinks()
 const { t } = useI18n()
 
+const description = () => t('quay.description', { port: props.port.public.name })
 useSeoMeta({
   title: () => props.port.public.name,
-  description: () => t('quay.description', { port: props.port.public.name }),
+  description,
+  ogDescription: description,
 })
-// The port's name on its flag. The flag is in the image's URL, so a new flag is a new image.
-defineOgImage('Sea', { flag: props.port.public.flag })
+// Even with the same flag, a new owner gets a fresh signed image URL.
+const flag = useState<string>('port-flag')
+defineOgImage('Sea', { flag: flag.value, portId: props.port.id })
 </script>
 
 <template>
@@ -33,6 +36,15 @@ defineOgImage('Sea', { flag: props.port.public.flag })
       >
         {{ $t('quay.founded') }}
       </p>
+
+      <UButton
+        class="mt-4"
+        to="/tides"
+        external
+        icon="i-lucide-waves"
+        :label="$t('tides.title')"
+        variant="subtle"
+      />
 
       <ClientOnly v-if="port.public.founded">
         <HarbourMasterNotice

@@ -4,7 +4,7 @@ import { utcDay } from '../../shared/utils/captains'
 /** The body of "Set sail": the id of the port to sail to, and nothing else. */
 function readVoyage(body: unknown): { to: string } | false {
   const to = body && typeof body === 'object' ? (body as { to?: unknown }).to : undefined
-  return typeof to === 'string' && listPorts().some(port => port.id === to) ? { to } : false
+  return typeof to === 'string' && to ? { to } : false
 }
 
 /**
@@ -27,9 +27,14 @@ export default defineEventHandler(async (event): Promise<VoyageResponse> => {
     throw createError({ status: 503, statusText: 'Ships cannot sail at the moment' })
   if (to === from)
     throw createError({ status: 400, statusText: 'A ship cannot sail to the port it is in' })
-  const rootDomain = rootDomainOf(getTenancy(event))
-  if (!rootDomain)
-    throw createError({ status: 404 })
+  // Resolve the current destination by ID after reading the body. A chart
+  // open since the last founding must never send a ship to the next owner.
+  const destination = voyageDestination(to, useAppConfig().seaRoot)
+  const target = destination && getTenantUrl(destination, { event, path: '/dock' })
+  if (!target)
+    throw createError({ status: 400, statusText: 'There is no such destination' })
+  const url = new URL(target)
+  const host = url.hostname
 
   const now = new Date()
   const session = getSessionCaptain(event, now)
@@ -55,11 +60,8 @@ export default defineEventHandler(async (event): Promise<VoyageResponse> => {
     }
   }
 
-  // Bound to the destination's place: its host, and its path prefix in the bay.
-  const host = portPlace(to, rootDomain)
   const expiresAt = Math.floor(now.getTime() / 1000) + TICKET_LIFETIME
-  const ticket = signTicket({ id: result.ticket, captain: session.row.id, from, host, expiresAt }, key)
-  const url = new URL(`${portBase(getRequestURL(event), to, rootDomain)}/dock`)
+  const ticket = signTicket({ id: result.ticket, captain: session.row.id, from, to, host, expiresAt }, key)
   url.searchParams.set('ticket', ticket)
 
   setResponseStatus(event, 201)

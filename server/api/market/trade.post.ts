@@ -39,7 +39,6 @@ function readTrade(body: unknown): TradeRequest | false {
  */
 export default defineEventHandler(async (event): Promise<TradeResponse> => {
   assertSameOrigin(event)
-  const market = usePortMarket(event)
   const request = await readValidatedBody(event, readTrade)
 
   const now = new Date()
@@ -48,6 +47,7 @@ export default defineEventHandler(async (event): Promise<TradeResponse> => {
     throw createError(REFUSALS['no-captain'])
   limitTrades(event, session.row.id)
 
+  const market = usePortMarket(event)
   const day = utcDay(now)
   const prices = await market.day(day)
   if (!prices)

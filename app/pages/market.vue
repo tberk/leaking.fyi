@@ -5,7 +5,7 @@ import type { MarketView } from '#shared/types/market'
 definePageMeta({ tenancy: 'tenant' })
 
 const port = useTenant()
-const { chartUrl, pageUrl, portUrl } = useSeaLinks()
+const { chartUrl } = useSeaLinks()
 const { t } = useI18n()
 
 // The market renders on the server, from this port's own `/api/market`, which
@@ -34,9 +34,7 @@ const { data: view, refresh } = await useAsyncData<MarketView>('market', async (
 
 const { data: ports } = await useFetch('/api/ports', { key: 'ports', default: () => [] })
 
-function portName(id: string): string {
-  return ports.value.find(other => other.id === id)?.public.name ?? id
-}
+const { portName, quayUrl } = usePortDirectory(ports)
 
 useSeoMeta({
   title: () => t('market.title', { port: port.value?.public.name ?? '' }),
@@ -100,14 +98,14 @@ useSeoMeta({
         <template #footer>
           <div class="flex flex-wrap gap-2">
             <UButton
-              :to="pageUrl('/')"
+              to="/"
               external
               icon="i-lucide-anchor"
               :label="view.reason === 'no-captain' ? $t('market.closed.signOn') : $t('common.toQuay')"
             />
             <UButton
-              v-if="view.reason === 'elsewhere' && view.port && portUrl(view.port)"
-              :to="portUrl(view.port)!"
+              v-if="view.reason === 'elsewhere' && view.port && quayUrl(view.port)"
+              :to="quayUrl(view.port)!"
               external
               icon="i-lucide-arrow-right"
               :label="$t('common.toPort', { port: portName(view.port) })"
@@ -123,7 +121,7 @@ useSeoMeta({
         class="mt-10 flex flex-wrap gap-2"
       >
         <UButton
-          :to="pageUrl('/')"
+          to="/"
           external
           icon="i-lucide-anchor"
           :label="$t('common.backToQuay')"

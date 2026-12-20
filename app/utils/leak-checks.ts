@@ -2,11 +2,11 @@ import type { LeakCheckId, LeakCheckStatus } from '#shared/types/leaks'
 
 /** What each check of the leak report makes sure of, and the guide behind it. */
 export const LEAK_CHECKS: Record<LeakCheckId, { title: string, guide: `/${string}` }> = {
-  cache: { title: 'The cached page belongs to this host', guide: '/guide/caching' },
+  cache: { title: 'Cache isolation', guide: '/guide/caching' },
   payload: { title: 'No server-only data reaches the browser', guide: '/guide/tenant-data#where-each-field-goes' },
   cookie: { title: 'The session cookie is scoped to this host', guide: '/recipes/authentication' },
   ledger: { title: 'The ledger holds this port\'s trades only', guide: '/recipes/data-isolation' },
-  sitemap: { title: 'The cached sitemap belongs to this host', guide: '/guide/site-config#caching-sitemaps' },
+  sitemap: { title: 'The sitemap belongs to this host', guide: '/guide/site-config#caching-sitemaps' },
   image: { title: 'The cached social image belongs to this host', guide: '/guide/site-config' },
 }
 

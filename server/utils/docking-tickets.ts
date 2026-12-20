@@ -6,11 +6,9 @@ import { deriveSeaKey, openToken, signToken, useSeaKey } from './sea-secret'
  * Hosts share no cookie, so "Set sail" on one port asks its server for a
  * ticket, and the browser takes it to the destination's `/dock`, which swaps
  * it for a session cookie of its own. A ticket is signed with a key derived
- * from `NUXT_SEA_SECRET`, holds for a minute, and names the captain, the port
- * it was issued in and the exact host it may be used on, with the path
- * prefix of a port in the bay, which shares its host with the apex. It is used once: the
- * captain's row keeps the id of the one ticket that may still dock, and
- * docking clears it (see `server/utils/voyages.ts`).
+ * from `NUXT_SEA_SECRET`, holds for a minute, and names the captain, both
+ * ports and the exact destination host. The captain's row keeps the ID of the one ticket that may still dock.
+ * Docking clears it (see `server/utils/voyages.ts`).
  */
 
 /** What a docking ticket says, once its signature is checked. */
@@ -21,11 +19,8 @@ export interface TicketClaims {
   captain: string
   /** The port the ticket was issued in. */
   from: string
-  /**
-   * The one place the ticket may be used at: the host, as the module
-   * normalises it, followed by the path prefix of a port in the bay, such as
-   * `leaking.fyi/calmcove` (`portPlace`).
-   */
+  /** The destination ID stays bound to this founding even if the host is reused. */
+  to: string
   host: string
   /** When the ticket stops holding, in seconds since the epoch. */
   expiresAt: number
@@ -35,7 +30,7 @@ export interface TicketClaims {
 export const TICKET_LIFETIME = 60
 
 /** The prefix of a ticket, which names its format. */
-const TICKET_PREFIX = 't1'
+const TICKET_PREFIX = 't3'
 
 /** The key that signs docking tickets, derived from the sea's secret for this purpose alone. */
 export function deriveTicketKey(secret: string): Buffer {
@@ -58,6 +53,7 @@ function isTicketClaims(value: unknown): value is TicketClaims {
   return typeof claims.id === 'string'
     && typeof claims.captain === 'string'
     && typeof claims.from === 'string'
+    && typeof claims.to === 'string'
     && typeof claims.host === 'string'
     && typeof claims.expiresAt === 'number'
     && Number.isInteger(claims.expiresAt)
@@ -74,17 +70,13 @@ export type TicketCheck
     | { ok: false, reason: 'elsewhere' | 'expired', claims: TicketClaims }
 
 /**
- * Checks a ticket presented at `host`, a place with the path prefix of a port
- * in the bay: its signature, the place it names and its age. Whether it was used already is for the database to say.
- *
- * The signature is checked first, so nothing a ticket claims is believed, nor
- * told back, before it is known to come from this server.
+ * Verify the destination and lifetime. The database enforces single use.
  */
-export function verifyTicket(token: string, key: Buffer, expected: { host: string, now: Date }): TicketCheck {
+export function verifyTicket(token: string, key: Buffer, expected: { host: string, port: string, now: Date }): TicketCheck {
   const claims = openToken(TICKET_PREFIX, token, key)
   if (!isTicketClaims(claims))
     return { ok: false, reason: 'invalid' }
-  if (claims.host !== expected.host)
+  if (claims.host !== expected.host || claims.to !== expected.port)
     return { ok: false, reason: 'elsewhere', claims }
   if (Math.floor(expected.now.getTime() / 1000) >= claims.expiresAt)
     return { ok: false, reason: 'expired', claims }

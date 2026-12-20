@@ -16,5 +16,7 @@ export default defineEventHandler(async (event): Promise<ClosedPortResponse> => 
   if (!removed)
     throw createError({ status: 404, statusText: 'There is no such port' })
   endHarbourMasterSession(event)
-  return { closed: id, moved: removed.moved, movedTo: removed.movedTo, turnedBack: removed.turnedBack }
+  const names = new Map(seaPorts().map(port => [port.id, port.public.name]))
+  const movedTo = removed.movedTo.map(entry => ({ ...entry, name: names.get(entry.port) ?? '—' }))
+  return { closed: id, moved: removed.moved, movedTo, turnedBack: removed.turnedBack }
 })

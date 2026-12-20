@@ -17,18 +17,13 @@ import { openToken, signToken, useSeaKey } from './sea-secret'
 export interface HarbourMasterClaims {
   /** The port the cookie makes its bearer harbour master of. */
   port: string
-  /**
-   * The place the cookie was issued for, as for a captain's cookie: a founded
-   * port's host, as the module normalises it. Founded ports are never in the
-   * bay, so the place has no path prefix, and the cookie's `Path` is `/`.
-   */
   host: string
   /** When the cookie was issued, in seconds since the epoch. */
   issuedAt: number
 }
 
 /** The prefix of a harbour master's token, which names its format. */
-const TOKEN_PREFIX = 'h1'
+const TOKEN_PREFIX = 'h2'
 
 /** The harbour master's cookie of a host: `__Host-` needs HTTPS, which `*.localhost` lacks. */
 export function harbourMasterCookie(host: string): { name: string, secure: boolean } {
@@ -78,34 +73,34 @@ function cookieOptions(secure: boolean) {
 
 /** Makes the bearer of this request the harbour master of this port's host. */
 export function startHarbourMasterSession(event: H3Event): void {
-  const { host, place, port } = requirePortHost(event)
+  const { host, port } = requirePortHost(event)
   const key = useHarbourMasterKey()
   if (!key)
     throw createError({ status: 503, statusText: 'The harbour office is closed' })
   const cookie = harbourMasterCookie(host)
-  const claims: HarbourMasterClaims = { port, host: place, issuedAt: Math.floor(Date.now() / 1000) }
+  const claims: HarbourMasterClaims = { port, host, issuedAt: Math.floor(Date.now() / 1000) }
   setCookie(event, cookie.name, signHarbourMasterToken(claims, key), { ...cookieOptions(cookie.secure), maxAge: SESSION_MAX_AGE })
 }
 
 /**
- * The claims of the request's harbour master cookie on this port's host, or
+ * The verified claims and the current port they belong to, or
  * `null`. A cookie that is not valid here, an earlier port's of the same name
  * included, is removed.
  */
-export function readHarbourMasterSession(event: H3Event): HarbourMasterClaims | null {
-  const { host, place, port } = requirePortHost(event)
+export function readHarbourMasterSession(event: H3Event): { claims: HarbourMasterClaims, row: PortRow } | null {
+  const { host, port } = requirePortHost(event)
   const cookie = harbourMasterCookie(host)
   const token = getCookie(event, cookie.name)
   if (!token)
     return null
   const key = useHarbourMasterKey()
-  let claims = key ? verifyHarbourMasterToken(token, key, { host: place, port, now: new Date() }) : null
+  const claims = key ? verifyHarbourMasterToken(token, key, { host, port, now: new Date() }) : null
   const row = claims ? findFoundedPort(useDatabase(), port) : undefined
-  if (claims && row && !isOfPort(claims, row))
-    claims = null
-  if (!claims && key)
+  if (claims && row)
+    return { claims, row }
+  if (key)
     deleteCookie(event, cookie.name, cookieOptions(cookie.secure))
-  return claims
+  return null
 }
 
 /** Removes this host's harbour master's cookie, as when the port is closed. */
@@ -117,26 +112,13 @@ export function endHarbourMasterSession(event: H3Event): void {
 
 /**
  * The founded port of this host, for its harbour master only: a 403 for
- * anyone else, a captain or the harbour master of another port included, and
- * a 404 once the port is gone. A seeded port has no harbour master.
+ * anyone else. A seeded port has no harbour master.
  */
 export function requireHarbourMaster(event: H3Event): PortRow {
-  const claims = readHarbourMasterSession(event)
-  if (!claims) {
+  const session = readHarbourMasterSession(event)
+  if (!session) {
     const data: { reason: DashboardRefusal } = { reason: 'not-harbour-master' }
     throw createError({ status: 403, statusText: 'Only the harbour master of this port may do that', data })
   }
-  const row = findFoundedPort(useDatabase(), claims.port)
-  if (!row)
-    throw createError({ status: 404, statusText: 'There is no such port' })
-  return row
-}
-
-/**
- * Whether a harbour master's cookie was issued once the port `row` was
- * founded, and not for an earlier port of its name, which is gone. The name
- * rests until every such cookie has expired, so this only backs that up.
- */
-export function isOfPort(claims: HarbourMasterClaims, row: PortRow): boolean {
-  return claims.port === row.id && claims.issuedAt >= Math.floor(row.foundedAt.getTime() / 1000)
+  return session.row
 }

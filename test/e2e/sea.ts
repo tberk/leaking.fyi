@@ -2,7 +2,6 @@ import { expect } from 'vitest'
 import type { CaptainResponse, VoyageResponse } from '../../shared/types/captains'
 import type { MarketResponse, TradeResponse, TradeSide } from '../../shared/types/market'
 import type { GoodId } from '../../shared/utils/goods'
-import { portPlace, SEA_ROOT_DOMAIN } from '../../shared/utils/hosts'
 import type { HostResponse } from '../utils'
 import { fetchWithHost } from '../utils'
 
@@ -11,12 +10,7 @@ import { fetchWithHost } from '../utils'
  * that need a captain somewhere on the sea.
  */
 
-/**
- * The place of a port under `leaking.fyi`, as the app names it: the far
- * island's own domain, and the bay's host with its prefix, which
- * `fetchWithHost` requests paths below.
- */
-export const hostOf = (port: string) => portPlace(port, SEA_ROOT_DOMAIN)
+export const hostOf = (port: string) => port === 'farisle' ? 'farisle.tberk.com' : `${port}.leaking.fyi`
 export const json = { 'content-type': 'application/json' }
 export const html = { accept: 'text/html' }
 
@@ -85,7 +79,10 @@ export async function captainAt(host: string, cookie: string) {
 
 /** Sails a captain from `from` to `to`, and returns the cookie the destination set. */
 export async function voyage(fromCookie: string, from: string, to: string): Promise<string> {
-  const res = await dock(hostOf(to), await ticketFor(hostOf(from), fromCookie, to))
+  const answer = await requestTicket(hostOf(from), fromCookie, to)
+  expect(answer.status).toBe(201)
+  const url = new URL((JSON.parse(answer.body) as VoyageResponse).url)
+  const res = await fetchWithHost(url.pathname + url.search, url.hostname)
   expect(res.status).toBe(303)
   return cookieOf(res)
 }

@@ -12,8 +12,7 @@ import { nextScoredAt } from './scores'
 /**
  * A port's ledger: the trades made in it, and no other port's. Every query
  * names the port it was made for, so a route that holds a port's ledger
- * cannot read or write another's. The `tenancy:resolved` hook makes one per
- * request, for the request's port (see `server/plugins/port-market.ts`).
+ * cannot read or write another's. `usePortMarket` binds it to the request tenant.
  */
 export interface PortLedger {
   readonly port: string

@@ -8,7 +8,7 @@ import { ABANDONED_AFTER_MS, FOUNDED_PORTS_LIMIT, freeAnchorages, RETIRED_NAME_R
 import { displayPortName } from '../../shared/utils/port-names'
 import { portSite } from '../../shared/utils/site'
 import type { SeaDatabase, SeaQueries } from '../database/open'
-import type { PortRow, RetiredPortNameRow } from '../database/schema'
+import type { PortRow, RetirementReason } from '../database/schema'
 import { captains, ports, retiredPortNames, trades } from '../database/schema'
 
 /**
@@ -18,68 +18,72 @@ import { captains, ports, retiredPortNames, trades } from '../database/schema'
 
 /** A founded port as the module serves it: public data for every visitor, the rest server-only. */
 export function toFoundedTenant(row: PortRow): Tenant {
+  const name = displayPortName(row.slug)
   return {
     id: row.id,
     public: {
-      name: displayPortName(row.id),
+      slug: row.slug,
+      name,
       flag: row.flag,
       chart: { x: row.chartX, y: row.chartY },
       produces: row.produces,
       language: row.language,
       founded: true,
     },
-    harbourFee: row.harbourFee,
-    wants: row.wants,
-    // A founded port has no way to get the charter, and trades half the stock.
-    charter: false,
-    canary: row.canary,
+    private: {
+      harbourFee: row.harbourFee,
+      wants: row.wants,
+      // A founded port has no way to get the charter, and trades half the stock.
+      charter: false,
+      canary: row.canary,
+    },
     // Out of search engines: a founded port is a visitor's, and may be gone within a day.
-    site: portSite(displayPortName(row.id), { founded: true }),
+    site: portSite({ name, language: row.language, founded: true }),
   }
+}
+
+/** Bind this row to its exact address under the deployment root. */
+export function foundedTenantAt(row: PortRow, rootDomain: string) {
+  return { ...toFoundedTenant(row), primary: { domain: `${row.slug}.${rootDomain}` } }
 }
 
 export function findFoundedPort(db: SeaQueries, id: string): PortRow | undefined {
   return db.select().from(ports).where(eq(ports.id, id)).get()
 }
 
+/** Only host resolution selects a port by slug. All subsequent work uses its ID. */
+export function findFoundedPortBySlug(db: SeaQueries, slug: string): PortRow | undefined {
+  return db.select().from(ports).where(eq(ports.slug, slug)).get()
+}
+
 /** Every founded port, the oldest first. */
 export function listFoundedPortRows(db: SeaQueries): PortRow[] {
-  return db.select().from(ports).orderBy(ports.foundedAt, ports.id).all()
+  return db.select().from(ports).orderBy(ports.foundedAt, ports.slug).all()
 }
 
 export function countFoundedPorts(db: SeaQueries): number {
   return db.select({ value: count() }).from(ports).get()?.value ?? 0
 }
 
-/** Since when a name retired before is free again at `now`: retired at or before it, it has rested. */
-function restedBefore(now: Date): Date {
-  return new Date(now.getTime() - RETIRED_NAME_REST_MS)
-}
-
-/**
- * The names of founded ports that are gone and still rest at `now`, which the
- * office does not found again yet.
- */
+/** A reservation expires even if the cleanup task has yet to run. */
 export function listRetiredPortNames(db: SeaQueries, now: Date): string[] {
-  return db.select({ name: retiredPortNames.name })
+  return db.select({ slug: retiredPortNames.slug })
     .from(retiredPortNames)
-    .where(gt(retiredPortNames.retiredAt, restedBefore(now)))
-    .orderBy(retiredPortNames.name)
+    .where(gt(retiredPortNames.expiresAt, now))
+    .orderBy(retiredPortNames.slug)
     .all()
-    .map(row => row.name)
+    .map(row => row.slug)
 }
 
-/** Whether `name` was a port's that is gone, and still rests at `now`. */
-export function isRetiredPortName(db: SeaQueries, name: string, now: Date): boolean {
-  return db.select({ name: retiredPortNames.name })
+export function isRetiredPortName(db: SeaQueries, slug: string, now: Date): boolean {
+  return db.select({ slug: retiredPortNames.slug })
     .from(retiredPortNames)
-    .where(and(eq(retiredPortNames.name, name), gt(retiredPortNames.retiredAt, restedBefore(now))))
+    .where(and(eq(retiredPortNames.slug, slug), gt(retiredPortNames.expiresAt, now)))
     .get() !== undefined
 }
 
-/** Forgets the names that have rested at `now`, which the office may found again. Answers how many. */
 export function forgetRestedPortNames(db: SeaQueries, now: Date): number {
-  return db.delete(retiredPortNames).where(lte(retiredPortNames.retiredAt, restedBefore(now))).run().changes
+  return db.delete(retiredPortNames).where(lte(retiredPortNames.expiresAt, now)).run().changes
 }
 
 /**
@@ -109,19 +113,18 @@ export function listAbandonedPorts(db: SeaQueries, now: Date): PortRow[] {
   return db.select()
     .from(ports)
     .where(lt(lastTradeOrFounding, now.getTime() - ABANDONED_AFTER_MS))
-    .orderBy(ports.foundedAt, ports.id)
+    .orderBy(ports.foundedAt, ports.slug)
     .all()
 }
 
 export type FoundingResult
-  = { ok: true, row: PortRow, ticket: string }
-    | { ok: false, reason: Exclude<FoundingRefusal, 'closed'> }
+  = { ok: true, row: PortRow, ticket: string, url: string }
+    | { ok: false, reason: FoundingRefusal }
 
 /**
  * Founds a port, in one transaction that checks the sea has room for it, its
- * name is no port's yet and was never one that is gone, its spot is a free
- * anchorage, and only then lets
- * `allow` count the founding against the founder's limit: a founding that
+ * name is available and its spot is free and the directory accepts its address. Only then does
+ * `allow` count the founding against the founder's limit. A founding that
  * fails for any other reason costs the founder nothing.
  *
  * `seeded` are the seeded ports: their names are taken, and the anchorages
@@ -135,26 +138,27 @@ export function foundPort(
     request: FoundingRequest
     seeded: readonly { id: string, chart: ChartPoint }[]
     now: Date
+    destination: (row: PortRow) => string | null
     allow: () => boolean
   },
 ): FoundingResult {
   const { request, seeded, now } = options
+  const slug = request.name
   return db.transaction((tx) => {
     const founded = listFoundedPortRows(tx)
     if (founded.length >= FOUNDED_PORTS_LIMIT)
       return { ok: false, reason: 'full' }
-    if (seeded.some(port => port.id === request.name) || founded.some(port => port.id === request.name) || isRetiredPortName(tx, request.name, now))
+    if (seeded.some(port => port.id === slug) || founded.some(port => port.slug === slug) || isRetiredPortName(tx, slug, now))
       return { ok: false, reason: 'name-taken' }
     const free = freeAnchorages(seeded.map(port => port.chart), founded.map(port => ({ x: port.chartX, y: port.chartY })))
     if (!free.some(spot => spot.x === request.chart.x && spot.y === request.chart.y))
       return { ok: false, reason: 'spot-taken' }
-    if (!options.allow())
-      return { ok: false, reason: 'too-many' }
-
-    tx.delete(retiredPortNames).where(eq(retiredPortNames.name, request.name)).run()
+    // The prefix keeps IDs distinct from generated names and valid in refusal URLs.
+    const id = `p-${randomUUID()}`
     const ticket = randomUUID()
-    const row = tx.insert(ports).values({
-      id: request.name,
+    const row: PortRow = {
+      id,
+      slug,
       flag: request.flag,
       chartX: request.chart.x,
       chartY: request.chart.y,
@@ -162,11 +166,22 @@ export function foundPort(
       wants: request.wants,
       harbourFee: request.fee,
       language: request.language,
-      canary: `canary-${request.name}-${randomBytes(6).toString('hex')}`,
+      canary: `canary-${id}-${randomBytes(6).toString('hex')}`,
       ticket,
       foundedAt: now,
-    }).returning().get()
-    return { ok: true, row, ticket }
+      feesEarned: 0,
+      dockings: 0,
+    }
+    // Check address ownership before consuming the founder's quota or
+    // changing the reservation. The URL helper never needs a database read.
+    const url = options.destination(row)
+    if (!url)
+      return { ok: false, reason: 'closed' }
+    if (!options.allow())
+      return { ok: false, reason: 'too-many' }
+    tx.delete(retiredPortNames).where(eq(retiredPortNames.slug, slug)).run()
+    tx.insert(ports).values(row).run()
+    return { ok: true, row, ticket, url }
   })
 }
 
@@ -260,7 +275,7 @@ export function removeFoundedPort(
   db: SeaDatabase,
   options: {
     port: string
-    reason: RetiredPortNameRow['reason']
+    reason: RetirementReason
     seeded: readonly { id: string, chart: ChartPoint }[]
     now: Date
     idleSince?: Date
@@ -305,8 +320,7 @@ export function removeFoundedPort(
 
     const ledger = tx.delete(trades).where(eq(trades.port, port)).run().changes
     tx.insert(retiredPortNames)
-      .values({ name: port, reason, retiredAt: now })
-      .onConflictDoUpdate({ target: retiredPortNames.name, set: { reason, retiredAt: now } })
+      .values({ slug: row.slug, reason, expiresAt: new Date(now.getTime() + RETIRED_NAME_REST_MS) })
       .run()
     tx.delete(ports).where(eq(ports.id, port)).run()
     const movedTo = [...counts].map(([to, ships]) => ({ port: to, ships })).sort((a, b) => b.ships - a.ships || a.port.localeCompare(b.port))

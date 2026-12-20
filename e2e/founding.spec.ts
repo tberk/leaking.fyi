@@ -17,9 +17,9 @@ test('founds a port on the apex, takes office on its host, and a captain sails t
   // Every pick is offered; the founder changes some of them.
   await page.getByRole('button', { name: 'Another name' }).click()
   const offer = page.getByTestId('found-name')
-  const id = (await offer.getAttribute('data-port-id'))!
+  const slug = (await offer.getAttribute('data-port-slug'))!
   const name = (await offer.textContent())!.trim()
-  expect(name).toBe(id.charAt(0).toUpperCase() + id.slice(1))
+  expect(name).toBe(slug.charAt(0).toUpperCase() + slug.slice(1))
   const produces = page.getByTestId('found-produces')
   for (const good of ['salt', 'fish', 'wool', 'iron']) {
     if (await produces.locator(`[data-good="${good}"]`).getAttribute('aria-pressed') === 'true')
@@ -48,10 +48,13 @@ test('founds a port on the apex, takes office on its host, and a captain sails t
   await page.getByRole('button', { name: `Found ${name}` }).click()
 
   // The founder lands on the new port's host as its harbour master.
-  await expect(page).toHaveURL(`${quay(id)}/`)
+  await expect(page).toHaveURL(`${quay(slug)}/`)
+  const id = (await page.locator('html').getAttribute('data-port'))!
+  expect(id).toBeTruthy()
+  expect(id).not.toBe(slug)
   await expect(page.getByRole('heading', { level: 1 })).toHaveText(name)
   await expect(page.getByTestId('harbour-master')).toContainText(`You are the harbour master of ${name}`)
-  const cookies = await page.context().cookies(quay(id))
+  const cookies = await page.context().cookies(quay(slug))
   expect(cookies.map(cookie => cookie.name)).toContain('harbourmaster')
   expect(await page.context().cookies(saltwick)).toEqual([])
 
@@ -79,12 +82,12 @@ test('founds a port on the apex, takes office on its host, and a captain sails t
   await destinations.getByRole('combobox').click()
   await captain.getByRole('option', { name }).click()
   await destinations.getByRole('button', { name: `Sail to ${name}` }).click()
-  await expect(captain).toHaveURL(`${quay(id)}/`)
+  await expect(captain).toHaveURL(`${quay(slug)}/`)
   await expect(captain.getByTestId('harbour-master')).toHaveCount(0)
   await expect(captain.getByTestId('captain-coins')).toHaveText('95')
 
   await captain.getByTestId('captain-market').click()
-  await expect(captain).toHaveURL(`${quay(id)}/market`)
+  await expect(captain).toHaveURL(`${quay(slug)}/market`)
   await expect(captain.getByTestId('market-fee')).toHaveText('5 coins')
   const tavern = captain.getByTestId('tavern')
   await expect(tavern).toBeVisible()
@@ -102,8 +105,8 @@ test('founds a port on the apex, takes office on its host, and a captain sails t
 })
 
 test('leaves a name that was never founded uncharted waters', async ({ page, request }) => {
-  const ports = await (await request.get(`${apex}/api/ports`)).json() as { id: string }[]
-  const never = PORT_NAME_HEADS.flatMap(head => PORT_NAME_TAILS.map(tail => head + tail)).findLast(name => !ports.some(entry => entry.id === name))!
+  const ports = await (await request.get(`${apex}/api/ports`)).json() as { public: { slug: string } }[]
+  const never = PORT_NAME_HEADS.flatMap(head => PORT_NAME_TAILS.map(tail => head + tail)).findLast(name => !ports.some(entry => entry.public.slug === name))!
   const res = await page.goto(`${quay(never)}/`)
   expect(res?.status()).toBe(404)
   await expect(page.getByRole('heading', { level: 1 })).toContainText('Uncharted waters')

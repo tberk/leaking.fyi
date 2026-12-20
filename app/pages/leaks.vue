@@ -31,6 +31,11 @@ function formatTime(iso: string): string {
       and shows the result here, failures included.
     </p>
 
+    <p class="mt-3 max-w-2xl text-muted">
+      Inspect a port’s cache check to compare Tide Report render IDs. Each host keeps its own page and payload
+      for {{ TIDE_SWR_SECONDS }} seconds. The check repeats both requests and follows stale copies through revalidation.
+    </p>
+
     <UAlert
       v-if="error || !summary?.latest"
       class="mt-10"
@@ -95,7 +100,21 @@ function formatTime(iso: string): string {
                 :data-check="check.id"
                 :data-status="check.status"
               >
-                <UTooltip :text="check.detail">
+                <details
+                  v-if="check.tideRenderId"
+                  class="max-w-64"
+                >
+                  <summary class="cursor-pointer whitespace-nowrap text-success">
+                    Hit <span class="font-mono">{{ check.tideRenderId.slice(0, 8) }}</span>
+                  </summary>
+                  <p class="mt-2 text-xs wrap-anywhere text-muted">
+                    {{ check.detail }}
+                  </p>
+                </details>
+                <UTooltip
+                  v-else
+                  :text="check.detail"
+                >
                   <UIcon
                     :name="LEAK_STATUS[check.status].icon"
                     :class="['size-5', LEAK_STATUS[check.status].color]"

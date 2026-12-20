@@ -4,9 +4,7 @@ import type { CaptainResponse, VoyageResponse } from '#shared/types/captains'
 import type { TodayResponse } from '#shared/types/market'
 import type { GoodId } from '#shared/utils/goods'
 
-// The captain comes from this host's session cookie, so it is fetched in the
-// browser only: the quay is cached per host, and a route cache does not vary
-// by cookie, so a captain rendered on the server would be served to everyone.
+// Keep visitor data out of the public quay's server-rendered HTML.
 const props = defineProps<{ port: PublicTenant }>()
 
 const { data, status, refresh } = useFetch<CaptainResponse>('/api/captain', {
@@ -16,7 +14,6 @@ const { data, status, refresh } = useFetch<CaptainResponse>('/api/captain', {
 const captain = computed(() => data.value?.captain ?? null)
 const { data: ports } = useFetch('/api/ports', { key: 'ports', server: false, default: () => [] })
 const { data: today } = useFetch<TodayResponse>('/api/today', { key: 'today' })
-const { pageUrl, portUrl } = useSeaLinks()
 const { t } = useI18n()
 
 const name = ref(generateCaptainName())
@@ -87,9 +84,7 @@ async function sail(to: string) {
   }
 }
 
-function portName(id: string): string {
-  return ports.value.find(port => port.id === id)?.public.name ?? id
-}
+const { portName, quayUrl } = usePortDirectory(ports)
 
 /** Where the ship is, as this host sees it. */
 const whereabouts = computed(() => {
@@ -240,7 +235,7 @@ const unitsAboard = computed(() => cargo.value.reduce((sum, item) => sum + item.
         class="mt-6 flex flex-wrap items-center gap-x-4 gap-y-2 rounded-lg bg-elevated/60 p-4"
       >
         <UButton
-          :to="pageUrl('/market')"
+          to="/market"
           external
           icon="i-lucide-store"
           :label="$t('captain.openMarket')"
@@ -344,9 +339,9 @@ const unitsAboard = computed(() => cargo.value.reduce((sum, item) => sum + item.
             {{ $t('captain.atSea', { from: portName(whereabouts.from), to: portName(whereabouts.to) }) }}
           </p>
           <UButton
-            v-if="portUrl(whereabouts.from)"
+            v-if="quayUrl(whereabouts.from)"
             class="mt-3"
-            :to="portUrl(whereabouts.from)!"
+            :to="quayUrl(whereabouts.from)!"
             external
             icon="i-lucide-arrow-right"
             :label="$t('common.toPort', { port: portName(whereabouts.from) })"
@@ -363,9 +358,9 @@ const unitsAboard = computed(() => cargo.value.reduce((sum, item) => sum + item.
             {{ $t('captain.elsewhere', { port: portName(whereabouts.port) }) }}
           </p>
           <UButton
-            v-if="portUrl(whereabouts.port)"
+            v-if="quayUrl(whereabouts.port)"
             class="mt-3"
-            :to="portUrl(whereabouts.port)!"
+            :to="quayUrl(whereabouts.port)!"
             external
             icon="i-lucide-arrow-right"
             :label="$t('common.toPort', { port: portName(whereabouts.port) })"

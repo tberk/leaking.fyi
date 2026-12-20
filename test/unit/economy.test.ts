@@ -38,24 +38,24 @@ describe('the seeded ports', () => {
     expect(subdomainPorts).toHaveLength(6)
     for (const good of GOOD_IDS) {
       expect(subdomainPorts.filter(port => port.public.produces.includes(good)), `${good} produced`).toHaveLength(2)
-      expect(subdomainPorts.filter(port => port.wants.includes(good)), `${good} wanted`).toHaveLength(2)
+      expect(subdomainPorts.filter(port => port.private.wants.includes(good)), `${good} wanted`).toHaveLength(2)
     }
     for (const port of seededPorts) {
       expect(port.public.produces).toHaveLength(2)
-      expect(port.wants).toHaveLength(2)
-      expect(port.wants.filter(good => port.public.produces.includes(good))).toEqual([])
+      expect(port.private.wants).toHaveLength(2)
+      expect(port.private.wants.filter(good => port.public.produces.includes(good))).toEqual([])
     }
   })
 
   it('produce, and want, a pair of goods no other seeded port does', () => {
     const pairs = (goods: (port: typeof seededPorts[number]) => string[]) => seededPorts.map(port => [...goods(port)].sort().join('+'))
     expect(new Set(pairs(port => port.public.produces)).size).toBe(seededPorts.length)
-    expect(new Set(pairs(port => port.wants)).size).toBe(seededPorts.length)
+    expect(new Set(pairs(port => port.private.wants)).size).toBe(seededPorts.length)
   })
 
   it('have ids, names, flags, places and canaries of their own', () => {
     for (const key of ['id', 'canary'] as const)
-      expect(new Set(seededPorts.map(port => port[key])).size).toBe(seededPorts.length)
+      expect(new Set(seededPorts.map(port => key === 'id' ? port.id : port.private.canary)).size).toBe(seededPorts.length)
     expect(new Set(seededPorts.map(port => port.public.flag)).size).toBe(seededPorts.length)
     for (const port of seededPorts) {
       expect(port.public.flag).toMatch(/^#[\da-f]{6}$/)

@@ -55,8 +55,7 @@ export type CaptainRow = typeof captains.$inferSelect
 
 /**
  * The ledger: every trade made in a port, one row each. A port reads its own
- * rows only, through the ledger the `tenancy:resolved` hook scopes to it (see
- * `server/plugins/port-market.ts`).
+ * rows only, through the ledger scoped by `usePortMarket`.
  */
 export const trades = sqliteTable('trades', {
   id: integer('id').primaryKey({ autoIncrement: true }),
@@ -115,15 +114,12 @@ export const storage = sqliteTable('storage', {
   value: text('value').notNull(),
 })
 
-/**
- * The ports founded at the harbour office. Seeded ports are in config; these
- * are found by the lookup resolver (`server/tenancy.ts`), which reads a row by
- * its id, the first label of the port's host. A founded port's goods, fee and
- * canary are server-only, as a seeded port's are.
- */
+/** Founded ports only. Seeded IDs are fixed in the module configuration. */
 export const ports = sqliteTable('ports', {
-  /** The name from the word lists, such as `mistholm`: the tenant id and the first label of the host. */
+  /** All relationships, credentials and tenant storage use this permanent ID. */
   id: text('id').primaryKey(),
+  /** The reusable first label of the host, also the source of the display name. */
+  slug: text('slug').notNull().unique(),
   /** The flag colour, as a hex colour such as `#0e7490`. */
   flag: text('flag').notNull(),
   /** The anchorage on the sea chart. */
@@ -153,19 +149,11 @@ export const ports = sqliteTable('ports', {
 
 export type PortRow = typeof ports.$inferSelect
 
-/**
- * The names of founded ports that are gone, closed by their harbour master or
- * abandoned. A name rests for `RETIRED_NAME_REST_MS` (30 days) before a port
- * of that name is founded again: by then every cookie and ticket of the old
- * port has expired, so none can be taken for one of the new port. The
- * abandonment task forgets names that have rested.
- */
+/** A hostname reservation carries no tenant identity or ownership. */
 export const retiredPortNames = sqliteTable('retired_port_names', {
-  /** The port's name, as it was its id. */
-  name: text('name').primaryKey(),
-  /** Why the port is gone. */
-  reason: text('reason', { enum: ['closed', 'abandoned'] }).notNull(),
-  retiredAt: integer('retired_at', { mode: 'timestamp_ms' }).notNull(),
+  slug: text('slug').primaryKey(),
+  reason: text('reason', { enum: ['closed', 'abandoned', 'reset'] }).notNull(),
+  expiresAt: integer('expires_at', { mode: 'timestamp_ms' }).notNull(),
 })
 
-export type RetiredPortNameRow = typeof retiredPortNames.$inferSelect
+export type RetirementReason = Exclude<typeof retiredPortNames.$inferSelect.reason, 'reset'>

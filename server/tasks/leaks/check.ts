@@ -1,4 +1,4 @@
-export default defineTask({
+export default defineScheduledTask({
   meta: {
     name: 'leaks:check',
     description: 'Run the leak report across every host of the sea',

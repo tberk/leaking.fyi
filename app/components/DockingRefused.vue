@@ -8,11 +8,11 @@ import type { DockingRefusalNotice } from '#shared/types/captains'
 const props = defineProps<{ refusal: DockingRefusalNotice }>()
 
 const { data: ports } = await useFetch('/api/ports', { key: 'ports', default: () => [] })
-const { portUrl, chartUrl } = useSeaLinks()
+const { chartUrl } = useSeaLinks()
 
 const from = computed(() => {
   const port = ports.value.find(candidate => candidate.id === props.refusal.from)
-  const url = port && portUrl(port.id)
+  const url = port?.url
   return port && url ? { name: port.public.name, url } : null
 })
 
