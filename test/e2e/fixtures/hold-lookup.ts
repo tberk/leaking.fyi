@@ -2,16 +2,17 @@ import { defineEventHandler, getRouterParam } from 'h3'
 import { invalidateTenantLookup } from '#imports'
 import resolver from '../../../server/tenancy'
 
-// Hold one real lookup after it has read the row. The original request may
-// finish with that snapshot, but it must not populate the next owner's cache.
+// Each hold pauses a lookup after it has read the row. Release them together
+// so the requests finish with their snapshots after the owner changes.
 const host = 'mistholm.leaking.fyi'
-const read = Promise.withResolvers<undefined>()
+let read: PromiseWithResolvers<undefined>
 const resume = Promise.withResolvers<undefined>()
 
 export default defineEventHandler(async (event) => {
   switch (getRouterParam(event, 'action')) {
     case 'hold': {
       await invalidateTenantLookup({ host })
+      read = Promise.withResolvers<undefined>()
       const resolve = resolver.resolve
       resolver.resolve = async (...args) => {
         const answer = await resolve(...args)

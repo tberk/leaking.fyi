@@ -133,3 +133,28 @@ test('refreshes a stale market in the browser when the captain session disappear
   await expect(page.getByTestId('market-closed')).toHaveAttribute('data-reason', 'no-captain')
   await expect(page.getByTestId('market-board')).toHaveCount(0)
 })
+
+test('hides the old board during a refresh and reports a failed read', async ({ page }) => {
+  const captain = await signOn(page, brinmouth)
+  await page.getByTestId('captain-market').click()
+  const board = page.getByTestId('market-board')
+  await expect(board).toContainText(captain)
+  await hydrated(page)
+  await page.context().clearCookies()
+
+  const resume = Promise.withResolvers<undefined>()
+  await page.route(`${brinmouth}/api/market`, async (route) => {
+    await resume.promise
+    await route.fulfill({ status: 503, json: { message: 'private error detail' } })
+  })
+  const refresh = page.waitForRequest(`${brinmouth}/api/market`)
+  await board.locator('[data-good="wool"] [data-trade="buy"]').click()
+  await refresh
+  await expect(board).toBeHidden()
+  resume.resolve(undefined)
+
+  await expect(page.getByRole('alert')).toContainText(en('error.failed.text'))
+  await expect(board).toHaveCount(0)
+  await expect(page.getByTestId('market-closed')).toHaveCount(0)
+  await expect(page.getByText('private error detail')).toHaveCount(0)
+})

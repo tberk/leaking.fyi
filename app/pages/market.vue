@@ -10,7 +10,7 @@ const { t } = useI18n()
 // Nitro pins the API read to this request's tenant (server/plugins/port-market.ts).
 // A stale trade refreshes directly from the browser.
 const event = useRequestEvent()
-const { data: view, refresh } = await useAsyncData<MarketView>('market', async () => {
+const { data: view, error, pending, refresh } = await useAsyncData<MarketView>('market', async () => {
   if (import.meta.server) {
     const load = event?.context.loadMarket
     if (!load)
@@ -28,6 +28,8 @@ const { data: view, refresh } = await useAsyncData<MarketView>('market', async (
     throw error
   }
 })
+if (error.value)
+  setResponseStatus(error.value.statusCode ?? 500)
 
 const { data: ports } = await useFetch('/api/ports', { key: 'ports', default: () => [] })
 
@@ -54,8 +56,19 @@ useSeoMeta({
         {{ port.public.name }}
       </h1>
 
+      <UAlert
+        v-if="error"
+        class="mt-10 max-w-2xl"
+        role="alert"
+        color="error"
+        variant="subtle"
+        :title="$t('error.failed.title')"
+        :description="$t('error.failed.text')"
+      />
+
       <MarketBoard
-        v-if="view?.open"
+        v-else-if="view?.open"
+        v-show="!pending"
         class="mt-10"
         :market="view.market"
         :port="port"

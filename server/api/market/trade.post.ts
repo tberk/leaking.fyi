@@ -48,6 +48,11 @@ export default defineEventHandler(async (event): Promise<TradeResponse> => {
   limitTrades(event, session.row.id)
 
   const market = usePortMarket(event)
+  // Don't reveal whether a quote still holds to a ship that has left.
+  // makeTrade checks again inside the transaction after the stock lock.
+  if (session.row.port !== market.port.id)
+    throw createError(REFUSALS[session.row.port === null ? 'at-sea' : 'elsewhere'])
+
   const day = utcDay(now)
   const prices = await market.day(day)
   if (!prices)
