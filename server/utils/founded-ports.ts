@@ -10,6 +10,7 @@ import { portSite } from '../../shared/utils/site'
 import type { SeaDatabase, SeaQueries } from '../database/open'
 import type { PortRow, RetirementReason } from '../database/schema'
 import { captains, ports, retiredPortNames, trades } from '../database/schema'
+import { deleteProbeCaptains } from './captains'
 
 /**
  * Founded ports, as the database keeps them. The lookup resolver reads them
@@ -295,6 +296,9 @@ export function removeFoundedPort(
     remaining.delete(port)
     const refuge = (...candidates: (string | null)[]) => candidates.find(candidate => candidate !== null && remaining.has(candidate)) ?? nearest
 
+    // The retired host will refuse sign-off. Remove its temporary captains
+    // before counting or moving the ships docked here.
+    deleteProbeCaptains(tx, port)
     const counts = new Map<string, number>()
     const docked = tx.select().from(captains).where(eq(captains.port, port)).all()
     for (const ship of docked) {

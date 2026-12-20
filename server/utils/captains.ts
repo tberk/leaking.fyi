@@ -1,5 +1,6 @@
+import { AsyncLocalStorage } from 'node:async_hooks'
 import { randomUUID } from 'node:crypto'
-import { eq } from 'drizzle-orm'
+import { and, eq, like } from 'drizzle-orm'
 import type { H3Event } from 'h3'
 import type { Captain } from '../../shared/types/captains'
 import type { CaptainRow } from '../database/schema'
@@ -26,10 +27,19 @@ export function toCaptain(row: CaptainRow): Captain {
   }
 }
 
+// Only the in-process probe can mark a sign-on. Keep the distinction on the
+// row from insertion, even if the request never gets its cookie back.
+export const probeSignOn = new AsyncLocalStorage<true>()
+const PROBE_PREFIX = 'probe-'
+
+export function deleteProbeCaptains(db: SeaQueries, port: string): void {
+  db.delete(captains).where(and(eq(captains.port, port), like(captains.id, `${PROBE_PREFIX}%`))).run()
+}
+
 /** Signs a new captain on, docked at `port`, with the day's coins and an empty hold. */
 export function createCaptain(db: SeaDatabase, options: { name: string, port: string, now: Date }): CaptainRow {
   return db.insert(captains).values({
-    id: randomUUID(),
+    id: probeSignOn.getStore() ? PROBE_PREFIX + randomUUID() : randomUUID(),
     name: options.name,
     coins: STARTING_COINS,
     hold: {},

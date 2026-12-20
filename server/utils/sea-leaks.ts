@@ -100,7 +100,8 @@ export function createSeaProbe(hosts: readonly SeaHost[], root: string, request?
       headers.cookie = init.headers.cookie
     if (method === 'POST')
       headers['content-type'] = 'application/json'
-    return useNitroApp().localFetch(path, { method, headers, body: init.body })
+    const send = () => useNitroApp().localFetch(path, { method, headers, body: init.body })
+    return method === 'POST' ? probeSignOn.run(true, send) : send()
   }
 
   return (host: string, port: string | null, canaries: Canary[]) => checkHost({
