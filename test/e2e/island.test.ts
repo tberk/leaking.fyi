@@ -76,17 +76,19 @@ describe('the far island', async () => {
 
   it('moves only GET and HEAD documents, without copying the query', async () => {
     for (const method of ['GET', 'HEAD']) {
-      for (const path of ['/', '/market']) {
+      for (const path of ['/', '/market', '/market/']) {
         const res = await fetchWithHost(`${path}?from=chart`, ISLAND_SUBDOMAIN, html, { method })
         expect(res.status).toBe(302)
-        expect(res.headers.location).toBe(`https://${ISLAND}${path}`)
+        expect(res.headers.location).toBe(`https://${ISLAND}${path === '/' ? '/' : '/market'}`)
         expect(res.headers['cache-control']).toContain('no-store')
         expect(String(res.headers.vary)).toMatch(/accept/i)
       }
     }
     expect((await fetchWithHost('/missing', ISLAND_SUBDOMAIN, html)).status).toBe(404)
-    for (const path of ['/?ticket=secret', '/_payload.json', '/__tenancy', '/api/ports'])
+    for (const path of ['/?ticket=secret', '/market/?ticket=secret', '/market//', '/_payload.json', '/__tenancy', '/api/ports'])
       expect((await fetchWithHost(path, ISLAND_SUBDOMAIN, html)).headers.location).toBeUndefined()
+    expect((await fetchWithHost('/market/', ISLAND_SUBDOMAIN, html, { method: 'POST' })).headers.location).toBeUndefined()
+    expect((await fetchWithHost('/market/', ISLAND_SUBDOMAIN, { accept: 'text/html;q=0' })).headers.location).toBeUndefined()
     expect((await fetchWithHost('/', ISLAND_SUBDOMAIN, { accept: 'text/html;q=0' })).status).toBe(200)
   })
 

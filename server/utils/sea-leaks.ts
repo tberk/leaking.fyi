@@ -5,6 +5,7 @@ import { FARISLE_DOMAIN, OPERATOR_SUBDOMAIN, SEA_ROOT_DOMAIN } from '../../share
 import type { Canary, LeakSite, PathInit } from './leaks'
 import { SCANNED_PATHS, TIDE_PATHS, visitorProtocol } from './leaks'
 
+const FARISLE_ALIAS = `farisle.${SEA_ROOT_DOMAIN}`
 const LATEST_KEY = 'latest'
 const LAST_FAILURE_KEY = 'last-failure'
 
@@ -28,13 +29,13 @@ export function listSeaHosts(rootDomain: string): SeaHost[] {
         throw new Error('Missing port address')
       return { host: new URL(url).hostname, port: port.id, founded: !!port.public.founded }
     }),
-    ...(rootDomain === SEA_ROOT_DOMAIN ? [{ host: `farisle.${rootDomain}`, port: 'farisle', founded: false }] : []),
+    ...(rootDomain === SEA_ROOT_DOMAIN ? [{ host: FARISLE_ALIAS, port: 'farisle', founded: false }] : []),
   ]
 }
 
 export function leakSiteOf(seaHost: { host: string, port: string | null }, rootDomain: string, comparePort: string): LeakSite {
   if (seaHost.port) {
-    const host = seaHost.port === 'farisle' && rootDomain === SEA_ROOT_DOMAIN ? FARISLE_DOMAIN : seaHost.host
+    const host = seaHost.host === FARISLE_ALIAS ? FARISLE_DOMAIN : seaHost.host
     return { rootDomain, host, side: 'port', compareHost: rootDomain }
   }
   if (seaHost.host === rootDomain || seaHost.host === `www.${rootDomain}`)
@@ -68,9 +69,16 @@ if (import.meta.dev)
   reads.add('/sitemap.xml?canonical')
 
 /** Dispatch only report operations. Never copy a visitor's headers or request context. */
-export function createSeaProbe(hosts: readonly SeaHost[], root: string, localPort = '') {
+export function createSeaProbe(hosts: readonly SeaHost[], root: string, request?: URL) {
   const allowed = new Set(hosts.map(entry => entry.host))
-  const tideHost = (host: string) => root === 'localhost' && localPort ? `${host}:${localPort}` : host
+  // Only the live tide comparison follows the visitor's authority. Rebuild
+  // it from an allowed host, preserving the port in development simulation.
+  function tideHost(host: string) {
+    if (request && (request.hostname === host || request.hostname === `${host}.`))
+      return request.host
+    return root === 'localhost' && request?.port ? `${host}:${request.port}` : host
+  }
+
   function fetchAs(host: string, path: string, init: PathInit = {}) {
     const method = init.method ?? 'GET'
     const read = method === 'GET' && (reads.has(path) || /^\/_og\/d\/[^/?#\\]+\.png(?:\?[^#]*)?$/.test(path))

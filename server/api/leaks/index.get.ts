@@ -4,6 +4,6 @@ export default defineEventHandler((event) => {
   if (!tenancy?.host || tenancy.state === 'unknown')
     throw createError({ status: 404 })
   const root = useAppConfig().seaRoot
-  const probe = createSeaProbe(listSeaHosts(root), root, getRequestURL(event).port)
+  const probe = createSeaProbe(listSeaHosts(root), root, getRequestURL(event, { xForwardedHost: false }))
   return probe(tenancy.host, tenancy.tenantId, listCanaries())
 })

@@ -70,6 +70,18 @@ describe('Tide Report', async () => {
     }
   })
 
+  it.each(['saltwick.leaking.fyi:8443', 'saltwick.leaking.fyi.'])('compares the live render IDs on %s', async (host) => {
+    const ordinary = await read(hostOf('saltwick'), 'saltwick')
+    const [page, payload] = await read(host, 'saltwick')
+    const report: HostLeakReport = JSON.parse((await fetchWithHost('/api/leaks', host)).body)
+    const check = report.checks.find(item => item.id === 'cache')!
+    expect(check.status, check.detail).toBe('pass')
+    expect(check.tideRenderId).toBe(page!.id)
+    expect(check.detail).toContain(payload!.id)
+    for (const entry of ordinary)
+      expect(check.detail).not.toContain(entry.id)
+  })
+
   it.each(seededPorts)('links to a localized report at $id', async ({ id, public: data }) => {
     const host = hostOf(id)
     expect((await fetchWithHost('/', host, html)).body).toContain('href="/tides"')

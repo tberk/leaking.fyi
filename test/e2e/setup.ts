@@ -38,7 +38,8 @@ const builds = {
 type AppOptions = {
   build?: keyof typeof builds
   runtimeConfig?: {
-    database?: { path: string }
+    database?: { path: string, requirePrepared?: boolean }
+    jobsEnableFile?: string
     leakRuns?: { dir: string }
     seaSecret?: string
     seaEvent?: string
@@ -87,6 +88,8 @@ export async function setupApp({ build = 'standard', runtimeConfig = {} }: AppOp
     build: false,
     env: {
       NUXT_DATABASE_PATH: runtimeConfig.database?.path ?? ':memory:',
+      NUXT_DATABASE_REQUIRE_PREPARED: String(runtimeConfig.database?.requirePrepared ?? false),
+      NUXT_JOBS_ENABLE_FILE: runtimeConfig.jobsEnableFile ?? '',
       NUXT_LEAK_RUNS_DIR: runtimeConfig.leakRuns?.dir ?? ':memory:',
       NUXT_SEA_SECRET: runtimeConfig.seaSecret ?? TEST_SEA_SECRET,
       NUXT_APP_SECRET: TEST_SEA_SECRET,

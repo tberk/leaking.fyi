@@ -26,7 +26,7 @@ const MIGRATIONS_TABLE = '__drizzle_migrations'
  * (see `nuxt.config.ts`). An existing journal must match that history up to
  * the last applied migration.
  */
-export function applyMigrations(db: SeaDatabase, migrations: MigrationMeta[]): number {
+export function applyMigrations(db: SeaDatabase, migrations: MigrationMeta[], requirePrepared = false): number {
   return db.transaction((tx) => {
     // Drizzle normally compares only timestamps. The old database has its
     // own migration history and must remain usable by the rollback image.
@@ -39,7 +39,16 @@ export function applyMigrations(db: SeaDatabase, migrations: MigrationMeta[]): n
       return expected && row.hash === expected.hash && row.created_at === expected.folderMillis
     })
     if (!compatible || (tables.length > 0 && history.length === 0))
-      throw new Error('[leaking.fyi] Incompatible database. Set NUXT_DATABASE_PATH to a fresh file. Keep the 0.6 database for rollback.')
+      throw new Error('[leaking.fyi] Incompatible database. Check NUXT_DATABASE_PATH and the migration history. Keep the 0.6 database for rollback.')
+
+    if (requirePrepared) {
+      if (!history.length || history.length !== migrations.length)
+        throw new Error('[leaking.fyi] Expected a prepared database with all migrations applied.')
+      // A journal alone is not a usable sea. Compile a read of each table.
+      for (const table of Object.values(schema))
+        tx.select().from(table).limit(0).all()
+      return 0
+    }
 
     tx.run(sql`CREATE TABLE IF NOT EXISTS ${sql.identifier(MIGRATIONS_TABLE)} (
       id SERIAL PRIMARY KEY,
@@ -61,18 +70,19 @@ export function applyMigrations(db: SeaDatabase, migrations: MigrationMeta[]): n
 /**
  * Opens the SQLite database at `path`, creating the file and its directory
  * when they do not exist, and applies the migrations that have not run yet.
- * `:memory:` opens a database that lives as long as the process.
+ * With requirePrepared, only an existing, fully migrated file is accepted.
+ * Otherwise `:memory:` opens a database that lives as long as the process.
  */
-export function openDatabase(path: string, migrations: MigrationMeta[]): SeaDatabase {
-  if (path !== ':memory:')
+export function openDatabase(path: string, migrations: MigrationMeta[], { requirePrepared = false } = {}): SeaDatabase {
+  if (!requirePrepared && path !== ':memory:')
     mkdirSync(dirname(path), { recursive: true })
 
-  const sqlite = new Database(path)
+  const sqlite = new Database(path, { fileMustExist: requirePrepared })
   try {
     sqlite.pragma('foreign_keys = ON')
     sqlite.pragma('busy_timeout = 5000')
     const db = drizzle(sqlite, { schema })
-    applyMigrations(db, migrations)
+    applyMigrations(db, migrations, requirePrepared)
     // Only change the persistent journal mode after accepting the database.
     sqlite.pragma('journal_mode = WAL')
     sqlite.pragma('synchronous = NORMAL')

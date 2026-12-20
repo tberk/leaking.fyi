@@ -52,26 +52,28 @@ for (const build of ['standard', 'local'] as const) {
 
     it.each([root, `www.${root}`])('moves only old documents on %s and drops queries', async (host) => {
       for (const method of ['GET', 'HEAD']) {
-        for (const path of ['', '/', '/market']) {
+        for (const path of ['', '/', '/market', '/market/']) {
           const moved = await fetchWithHost(`/calmcove${path}?from=chart`, host, html, { method })
           expect(moved.status).toBe(302)
-          expect(moved.headers.location).toBe(`${scheme}://${calmcove}${path || '/'}`)
+          expect(moved.headers.location).toBe(`${scheme}://${calmcove}${path.startsWith('/market') ? '/market' : '/'}`)
           expect(moved.headers['cache-control']).toContain('no-store')
           expect(moved.headers['set-cookie']?.[0]).toContain('Max-Age=0; Path=/calmcove')
         }
       }
-      for (const path of ['/api/market', '/__tenancy', '/_payload.json', '/market/_payload.json', '/missing', '/dock?ticket=old', '/harbour-master?ticket=old', '/?ticket=old']) {
+      for (const path of ['/market//', '/market/?ticket=old', '/api/market', '/__tenancy', '/_payload.json', '/market/_payload.json', '/missing', '/dock?ticket=old', '/harbour-master?ticket=old', '/?ticket=old']) {
         const denied = await fetchWithHost(`/calmcove${path}`, host, html)
         expect(denied.status, path).toBe(404)
         expect(denied.headers.location).toBeUndefined()
         expect(denied.body).not.toContain('ticket=old')
       }
-      for (const path of ['', '/market', '/api/captain']) {
+      for (const path of ['', '/market', '/market/', '/api/captain']) {
         const res = await fetchWithHost(`/calmcove${path}`, host, html, { method: 'POST' })
         expect(res.status).toBe(404)
       }
-      for (const accept of ['*/*', 'application/json', 'text/html;q=0'])
-        expect((await fetchWithHost('/calmcove', host, { accept })).status).toBe(404)
+      for (const accept of ['*/*', 'application/json', 'text/html;q=0']) {
+        for (const path of ['/calmcove', '/calmcove/market/'])
+          expect((await fetchWithHost(path, host, { accept })).status).toBe(404)
+      }
       expect((await fetchWithHost('/saltwick', host, html)).status).toBe(404)
     })
 

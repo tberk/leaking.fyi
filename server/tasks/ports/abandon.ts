@@ -6,7 +6,7 @@
  * abandoned. Scheduled every ten minutes, so a port goes within ten minutes
  * of its time.
  */
-export default defineTask({
+export default defineScheduledTask({
   meta: {
     name: 'ports:abandon',
     description: 'Removes founded ports that have had no trade for 24 hours',

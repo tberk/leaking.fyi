@@ -56,7 +56,9 @@ export default defineNuxtConfig({
   runtimeConfig: {
     // NUXT_DATABASE_PATH. In the image, `/app/data` is a persistent volume. The
     // ports' stock and rumours are kept in it too (`server/plugins/port-storage.ts`).
-    database: { path: 'data/ports.db' },
+    database: { path: 'data/ports.db', requirePrepared: false },
+    // When configured, each task needs this file to be present at invocation.
+    jobsEnableFile: '',
     // NUXT_LEAK_RUNS_DIR. Where the leak report's runs across the sea are kept;
     // `:memory:` keeps them as long as the server runs.
     leakRuns: { dir: 'data/leak-runs' },

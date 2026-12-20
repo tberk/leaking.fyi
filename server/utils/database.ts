@@ -12,7 +12,10 @@ let database: SeaDatabase | undefined
  * fails shows at once, and the health check with it.
  */
 export function useDatabase(): SeaDatabase {
-  database ??= openDatabase(useRuntimeConfig().database.path, migrations)
+  if (!database) {
+    const { path, requirePrepared } = useRuntimeConfig().database
+    database = openDatabase(path, migrations, { requirePrepared })
+  }
   return database
 }
 
