@@ -29,7 +29,7 @@ On a tenant-only page, pair `definePageMeta({ tenancy: 'tenant' })` with `useReq
 
 Each port issues a [signed host-only cookie](../server/utils/captain-session.ts) bound to its hostname and durable ID. When a captain sails, the browser carries a [single-use ticket](../server/utils/docking-tickets.ts) to the destination’s [dock](../server/routes/dock.get.ts). The destination has one minute to exchange it for its own session. A founder similarly exchanges a ticket at [the new port](../server/routes/harbour-master.get.ts) for a harbour master’s cookie.
 
-For server rendering, [`tenantFetch`](../server/plugins/port-market.ts) pins the market request to the resolved tenant and forwards the captain’s cookie. After a trade the browser refreshes directly from [`/api/market`](../server/api/market/index.get.ts). Both paths check that the ship is docked here. The market page and API use `no-store`.
+For server rendering, [`tenantFetch`](../server/plugins/port-market.ts) pins the market request to the resolved tenant and forwards the captain’s cookie. A successful trade returns the updated market. If a trade fails, the browser refreshes directly from [`/api/market`](../server/api/market/index.get.ts). Both paths check that the ship is docked here. The market page and API use `no-store`.
 
 The [market services](../server/utils/market.ts) use the tenant ID for the trade ledger, `useTenantStorage` for stock and rumours, and `defineTenantCachedFunction` for daily base prices. The [storage plugin](../server/plugins/port-storage.ts) persists stock and rumours in SQLite. Two examples use `runWithTenant()` to choose a context explicitly.
 
