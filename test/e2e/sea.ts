@@ -87,15 +87,36 @@ export async function voyage(fromCookie: string, from: string, to: string): Prom
   return cookieOf(res)
 }
 
-/** Trades at the total the market of `host` quotes now, and returns the answer. */
-export async function trade(host: string, cookie: string, good: GoodId, side: TradeSide, units: number): Promise<TradeResponse> {
-  const market = JSON.parse((await fetchWithHost('/api/market', host, { cookie })).body) as MarketResponse
+export async function marketAt(host: string, cookie: string | null) {
+  const res = await fetchWithHost('/api/market', host, cookie ? { cookie } : {})
+  return { res, body: JSON.parse(res.body) as MarketResponse & { data?: unknown } }
+}
+
+export async function openMarket(host: string, cookie: string): Promise<MarketResponse> {
+  const { res, body } = await marketAt(host, cookie)
+  expect(res.status).toBe(200)
+  expect(res.headers['cache-control']).toBe('no-store')
+  return body
+}
+
+export function postTrade(host: string, cookie: string, body: unknown, headers: Record<string, string> = {}) {
+  return fetchWithHost('/api/market/trade', host, { ...json, cookie, ...headers }, { method: 'POST', body: JSON.stringify(body) })
+}
+
+/** What the market quotes for trading `units` of `good`. */
+export function quote(market: MarketResponse, good: GoodId, side: TradeSide, units: number): number {
   const entry = market.goods.find(item => item.good === good)!
   const total = (side === 'buy' ? entry.buyTotals : entry.sellTotals)[units - 1]
-  const res = await fetchWithHost('/api/market/trade', host, { ...json, cookie }, {
-    method: 'POST',
-    body: JSON.stringify({ good, side, units, total }),
-  })
+  expect(total, `${side} ${units} ${good}`).toBeDefined()
+  return total!
+}
+
+/** Trades at the price the market quotes now, and returns the answer. */
+export async function trade(host: string, cookie: string, good: GoodId, side: TradeSide, units: number): Promise<TradeResponse> {
+  const total = quote(await openMarket(host, cookie), good, side, units)
+  const res = await postTrade(host, cookie, { good, side, units, total })
   expect(res.status).toBe(201)
-  return JSON.parse(res.body) as TradeResponse
+  const result = JSON.parse(res.body) as TradeResponse
+  expect(result.trade.total).toBe(total)
+  return result
 }
