@@ -45,7 +45,8 @@ const unitFormat = { useGrouping: false, maximumFractionDigits: 20 }
 // the field still has focus, and keep v-model for keyboard and stepper changes.
 function editUnits(good: GoodId, event: Event) {
   const { value } = event.target as HTMLInputElement
-  const count = Number(value)
+  // The field is ungrouped. Four port languages use a decimal comma.
+  const count = Number(value.replace(',', '.'))
   units[good] = value !== '' && Number.isFinite(count) ? count : null
 }
 

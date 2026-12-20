@@ -144,7 +144,12 @@ test('buys wool cheap in Kelpford and sells it dear in Brinmouth, for a profit',
   // Kelpford produces wool.
   const wool = board.locator('[data-good="wool"]')
   await expect(wool.locator('[data-stock]')).toHaveText('80')
-  await wool.getByRole('spinbutton').fill('6')
+  const units = wool.getByRole('spinbutton')
+  await units.fill('')
+  await units.pressSequentially('2,5')
+  await expect(units).toHaveValue('2,5')
+  await expect(wool.locator('[data-trade="buy"]')).toBeDisabled()
+  await units.fill('6')
   const cost = await quoteFor(wool, 'buy', de)
   await wool.locator('[data-trade="buy"]').click()
   const bought = describeTrade(de, { side: 'buy', units: 6, good: 'wool', total: cost })
