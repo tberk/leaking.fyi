@@ -10,8 +10,40 @@ test('charts the seeded ports on the apex', async ({ page }) => {
   await page.goto(`${apex}/`)
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Every ship leaks. No port does.')
   await expect(page).toHaveTitle('leaking.fyi')
+  const chart = page.getByRole('group', { name: 'The sea chart' })
   for (const name of ['Saltwick', 'Gullhaven', 'Tidemoor', 'Brinmouth', 'Kelpford', 'Foamwell'])
-    await expect(page.getByRole('link', { name: new RegExp(`^${name}`) }).first()).toBeVisible()
+    await expect(chart.getByRole('link', { name: new RegExp(`^${name}`) })).toBeVisible()
+})
+
+test('introduces Nuxt Tenancy and starts a game at Saltwick', async ({ page }) => {
+  await page.goto(`${apex}/`)
+  const intro = page.getByRole('region', { name: 'How it works' })
+  await expect(intro).toContainText('One Nuxt app serves every port. Each port is a tenant.')
+  await expect(intro.getByRole('link', { name: 'Nuxt Tenancy' })).toHaveAttribute('href', 'https://nuxt-tenancy.tberk.com/')
+  await expect(intro.getByRole('link', { name: 'Saltwick' })).toHaveAttribute('href', `${saltwick}/`)
+  await expect(intro.getByRole('link', { name: 'Gullhaven' })).toHaveAttribute('href', `http://gullhaven.localhost:${port}/`)
+  await page.getByRole('link', { name: 'Play at Saltwick' }).click()
+  await expect(page).toHaveURL(`${saltwick}/`)
+  await expect(page.getByRole('button', { name: /^Sign on as / })).toBeVisible()
+})
+
+test('keeps navigation and the ship’s log within reach on a narrow phone', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 640 })
+  const header = page.getByRole('banner')
+  for (const url of [
+    `${apex}/`, `${apex}/leaks`, `${saltwick}/`, `${saltwick}/tides`,
+    `${saltwick}/leaks`, `http://nowhere.localhost:${port}/`,
+  ]) {
+    await page.goto(url)
+    if (url === `${apex}/`) {
+      for (const name of ['Found', 'Captains', 'Leaks'])
+        await expect(header.getByRole('link', { name })).toBeInViewport({ ratio: 1 })
+    }
+    await expect(header.getByRole('button', { name: 'Ship\'s log' })).toBeInViewport({ ratio: 1 })
+    expect(await header.evaluate(el => el.scrollWidth)).toBe(320)
+    await openShipsLog(page)
+    await expect(page.getByTestId('resolution-host')).toHaveText(new URL(url).hostname)
+  }
 })
 
 test('sails from the chart to a port on its own host', async ({ page }) => {
@@ -44,8 +76,10 @@ test('shows in the ship\'s log how a port was resolved and that nothing leaks', 
   await expect(report.locator('[data-check="image"]')).toHaveAttribute('data-status', 'pass')
 })
 
-test('shows the scope of /leaks in the ship\'s log', async ({ page }) => {
-  await page.goto(`${apex}/leaks`)
+test('links the chart introduction to the leak report and shows its scope in the ship\'s log', async ({ page }) => {
+  await page.goto(`${apex}/`)
+  await page.getByRole('link', { name: 'Read the leak report' }).click()
+  await expect(page).toHaveURL(`${apex}/leaks`)
   await openShipsLog(page)
   await expect(page.getByTestId('resolution-route-scope')).toHaveText('"apex" from definePageMeta')
 })

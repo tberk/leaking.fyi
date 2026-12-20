@@ -6,6 +6,8 @@ A trading game built with [Nuxt Tenancy](https://nuxt-tenancy.tberk.com). Every 
 
 ## Your first voyage
 
+Choose **Play at Saltwick** on the [sea chart](https://leaking.fyi) or pick any port on the map.
+
 1. **Sign on** at [Saltwick](https://saltwick.leaking.fyi) with a generated name. You start with 100 coins, an empty hold and 12 voyages.
 2. **Buy salt** at the market. Saltwick produces it and Gullhaven wants it. Buying pushes the price up, so watch the total as you fill your hold.
 3. **Sail to Gullhaven** and sell your salt. Can you bring back enough timber to cover both harbour fees?
@@ -51,7 +53,7 @@ One Nuxt app serves the whole game with [Nuxt Tenancy 0.7.0](nuxt.config.ts). In
 
 **Try the same page on two hosts.** Compare [Saltwick](https://saltwick.leaking.fyi) and [Gullhaven](https://gullhaven.leaking.fyi). Both serve `/` from the same code. The chart and quays render fresh so changes appear immediately. Saltwick renders in English and Gullhaven in Dutch because [the port sets the language](app/plugins/port-language.ts).
 
-**Compare the metadata.** The ship’s log shows the canonical site and page language. The [tenant’s site config](shared/utils/site.ts) takes its default locale from the same public field as the interface. A port speaks one language, regardless of browser settings or cookies. Quay and Tide Report descriptions use that language.
+**Compare the metadata.** Open **Ship’s log** in the header at each port to compare tenant IDs, canonical sites and page languages. The [tenant’s site config](shared/utils/site.ts) takes its default locale from the same public field as the interface. A port speaks one language, regardless of browser settings or cookies. Quay and Tide Report descriptions use that language.
 
 [Sitemap filtering](server/plugins/sitemap-scope.ts) runs per request. Sitemap caching and automatic locale maps are disabled. The apex and `www` list chart pages on the apex. Ports list only `/` and `/tides` on their primary address. Founded ports and the operator still serve XML, but block indexing in their pages, headers and `robots.txt`.
 

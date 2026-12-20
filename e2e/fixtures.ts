@@ -42,5 +42,5 @@ export async function hydrated(page: Page): Promise<void> {
 /** Opens the ship's log of the page, once the page is hydrated. */
 export async function openShipsLog(page: Page): Promise<void> {
   await hydrated(page)
-  await page.getByRole('button', { name: 'Ship\'s log' }).click()
+  await page.getByRole('banner').getByRole('button', { name: 'Ship\'s log' }).click()
 }
