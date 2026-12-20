@@ -500,10 +500,10 @@ describe('the sitemap check', () => {
 
   it('passes the apex\'s sitemap on www, which names the apex\'s site', async () => {
     const { sitemap: result } = await check(
-      { '/sitemap.xml': html(sitemap(['/', '/found', '/captains', '/leaks'], 'leaking.fyi')), '/robots.txt': robots('leaking.fyi') },
+      { '/sitemap.xml': html(sitemap(['/', '/found', '/captains', '/how-it-works', '/leaks'], 'leaking.fyi')), '/robots.txt': robots('leaking.fyi') },
       { host: 'www.leaking.fyi', port: null, site: { host: 'leaking.fyi', side: 'apex', compareHost: 'saltwick.leaking.fyi', rootDomain: 'leaking.fyi' } },
     )
-    expect(result).toMatchObject({ status: 'pass', detail: expect.stringContaining('lists 4 pages of leaking.fyi') })
+    expect(result).toMatchObject({ status: 'pass', detail: expect.stringContaining('lists 5 pages of leaking.fyi') })
   })
 
   it('passes a robots.txt that names no sitemap, as one that keeps search engines out', async () => {

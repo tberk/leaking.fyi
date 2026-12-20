@@ -59,7 +59,7 @@ describe('site config per host', async () => {
 
   describe('the sitemap', () => {
     it('of the apex and www lists the apex\'s pages on the apex, and no port\'s', async () => {
-      const pages = ['/', '/captains', '/found', '/leaks'].map(path => `https://${APEX}${path}`)
+      const pages = ['/', '/captains', '/found', '/how-it-works', '/leaks'].map(path => `https://${APEX}${path}`)
       expect(await sitemapOf(APEX)).toEqual(pages)
       expect(await sitemapOf(WWW)).toEqual(pages)
     })

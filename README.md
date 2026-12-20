@@ -40,6 +40,8 @@ The sea can hold 200 player-founded ports at a time. Each closes after 24 hours 
 
 ## How Nuxt Tenancy works here
 
+Take the [one-minute tour](http://localhost:3000/how-it-works) from the sea chart after [starting the app](#run-locally). The [walkthrough](app/pages/how-it-works.vue) pairs live links with code and module guides. Compare two quays and their Tide Reports without signing on.
+
 One Nuxt app serves the whole game with [Nuxt Tenancy 0.7.0](nuxt.config.ts). In SaaS terms, each port is a customer, its harbour master is the admin and captains are users.
 
 | Address | What to look for |
@@ -49,7 +51,7 @@ One Nuxt app serves the whole game with [Nuxt Tenancy 0.7.0](nuxt.config.ts). In
 | [farisle.tberk.com](https://farisle.tberk.com) | The primary address. Its serving alias `farisle.leaking.fyi` redirects only quay and market documents. APIs and ticket handlers stay on the requested host. |
 | [calmcove.leaking.fyi](https://calmcove.leaking.fyi) | A regular subdomain. Old quay and market links under `/calmcove` on the apex and `www` redirect here. |
 | `<name>.leaking.fyi` | The [lookup resolver](server/tenancy.ts) finds player-founded ports in SQLite. Unknown subdomains return 404. |
-| [harbourmaster.leaking.fyi](https://harbourmaster.leaking.fyi) | A reserved subdomain shows all ports and lookup cache statistics. |
+| [harbourmaster.leaking.fyi](https://harbourmaster.leaking.fyi) | The **Harbour authority** operator view shows all ports and lookup cache statistics on a reserved subdomain. |
 
 **Try the same page on two hosts.** Compare [Saltwick](https://saltwick.leaking.fyi) and [Gullhaven](https://gullhaven.leaking.fyi). Both serve `/` from the same code. The chart and quays render fresh so changes appear immediately. Saltwick renders in English and Gullhaven in Dutch because [the port sets the language](app/plugins/port-language.ts).
 

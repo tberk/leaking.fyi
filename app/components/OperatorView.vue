@@ -74,8 +74,8 @@ function formatTime(iso: string): string {
 }
 
 useSeoMeta({
-  title: 'Harbourmaster',
-  description: 'The operator\'s view of leaking.fyi: every port, and how the lookup resolver\'s cache is doing.',
+  title: OPERATOR_SITE.name,
+  description: OPERATOR_SITE.description,
   robots: 'noindex',
 })
 defineOgImage('Sea')
@@ -84,11 +84,11 @@ defineOgImage('Sea')
 <template>
   <UContainer class="py-12 sm:py-16">
     <h1 class="text-3xl font-bold text-highlighted sm:text-4xl">
-      Harbourmaster
+      {{ OPERATOR_SITE.name }}
     </h1>
     <p class="mt-4 max-w-2xl text-lg text-muted">
-      The operator's view of the sea: every port, seeded and founded, and how the lookup resolver's cache is doing.
-      This host is a reserved subdomain, so it is no port, and no resolver is ever asked about it.
+      This read-only operator view lists every port and tracks the lookup cache.
+      Nuxt Tenancy reserves this subdomain, so it skips the resolver and selects no port.
     </p>
 
     <UAlert
@@ -97,13 +97,13 @@ defineOgImage('Sea')
       color="error"
       variant="subtle"
       icon="i-lucide-circle-x"
-      title="The harbourmaster's numbers could not be read."
+      title="Could not load the operator statistics."
     />
     <p
       v-else-if="!data || !mounted"
       class="mt-10 text-sm text-muted"
     >
-      Reading the harbourmaster's numbers…
+      Loading operator statistics…
     </p>
 
     <template v-else>

@@ -59,7 +59,7 @@ async function foundPort(page: Page): Promise<FoundingResponse['port']> {
 
 test('shows every port on the operator host, and the cache numbers move as a founded port is requested', async ({ page }) => {
   await page.goto(`${operatorHost}/`)
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Harbourmaster')
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Harbour authority')
   // No apex navigation: its pages are not served here.
   await expect(page.getByRole('link', { name: 'Found' })).toHaveCount(0)
 
@@ -107,7 +107,7 @@ test('shows every port on the operator host, and the cache numbers move as a fou
 })
 
 test('answers the pages scoped to the apex or to a port with a 404 on the operator host', async ({ page }) => {
-  for (const path of ['/found', '/captains', '/leaks', '/market']) {
+  for (const path of ['/found', '/captains', '/how-it-works', '/leaks', '/market']) {
     const res = await page.goto(`${operatorHost}${path}`)
     expect(res?.status(), path).toBe(404)
     await expect(page.getByTestId('error-title')).toHaveText('Nothing moored here')

@@ -48,7 +48,7 @@ const rendered = useState('rendered', () => ({
             class="hidden text-dimmed sm:inline"
             aria-hidden="true"
           >/</span>
-          <span v-if="isOperator">Harbourmaster</span>
+          <span v-if="isOperator">{{ OPERATOR_SITE.name }}</span>
           <span
             v-else-if="tenant"
             class="flex items-center gap-2"

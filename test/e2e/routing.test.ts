@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import type { VoyageResponse } from '../../shared/types/captains'
 import type { FoundingResponse } from '../../shared/types/harbour-office'
 import { freeAnchorages } from '../../shared/utils/harbour-office'
-import { readCanonical, readOgImage, readSitemapLocs } from '../../server/utils/leaks'
+import { readCanonical, readOgImage, readSitemapLocs, readTideMark } from '../../server/utils/leaks'
 import { seededPorts } from '../../server/data/sea'
 import { fetchWithHost } from '../utils'
 import { captainAt, cookieOf, dock, html, json, requestTicket, signOn } from './sea'
@@ -24,12 +24,59 @@ for (const build of ['standard', 'local'] as const) {
         const origin = `${scheme}://${site}`
         expect(readCanonical(page.body)).toBe(`${origin}/`)
         expect(xml.headers['cache-control']).toContain('no-store')
-        const paths = site === root ? ['/', '/captains', '/found', '/leaks'] : ['/', '/tides']
+        const paths = site === root ? ['/', '/captains', '/found', '/how-it-works', '/leaks'] : ['/', '/tides']
         expect(readSitemapLocs(xml.body).sort()).toEqual(paths.map(path => origin + path))
         const image = new URL(readOgImage(page.body)!)
         expect(image.origin).toBe(origin)
         expect((await fetchWithHost(image.pathname, site)).headers['content-type']).toBe('image/png')
       }
+    })
+
+    it('links the chart to an apex-only tour with live examples on this build', async () => {
+      const chart = await fetchWithHost('/', root, html)
+      expect(chart.body).toContain('href="/how-it-works"')
+      const tour = await fetchWithHost('/how-it-works', root, html)
+      expect(tour.status).toBe(200)
+      expect(readCanonical(tour.body)).toBe(`${scheme}://${root}/how-it-works`)
+      const links = [...tour.body.matchAll(/<a\s[^>]*href="([^"]+)"/g)].map(match => match[1])
+      const operator = `harbourmaster.${root}`
+      const island = local ? `farisle.${root}` : 'farisle.tberk.com'
+      if (local)
+        expect(tour.body).not.toContain('farisle.tberk.com')
+
+      async function follow(host: string, path: string, status = 200) {
+        const href = host === root ? path : `${scheme}://${host}${path}`
+        expect(links).toContain(href)
+        const res = await fetchWithHost(path, host, html)
+        expect(res.status, href).toBe(status)
+        return res.body
+      }
+
+      for (const [id, host, lang] of [
+        ['saltwick', saltwick, 'en'], ['gullhaven', `gullhaven.${root}`, 'nl'],
+        ['calmcove', calmcove, 'en'], ['farisle', island, 'en'],
+      ] as const) {
+        const quay = await follow(host, '/')
+        expect(quay).toContain(`data-port="${id}"`)
+        expect(quay).toContain(`lang="${lang}"`)
+      }
+      expect(await follow(operator, '/')).toContain('Harbour authority')
+      await follow(calmcove, '/market')
+      await follow(root, '/found')
+      await follow(root, '/tides', 404)
+      for (const host of [operator, saltwick, calmcove, island])
+        expect((await fetchWithHost('/how-it-works', host, html)).status, host).toBe(404)
+
+      const reports = [[saltwick, 'saltwick'], [`gullhaven.${root}`, 'gullhaven'], [island, 'farisle']] as const
+      const hosts = local ? reports : [...reports, [`farisle.${root}`, 'farisle'] as const]
+      const ids = new Set<string>()
+      for (const [host, port] of hosts) {
+        const mark = readTideMark('/tides', await follow(host, '/tides'))
+        expect(mark).toMatchObject({ host, port, id: expect.any(String) })
+        expect(readTideMark('/tides', await follow(host, '/tides'))).toEqual(mark)
+        ids.add(mark!.id)
+      }
+      expect(ids.size).toBe(hosts.length)
     })
 
     it('serves Calmcove on its own host with a host-only session', async () => {

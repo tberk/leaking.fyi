@@ -76,13 +76,21 @@ defineOgImage('Sea')
             class="text-highlighted underline underline-offset-4"
           >Gullhaven</a>. Notice the flags and languages, then compare tenant IDs in the ship’s log.
         </p>
-        <UButton
-          to="/leaks"
-          label="Read the leak report"
-          trailing-icon="i-lucide-arrow-right"
-          variant="link"
-          class="mt-2 px-0 text-sky-700 hover:text-sky-800 dark:text-primary dark:hover:text-sky-300"
-        />
+        <div class="mt-3 flex flex-wrap items-center gap-x-5 gap-y-1">
+          <UButton
+            to="/how-it-works"
+            label="Take the one-minute tour"
+            trailing-icon="i-lucide-arrow-right"
+            color="neutral"
+            variant="outline"
+          />
+          <UButton
+            to="/leaks"
+            label="Read the leak report"
+            variant="link"
+            class="px-0 text-sky-700 hover:text-sky-800 dark:text-primary dark:hover:text-sky-300"
+          />
+        </div>
       </section>
     </div>
 
