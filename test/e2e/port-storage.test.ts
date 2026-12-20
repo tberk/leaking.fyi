@@ -7,7 +7,7 @@ import { afterAll, describe, expect, it } from 'vitest'
 import type { SeaLeakSummary } from '../../shared/types/leaks'
 import type { MarketResponse, TavernRumour } from '../../shared/types/market'
 import { fetchWithHost } from '../utils'
-import { hostOf, json, signOn, trade } from './sea'
+import { hostOf, html, json, signOn, trade } from './sea'
 import { setupApp } from './setup'
 
 async function openMarket(port: string, cookie: string): Promise<MarketResponse> {
@@ -102,6 +102,25 @@ describe('the sea, after a restart', async () => {
     const { market: traded } = await trade(hostOf(port), cookie, entry.good, 'buy', 2)
     expect(traded.ledger).toHaveLength(1)
     expect(stockOf(traded)[entry.good]).toBe(stockOf(before)[entry.good]! - 2)
+  })
+
+  it('reports an unavailable market on the first page load without rendering private data', async () => {
+    const host = hostOf('saltwick')
+    const cookie = await signOn(host)
+    const db = new Database(join(dir, 'leaking.db'))
+    try {
+      db.exec('ALTER TABLE storage RENAME TO unavailable')
+      const page = await fetchWithHost('/market', host, { ...html, cookie })
+      expect(page.status).toBe(500)
+      expect(page.headers['cache-control']).toBe('no-store')
+      expect(page.body).toContain('The server could not answer')
+      expect(page.body).not.toContain('data-market-board')
+      expect(page.body).not.toContain('buyTotals')
+    }
+    finally {
+      db.exec('ALTER TABLE unavailable RENAME TO storage')
+      db.close()
+    }
   })
 
   it('leaves the leak report passing on every host', async () => {

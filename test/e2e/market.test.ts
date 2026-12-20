@@ -95,6 +95,9 @@ describe('the market', async () => {
     const left = await marketAt(saltwick, atSaltwick)
     expect(left.res.status).toBe(403)
     expect(left.body.data).toEqual({ market: 'elsewhere', port: 'gullhaven' })
+    const refused = await postTrade(saltwick, atSaltwick, { good: 'salt', side: 'sell', units: 1, total: 0 })
+    expect(refused.status).toBe(403)
+    expect(JSON.parse(refused.body)).not.toHaveProperty('data')
     const leftPage = await fetchWithHost('/market', saltwick, { ...html, cookie: atSaltwick })
     expect(leftPage.body).toContain('Your ship lies at Gullhaven')
     expect(leftPage.body).not.toContain('data-market-board')
@@ -168,7 +171,12 @@ describe('the market', async () => {
     const atSea = await marketAt(saltwick, cookie)
     expect(atSea.res.status).toBe(403)
     expect(atSea.body.data).toEqual({ market: 'at-sea' })
-    expect((await postTrade(saltwick, cookie, { ...body, total })).status).toBe(403)
+    // Neither a correct quote nor a wrong one should tell us whether the price moved.
+    for (const offered of [total, total + 1]) {
+      const refused = await postTrade(saltwick, cookie, { ...body, total: offered })
+      expect(refused.status).toBe(403)
+      expect(JSON.parse(refused.body)).not.toHaveProperty('data')
+    }
     expect(await captainAt(saltwick, cookie)).toMatchObject({ coins: 100, port: null })
   })
 

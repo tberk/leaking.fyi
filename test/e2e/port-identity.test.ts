@@ -123,13 +123,29 @@ describe('a new owner at the same hostname', async () => {
     const payload = await fetchWithHost('/tides/_payload.json', host)
     expect(readTideMark('/tides/_payload.json', payload.body)?.port).toBe(first.id)
     await fetchWithHost('/__test/lookup/hold', APEX)
-    const pending = fetchWithHost('/tides', host, html)
+    const pendingTides = fetchWithHost('/tides', host, html)
+    await fetchWithHost('/__test/lookup/wait', APEX)
+    await fetchWithHost('/__test/lookup/hold', APEX)
+    const pendingMarket = fetchWithHost('/market', host, { ...html, cookie: captain })
     await fetchWithHost('/__test/lookup/wait', APEX)
     const next = await replaceOwner(first.cookie, before.path).finally(() => fetchWithHost('/__test/lookup/release', APEX))
     expect(next.host).toBe(host)
     expect(next.id).not.toBe(first.id)
 
-    const late = await pending
+    // The pinned API read still recognises the original session, but closure
+    // moved the ship. A fresh request sees a new owner and rejects the cookie.
+    const relocated = await pendingMarket
+    expect(relocated.body).toContain('data-reason="elsewhere"')
+    const rejected = await fetchWithHost('/market', host, { ...html, cookie: captain })
+    expect(rejected.body).toContain('data-reason="no-captain"')
+    for (const page of [relocated, rejected]) {
+      expect(page.status).toBe(200)
+      expect(page.headers['cache-control']).toBe('no-store')
+      expect(page.body).not.toContain('data-market-board')
+      expect(page.body).not.toContain('buyTotals')
+    }
+
+    const late = await pendingTides
     expect(readTideMark('/tides', late.body)?.port).toBe(first.id)
     for (const path of TIDE_PATHS) {
       const owner = await fetchWithHost(path, host)
