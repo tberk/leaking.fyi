@@ -3,10 +3,9 @@ import { seededPorts } from '../../server/data/sea'
 import { buyPrice, dayMarket, sellPrice } from '../../server/utils/economy'
 import { deriveSeaKey } from '../../server/utils/sea-secret'
 import type { HostLeakReport, SeaLeakSummary } from '../../shared/types/leaks'
-import type { MarketResponse, TodayResponse, TradeResponse, TradeSide } from '../../shared/types/market'
-import type { GoodId } from '../../shared/utils/goods'
+import type { TodayResponse, TradeResponse, TradeSide } from '../../shared/types/market'
 import { fetchWithHost } from '../utils'
-import { captainAt, hostOf, html, json, requestTicket, signOn, voyage } from './sea'
+import { captainAt, hostOf, html, json, marketAt, openMarket, postTrade, quote, requestTicket, signOn, trade, voyage } from './sea'
 import { setupApp, TEST_SEA_SECRET, TEST_SEED_DAY } from './setup'
 import { translator } from '../i18n'
 
@@ -17,38 +16,6 @@ const today = () => new Date().toISOString().slice(0, 10)
 
 function statuses(report: HostLeakReport) {
   return Object.fromEntries(report.checks.map(check => [check.id, check.status]))
-}
-
-async function marketAt(host: string, cookie: string | null) {
-  const res = await fetchWithHost('/api/market', host, cookie ? { cookie } : {})
-  return { res, body: JSON.parse(res.body) as MarketResponse & { data?: unknown } }
-}
-
-async function openMarket(host: string, cookie: string): Promise<MarketResponse> {
-  const { res, body } = await marketAt(host, cookie)
-  expect(res.status).toBe(200)
-  expect(res.headers['cache-control']).toBe('no-store')
-  return body
-}
-
-function postTrade(host: string, cookie: string, body: unknown, headers: Record<string, string> = {}) {
-  return fetchWithHost('/api/market/trade', host, { ...json, cookie, ...headers }, { method: 'POST', body: JSON.stringify(body) })
-}
-
-/** What the market quotes for trading `units` of `good`. */
-function quote(market: MarketResponse, good: GoodId, side: TradeSide, units: number): number {
-  const entry = market.goods.find(item => item.good === good)!
-  const total = (side === 'buy' ? entry.buyTotals : entry.sellTotals)[units - 1]
-  expect(total, `${side} ${units} ${good}`).toBeDefined()
-  return total!
-}
-
-/** Trades at the price the market quotes now, and returns the answer. */
-async function trade(host: string, cookie: string, good: GoodId, side: TradeSide, units: number): Promise<TradeResponse> {
-  const total = quote(await openMarket(host, cookie), good, side, units)
-  const res = await postTrade(host, cookie, { good, side, units, total })
-  expect(res.status).toBe(201)
-  return JSON.parse(res.body) as TradeResponse
 }
 
 describe('the market', async () => {
@@ -218,22 +185,26 @@ describe('the market', async () => {
     expect(res.status).toBe(429)
     expect(Number(res.headers['retry-after'])).toBeGreaterThan(0)
   })
+})
+
+describe('the leak report with populated ledgers', async () => {
+  await setupApp()
 
   it('passes the ledger and payload checks on every host, with trades in the ledgers', async () => {
-    for (const host of [saltwick, gullhaven]) {
-      const res = await fetchWithHost('/api/leaks', host)
+    await trade(saltwick, await signOn(saltwick), 'salt', 'buy', 1)
+    await trade(gullhaven, await signOn(gullhaven), 'fish', 'buy', 1)
+
+    for (const port of ['saltwick', 'gullhaven']) {
+      const res = await fetchWithHost('/api/leaks', hostOf(port))
       const report = JSON.parse(res.body) as HostLeakReport
       expect(statuses(report)).toEqual({ cache: 'pass', payload: 'pass', cookie: 'pass', ledger: 'pass', sitemap: 'pass', image: 'pass' })
-      expect(report.checks.find(check => check.id === 'ledger')!.detail).toMatch(/returned trades? named \w+\./)
+      expect(report.checks.find(check => check.id === 'ledger')!.detail).toContain(`The only returned trade named ${port}.`)
     }
 
     const sea = JSON.parse((await fetchWithHost('/api/leaks/sea', 'leaking.fyi')).body) as SeaLeakSummary
     expect(sea.latest?.passed).toBe(true)
-    for (const report of sea.latest!.hosts) {
+    for (const report of sea.latest!.hosts)
       expect(statuses(report), report.host).toMatchObject({ payload: 'pass', ledger: 'pass' })
-      if (['saltwick', 'gullhaven', 'tidemoor', null].includes(report.port))
-        expect(statuses(report).ledger, report.host).toBe('pass')
-    }
   })
 })
 

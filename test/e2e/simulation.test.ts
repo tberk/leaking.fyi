@@ -6,10 +6,9 @@ import { seededPorts } from '../../server/data/sea'
 import { deriveSeaKey } from '../../server/utils/sea-secret'
 import type { CaptainDay, SimulatedTrade, SimulationCheck, SimulationReport } from '../../scripts/simulation'
 import { playDay, SeaDay } from '../../scripts/simulation'
-import type { MarketResponse, TradeResponse, TradeSide } from '../../shared/types/market'
+import type { TradeResponse, TradeSide } from '../../shared/types/market'
 import { utcDay } from '../../shared/utils/captains'
-import { fetchWithHost } from '../utils'
-import { captainAt, hostOf, json, signOn, voyage } from './sea'
+import { captainAt, hostOf, openMarket, postTrade, quote, signOn, voyage } from './sea'
 import { setupApp, TEST_SEA_SECRET, TEST_SEED_DAY } from './setup'
 
 const root = fileURLToPath(new URL('../..', import.meta.url))
@@ -25,7 +24,7 @@ async function simulateCli(...args: string[]) {
 }
 
 describe('the simulation script', () => {
-  it('reports greedy captains beating random ones, and no one route winning most days, with the fixed seed', async () => {
+  it('meets the score and route balance targets over a year with the fixed seed', async () => {
     const report = await simulateCli()
     expect(report.days).toHaveLength(365)
     expect(report.checks.map(check => [check.name, check.pass])).toEqual([
@@ -36,19 +35,17 @@ describe('the simulation script', () => {
     expect(report.greedy.median).toBeGreaterThan(report.random.p75)
     expect(report.topRouteShare).toBeLessThan(0.5)
     expect(report.bestRoutes.length).toBeGreaterThan(10)
-  }, 60_000)
 
-  it('ends a good day near five times the starting coins', async () => {
-    const report = await simulateCli()
-    // A captain starts with 100 coins; the greedy median is meant to end near 500.
+    // A captain starts with 100 coins. The greedy median should end near 500.
     expect(report.greedy.median).toBeGreaterThanOrEqual(400)
     expect(report.greedy.median).toBeLessThanOrEqual(625)
   }, 60_000)
 
   it('gives the same report for the same seed', async () => {
     const args = ['--days', '20', '--from', '2027-05-01']
-    expect(await simulateCli(...args)).toEqual(await simulateCli(...args))
-    expect(await simulateCli(...args, '--seed', 'another seed')).not.toEqual(await simulateCli(...args))
+    const report = await simulateCli(...args)
+    expect(await simulateCli(...args)).toEqual(report)
+    expect(await simulateCli(...args, '--seed', 'another seed')).not.toEqual(report)
   }, 60_000)
 })
 
@@ -60,24 +57,14 @@ async function clearOfRestock() {
     await new Promise(resolve => setTimeout(resolve, toNext + 5_000))
 }
 
-async function openMarket(host: string, cookie: string): Promise<MarketResponse> {
-  const res = await fetchWithHost('/api/market', host, { cookie })
-  expect(res.status).toBe(200)
-  return JSON.parse(res.body) as MarketResponse
-}
-
 /** Makes a trade the simulation made, at the total the market quotes, which must be the simulation's. */
 async function replay(host: string, cookie: string, side: TradeSide, trade: SimulatedTrade) {
   const market = await openMarket(host, cookie)
-  const entry = market.goods.find(item => item.good === trade.good)!
-  const quoted = (side === 'buy' ? entry.buyTotals : entry.sellTotals)[trade.units - 1]
+  const quoted = quote(market, trade.good, side, trade.units)
   expect(quoted, `${side} ${trade.units} ${trade.good} at ${host}`).toBe(trade.total)
-  const res = await fetchWithHost('/api/market/trade', host, { ...json, cookie }, {
-    method: 'POST',
-    body: JSON.stringify({ ...trade, side }),
-  })
+  const res = await postTrade(host, cookie, { ...trade, side })
   expect(res.status).toBe(201)
-  return JSON.parse(res.body) as TradeResponse
+  expect((JSON.parse(res.body) as TradeResponse).trade).toMatchObject({ ...trade, side })
 }
 
 describe('a simulated day, played on the server', async () => {
