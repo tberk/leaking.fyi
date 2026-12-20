@@ -29,6 +29,7 @@ const builds = {
       handlers: [
         { route: '/__test/tasks/:name', handler: fileURLToPath(new URL('fixtures/run-task.ts', import.meta.url)) },
         { route: '/__test/lookup/:action', handler: fileURLToPath(new URL('fixtures/hold-lookup.ts', import.meta.url)) },
+        { route: '/__test/probe/:action', handler: fileURLToPath(new URL('fixtures/hold-probe.ts', import.meta.url)) },
       ],
     },
   },

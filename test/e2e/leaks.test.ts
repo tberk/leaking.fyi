@@ -1,13 +1,15 @@
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
+import Database from 'better-sqlite3'
 import { afterAll, describe, expect, it } from 'vitest'
+import { ABANDONED_AFTER_MS } from '../../shared/utils/harbour-office'
 import type { HostLeakReport, SeaLeakRun, SeaLeakSummary } from '../../shared/types/leaks'
 import { seededPorts } from '../../server/data/sea'
 import { fetchWithHost } from '../utils'
 import { setupApp } from './setup'
 import { APEX, foundPort } from './harbour'
-import { captainAt, hostOf, signOn } from './sea'
+import { captainAt, hostOf, signOn, voyage } from './sea'
 
 const hosts = ['leaking.fyi', 'www.leaking.fyi', 'harbourmaster.leaking.fyi', ...seededPorts.map(port => hostOf(port.id)), 'farisle.leaking.fyi']
 
@@ -156,5 +158,55 @@ describe('a port closing during a sea-wide run', async () => {
     expect(sample.detail).not.toContain(port.host)
     expect(latest!.hosts.map(report => report.host)).not.toContain(port.host)
     expect(latest!.passed).toBe(true)
+  })
+})
+
+describe('retiring a port with a probe signed on', async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'leaking-fyi-probe-'))
+  const path = join(dir, 'ports.db')
+  await setupApp({ build: 'tasks', runtimeConfig: { database: { path } } })
+  afterAll(() => rmSync(dir, { recursive: true, force: true }))
+
+  it.each(['closed', 'abandoned'])('moves only the visitor when the port is %s', async (reason) => {
+    const port = await foundPort()
+    const saltwick = hostOf('saltwick')
+    const visitor = await signOn(saltwick)
+    const cookie = await voyage(visitor, 'saltwick', port.id)
+    const db = new Database(path)
+    try {
+      const captains = db.prepare('SELECT id FROM captains ORDER BY id')
+      const before = captains.all()
+      await fetchWithHost('/__test/probe/hold', APEX)
+      const pending = fetchWithHost('/api/leaks', port.host, { cookie })
+      try {
+        await fetchWithHost('/__test/probe/wait', APEX)
+        expect(captains.all()).toHaveLength(before.length + 1)
+        const expected = { moved: 1, movedTo: [{ port: 'saltwick', ships: 1 }] }
+        if (reason === 'closed') {
+          const closed = await fetchWithHost('/api/dashboard', port.host, { cookie: port.cookie }, { method: 'DELETE' })
+          expect(JSON.parse(closed.body)).toMatchObject({ closed: port.id, ...expected })
+        }
+        else {
+          db.prepare('UPDATE ports SET founded_at = founded_at - ? WHERE id = ?').run(ABANDONED_AFTER_MS + 1000, port.id)
+          const task = await fetchWithHost('/__test/tasks/ports:abandon', APEX)
+          expect(JSON.parse(task.body).result.abandoned).toMatchObject([{ port: port.id, ...expected }])
+        }
+        expect(captains.all()).toEqual(before)
+      }
+      finally {
+        await fetchWithHost('/__test/probe/release', APEX)
+      }
+      const report = await pending
+      expect(report.headers['set-cookie']).toBeUndefined()
+      const { checks } = JSON.parse(report.body) as HostLeakReport
+      expect(checks.find(check => check.id === 'cookie')).toMatchObject({
+        status: 'fail', detail: expect.stringContaining('signing off answered 404'),
+      })
+      expect(captains.all()).toEqual(before)
+      expect(await captainAt(saltwick, visitor)).toMatchObject({ port: 'saltwick' })
+    }
+    finally {
+      db.close()
+    }
   })
 })
