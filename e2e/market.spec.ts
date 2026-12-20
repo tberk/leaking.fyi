@@ -120,3 +120,16 @@ test('names today\'s event on the chart', async ({ page }) => {
   await expect(page.getByTestId('sea-today')).toHaveAttribute('data-event', 'blockade')
   await expect(page.getByTestId('sea-today')).toHaveAttribute('data-event-port', 'foamwell')
 })
+
+test('refreshes a stale market in the browser when the captain session disappears', async ({ page }) => {
+  await signOn(page, brinmouth)
+  await page.getByTestId('captain-market').click()
+  await expect(page.getByTestId('market-board')).toBeVisible()
+  await hydrated(page)
+  await page.context().clearCookies()
+  const refresh = page.waitForResponse(`${brinmouth}/api/market`)
+  await page.locator('[data-good="wool"] [data-trade="buy"]').click()
+  expect((await refresh).status()).toBe(401)
+  await expect(page.getByTestId('market-closed')).toHaveAttribute('data-reason', 'no-captain')
+  await expect(page.getByTestId('market-board')).toHaveCount(0)
+})

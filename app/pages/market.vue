@@ -1,17 +1,14 @@
 <script setup lang="ts">
 import type { MarketView } from '#shared/types/market'
 
-// Ports only: the apex has no market, and gets the 404.
 definePageMeta({ tenancy: 'tenant' })
 
-const port = useTenant()
+const port = useRequiredTenant()
 const { chartUrl } = useSeaLinks()
 const { t } = useI18n()
 
-// The market renders on the server, from this port's own `/api/market`, which
-// the server fetches as this port with the captain's cookie (see
-// `server/plugins/port-market.ts`). The page is never cached, so it is the
-// captain's own. In the browser, after a trade, it is fetched again directly.
+// Nitro pins the API read to this request's tenant (server/plugins/port-market.ts).
+// A stale trade refreshes directly from the browser.
 const event = useRequestEvent()
 const { data: view, refresh } = await useAsyncData<MarketView>('market', async () => {
   if (import.meta.server) {
@@ -37,14 +34,14 @@ const { data: ports } = await useFetch('/api/ports', { key: 'ports', default: ()
 const { portName, quayUrl } = usePortDirectory(ports)
 
 useSeoMeta({
-  title: () => t('market.title', { port: port.value?.public.name ?? '' }),
+  title: () => t('market.title', { port: port.public.name }),
   description: () => t('market.description'),
   robots: 'noindex',
 })
 </script>
 
 <template>
-  <div v-if="port">
+  <div>
     <div
       class="h-2 bg-(--flag)"
       aria-hidden="true"

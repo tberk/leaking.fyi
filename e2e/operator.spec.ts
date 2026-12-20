@@ -108,7 +108,7 @@ test('shows every port on the operator host, and the cache numbers move as a fou
 })
 
 test('answers the pages scoped to the apex or to a port with a 404 on the operator host', async ({ page }) => {
-  for (const path of ['/found', '/captains', '/how-it-works', '/leaks', '/market']) {
+  for (const path of ['/found', '/captains', '/how-it-works', '/leaks', '/market', '/dashboard']) {
     const res = await page.goto(`${operatorHost}${path}`)
     expect(res?.status(), path).toBe(404)
     await expect(page.getByTestId('error-title')).toHaveText('Nothing moored here')
