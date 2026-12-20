@@ -42,6 +42,7 @@ describe('the market', async () => {
     expect(page.body).toContain('data-reason="no-captain"')
     expect(page.body).toContain('The market answers only a ship docked here')
     expect(page.body).not.toContain('data-market-board')
+    expect(page.body).not.toContain(gullhaven)
   })
 
   it('has no market on the apex', async () => {
@@ -73,6 +74,7 @@ describe('the market', async () => {
     expect(page.headers['cache-control']).toBe('no-store')
     expect(page.body).toContain('data-market-board')
     expect(page.body).toContain(`Buy for ${salt.buy}`)
+    expect(page.body).not.toContain(gullhaven)
     for (const port of seededPorts)
       expect(page.body).not.toContain(port.private.canary)
   })
@@ -100,6 +102,7 @@ describe('the market', async () => {
     expect(JSON.parse(refused.body)).not.toHaveProperty('data')
     const leftPage = await fetchWithHost('/market', saltwick, { ...html, cookie: atSaltwick })
     expect(leftPage.body).toContain('Your ship lies at Gullhaven')
+    expect(leftPage.body).toContain(`href="https://${gullhaven}/"`)
     expect(leftPage.body).not.toContain('data-market-board')
 
     const there = await openMarket(gullhaven, atGullhaven)
@@ -171,6 +174,9 @@ describe('the market', async () => {
     const atSea = await marketAt(saltwick, cookie)
     expect(atSea.res.status).toBe(403)
     expect(atSea.body.data).toEqual({ market: 'at-sea' })
+    const page = await fetchWithHost('/market', saltwick, { ...html, cookie })
+    expect(page.body).toContain('data-reason="at-sea"')
+    expect(page.body).not.toContain(gullhaven)
     // Neither a correct quote nor a wrong one should tell us whether the price moved.
     for (const offered of [total, total + 1]) {
       const refused = await postTrade(saltwick, cookie, { ...body, total: offered })

@@ -31,7 +31,12 @@ const { data: view, error, pending, refresh } = await useAsyncData<MarketView>('
 if (error.value)
   setResponseStatus(error.value.statusCode ?? 500)
 
-const { data: ports } = await useFetch('/api/ports', { key: 'ports', default: () => [] })
+const elsewhere = computed(() => view.value?.open === false && view.value.reason === 'elsewhere' ? view.value.port : undefined)
+const { data: ports } = await useFetch('/api/ports', {
+  enabled: () => !!elsewhere.value,
+  watch: [elsewhere],
+  default: () => [],
+})
 
 const { portName, quayUrl } = usePortDirectory(ports)
 
@@ -94,10 +99,10 @@ useSeoMeta({
           {{ $t('market.closed.noCaptain', { port: port.public.name }) }}
         </p>
         <p
-          v-else-if="view.reason === 'elsewhere' && view.port"
+          v-else-if="elsewhere"
           class="text-muted"
         >
-          {{ $t('market.closed.elsewhere', { port: portName(view.port) }) }}
+          {{ $t('market.closed.elsewhere', { port: portName(elsewhere) }) }}
         </p>
         <p
           v-else
@@ -114,11 +119,11 @@ useSeoMeta({
               :label="view.reason === 'no-captain' ? $t('market.closed.signOn') : $t('common.toQuay')"
             />
             <UButton
-              v-if="view.reason === 'elsewhere' && view.port && quayUrl(view.port)"
-              :to="quayUrl(view.port)!"
+              v-if="elsewhere && quayUrl(elsewhere)"
+              :to="quayUrl(elsewhere)!"
               external
               icon="i-lucide-arrow-right"
-              :label="$t('common.toPort', { port: portName(view.port) })"
+              :label="$t('common.toPort', { port: portName(elsewhere) })"
               color="neutral"
               variant="outline"
             />

@@ -74,6 +74,38 @@ test('sails from port to port, docking on each host with a cookie of its own', a
   await expect(page.getByTestId('captain-voyages')).toHaveText(`10 ${fr('common.ofTotal', { total: 12 })}`)
 })
 
+for (const missing of [false, true]) {
+  test(`refreshes a stale market after docking elsewhere with ${missing ? 'a missing' : 'a known'} destination`, async ({ page }) => {
+    await signOn(page)
+    await expect(page.getByTestId('sea-map-ship')).toBeVisible()
+    let reads = 0
+    await page.route(`${saltwick}/api/ports`, (route) => {
+      reads++
+      return missing ? route.fulfill({ json: [] }) : route.continue()
+    })
+    await page.getByTestId('captain-market').click()
+    const buy = page.locator('[data-good="salt"] [data-trade="buy"]')
+    await expect(buy).toBeEnabled()
+    expect(reads).toBe(0)
+
+    // Dock outside the page, leaving the original board open.
+    const url = await ticketUrl(page.request, saltwick, 'gullhaven')
+    expect((await page.request.get(url)).url()).toBe(`${gullhaven}/`)
+    const directory = page.waitForResponse(`${saltwick}/api/ports`)
+    await buy.click()
+    await directory
+    const closed = page.getByTestId('market-closed')
+    await expect(closed).toHaveAttribute('data-reason', 'elsewhere')
+    await expect(page.getByTestId('market-board')).toHaveCount(0)
+    await expect(closed).toContainText(`Your ship lies at ${missing ? '—' : 'Gullhaven'}`)
+    if (missing)
+      await expect(closed.getByRole('link')).toHaveCount(1)
+    else
+      await expect(closed.getByRole('link', { name: 'To Gullhaven' })).toHaveAttribute('href', `${gullhaven}/`)
+    expect(reads).toBe(1)
+  })
+}
+
 test('keeps the ship in one place: at sea, the port it left has no ship to send', async ({ page }) => {
   await signOn(page)
   const url = await ticketUrl(page.request, saltwick, 'gullhaven')

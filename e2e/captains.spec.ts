@@ -51,6 +51,30 @@ test('signs on at a port, and shows the captain there and on no other host', asy
   await expect(page.getByText(name)).toHaveCount(0)
 })
 
+test('loads sailing destinations only after sign-on without delaying the market link', async ({ page }) => {
+  const resume = Promise.withResolvers<undefined>()
+  let reads = 0
+  await page.route(`${saltwick}/api/ports`, async (route) => {
+    reads++
+    await resume.promise
+    await route.continue()
+  })
+
+  try {
+    await page.goto(`${saltwick}/`)
+    await expect(page.getByTestId('captain-offer')).toBeVisible()
+    expect(reads).toBe(0)
+    await signOn(page)
+    await expect(page.getByTestId('captain-market')).toHaveAttribute('href', '/market')
+    await expect(page.getByTestId('captain-whereabouts')).toHaveText('Docked at Saltwick')
+  }
+  finally {
+    resume.resolve(undefined)
+  }
+  await expect(page.getByRole('button', { name: 'Sail to Gullhaven' })).toBeEnabled()
+  expect(reads).toBe(1)
+})
+
 test('passes the cookie check on every host while a captain is signed on', async ({ page }) => {
   await page.goto(`${saltwick}/`)
   await signOn(page)
