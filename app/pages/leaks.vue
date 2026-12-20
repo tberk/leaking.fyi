@@ -5,7 +5,7 @@ definePageMeta({ tenancy: 'apex' })
 
 useSeoMeta({
   title: 'Leaks',
-  description: 'The leak report of every port on leaking.fyi, checked every ten minutes.',
+  description: 'Six isolation checks for every host on leaking.fyi, updated every ten minutes.',
 })
 
 const { data: summary, error } = await useFetch('/api/leaks/sea')
@@ -27,13 +27,15 @@ function formatTime(iso: string): string {
       Leaks
     </h1>
     <p class="mt-4 max-w-2xl text-lg text-muted">
-      Every ten minutes, the server runs the leak report against every host of the sea, one after another,
-      and shows the result here, failures included.
+      Every ten minutes, the server checks each host from inside the app. Open a result to see what the
+      server observed. An unavailable route can fail a check even when no private data was found.
     </p>
 
     <p class="mt-3 max-w-2xl text-muted">
-      Inspect a port’s cache check to compare Tide Report render IDs. Each host keeps its own page and payload
-      for {{ TIDE_SWR_SECONDS }} seconds. The check repeats both requests and follows stale copies through revalidation.
+      Each port has a private marker called a canary. The server searches responses for these markers
+      and tests a temporary session on other hosts, including up to three randomly selected founded ports.
+      The cache check compares render IDs on repeated reads of the Tide Report page and payload.
+      Both have a {{ TIDE_SWR_SECONDS }}-second cache lifetime.
     </p>
 
     <UAlert
@@ -51,7 +53,7 @@ function formatTime(iso: string): string {
         :color="summary.latest.passed ? 'success' : 'error'"
         variant="subtle"
         :icon="summary.latest.passed ? 'i-lucide-circle-check' : 'i-lucide-circle-x'"
-        :title="summary.latest.passed ? 'Nothing leaks.' : 'Something leaks.'"
+        :title="summary.latest.passed ? 'All isolation checks passed' : 'One or more isolation checks failed'"
         :description="`Checked ${summary.latest.hosts.length} hosts at ${formatTime(summary.latest.finishedAt)}.`"
         data-testid="leaks-verdict"
       />
@@ -77,7 +79,7 @@ function formatTime(iso: string): string {
                   class="hover:text-highlighted hover:underline"
                   target="_blank"
                   rel="noopener"
-                >{{ check.title }}</a>
+                >{{ check.label }}</a>
               </th>
             </tr>
           </thead>
@@ -100,27 +102,22 @@ function formatTime(iso: string): string {
                 :data-check="check.id"
                 :data-status="check.status"
               >
-                <details
-                  v-if="check.tideRenderId"
-                  class="max-w-64"
-                >
-                  <summary class="cursor-pointer whitespace-nowrap text-success">
-                    Hit <span class="font-mono">{{ check.tideRenderId.slice(0, 8) }}</span>
+                <details class="max-w-64">
+                  <summary class="cursor-pointer whitespace-nowrap">
+                    <UIcon
+                      :name="LEAK_STATUS[check.status].icon"
+                      :class="['size-5 align-middle', LEAK_STATUS[check.status].color]"
+                    />
+                    <span class="sr-only">{{ LEAK_CHECKS[check.id].label }} {{ LEAK_STATUS[check.status].label }}</span>
+                    <span
+                      v-if="check.tideRenderId"
+                      class="text-success"
+                    >Hit <span class="font-mono">{{ check.tideRenderId.slice(0, 8) }}</span></span>
                   </summary>
-                  <p class="mt-2 text-xs wrap-anywhere text-muted">
+                  <p class="mt-2 w-52 text-xs wrap-anywhere text-muted">
                     {{ check.detail }}
                   </p>
                 </details>
-                <UTooltip
-                  v-else
-                  :text="check.detail"
-                >
-                  <UIcon
-                    :name="LEAK_STATUS[check.status].icon"
-                    :class="['size-5', LEAK_STATUS[check.status].color]"
-                    :aria-label="`${LEAK_STATUS[check.status].label}: ${check.detail}`"
-                  />
-                </UTooltip>
               </td>
             </tr>
           </tbody>

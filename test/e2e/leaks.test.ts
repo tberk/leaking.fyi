@@ -6,6 +6,7 @@ import type { HostLeakReport, SeaLeakRun, SeaLeakSummary } from '../../shared/ty
 import { seededPorts } from '../../server/data/sea'
 import { fetchWithHost } from '../utils'
 import { setupApp } from './setup'
+import { APEX, foundPort } from './harbour'
 import { captainAt, hostOf, signOn } from './sea'
 
 const hosts = ['leaking.fyi', 'www.leaking.fyi', 'harbourmaster.leaking.fyi', ...seededPorts.map(port => hostOf(port.id)), 'farisle.leaking.fyi']
@@ -31,10 +32,23 @@ describe('the leak report', async () => {
     expect(res.headers['cache-control']).toBe('no-store')
     const report = JSON.parse(res.body) as HostLeakReport
     expect(report.host).toBe(host)
-    expect(statuses(report)).toEqual(clean())
+    expect(statuses(report), JSON.stringify(report.checks.filter(check => check.status === 'fail'))).toEqual(clean())
     // No trade has been made yet: a port's empty ledger passes, and says so.
-    if (report.port)
-      expect(report.checks.find(check => check.id === 'ledger')?.detail).toBe('The ledger answers for this port only and has no trades yet, and a stranger is told no prices.')
+    const cookie = report.checks.find(check => check.id === 'cookie')!
+    const ledger = report.checks.find(check => check.id === 'ledger')!
+    expect(report.checks.find(check => check.id === 'payload')?.detail).toContain('8 private canaries')
+    if (report.port) {
+      expect(cookie.detail).toContain('Sampled port hosts returned no captain (200)')
+      expect(cookie.detail).toContain('Scope checks returned 404 on leaking.fyi, www.leaking.fyi and harbourmaster.leaking.fyi')
+      for (const other of hosts.filter(other => other !== host))
+        expect(cookie.detail).toContain(other)
+      expect(ledger.detail).toContain(`The ledger for ${report.port} was empty.`)
+    }
+    else {
+      const role = host === 'harbourmaster.leaking.fyi' ? 'the reserved operator' : 'the apex'
+      expect(cookie.detail).toContain(role)
+      expect(ledger.detail).toContain(role)
+    }
   })
 
   it('leaves a visiting captain signed on and uses only probe credentials', async () => {
@@ -59,7 +73,7 @@ describe('the leak report', async () => {
 
   it('shows the run on /leaks', async () => {
     const res = await fetchWithHost('/leaks', 'leaking.fyi', { accept: 'text/html' })
-    expect(res.body).toContain('Nothing leaks.')
+    expect(res.body).toContain('All isolation checks passed')
     for (const host of hosts)
       expect(res.body).toContain(`data-host="${host}"`)
   })
@@ -74,6 +88,9 @@ describe('the leak report, when the server has no secret', async () => {
     const res = await fetchWithHost('/api/leaks/sea', 'leaking.fyi')
     const summary = JSON.parse(res.body) as SeaLeakSummary
     expect(summary.latest?.passed).toBe(false)
+    const page = await fetchWithHost('/leaks', 'leaking.fyi', { accept: 'text/html' })
+    expect(page.body).toContain('One or more isolation checks failed')
+    expect(page.body).toContain('Signing on answered 503.')
     for (const report of summary.latest!.hosts) {
       const cookie = report.checks.find(check => check.id === 'cookie')
       expect(cookie).toMatchObject(report.port
@@ -113,5 +130,31 @@ describe('the leak report, after a deploy', async () => {
     // The new run is kept, and shown from then on without running again.
     const again = JSON.parse((await fetchWithHost('/api/leaks/sea', 'leaking.fyi')).body) as SeaLeakSummary
     expect(again.latest?.startedAt).toBe(summary.latest?.startedAt)
+  })
+})
+
+describe('a port closing during a sea-wide run', async () => {
+  await setupApp({ build: 'tasks' })
+
+  it('omits a retired owner from later cookie samples', async () => {
+    const port = await foundPort({ name: 'mistholm' })
+    // Pause the first cross-host lookup after resolution, then close the port
+    // before the next host draws its sample from the run's initial directory.
+    await fetchWithHost('/__test/lookup/hold', APEX)
+    const pending = fetchWithHost('/api/leaks/sea', APEX)
+    try {
+      await fetchWithHost('/__test/lookup/wait', APEX)
+      const closed = await fetchWithHost('/api/dashboard', port.host, { cookie: port.cookie }, { method: 'DELETE' })
+      expect(closed.status).toBe(200)
+    }
+    finally {
+      await fetchWithHost('/__test/lookup/release', APEX)
+    }
+    const { latest } = JSON.parse((await pending).body) as SeaLeakSummary
+    const sample = latest!.hosts.find(report => report.host === hostOf('gullhaven'))!.checks.find(check => check.id === 'cookie')!
+    expect(sample.status, sample.detail).toBe('pass')
+    expect(sample.detail).not.toContain(port.host)
+    expect(latest!.hosts.map(report => report.host)).not.toContain(port.host)
+    expect(latest!.passed).toBe(true)
   })
 })
