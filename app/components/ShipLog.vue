@@ -10,21 +10,7 @@ const { locale } = useI18n()
 const { data: tide } = useNuxtData<TideObservation>('tide')
 const open = ref(false)
 
-// An unknown host is answered with a 404 before any route runs, the leak
-// report's included, so there is nothing to check there.
-const checksLeaks = computed(() => tenancy.value?.state !== 'unknown')
-
-const { data: report, status, execute } = useFetch('/api/leaks', {
-  server: false,
-  immediate: false,
-})
-
-const liveRender = computed(() => report.value?.checks.find(check => check.id === 'cache')?.tideRenderId)
-
-watch(open, (isOpen) => {
-  if (isOpen && checksLeaks.value)
-    execute()
-})
+const apex = originFor(useRequestURL(), useAppConfig().seaRoot)
 
 function matchedBy(value: Tenancy): string {
   if (value.state === 'tenant')
@@ -60,30 +46,10 @@ const rows = computed(() => {
     return []
   return [
     { label: 'Host', value: value.host ?? 'None', guide: '/guide/resolving-tenants#host-normalisation' },
-    { label: 'State', value: value.state, guide: '/guide/resolving-tenants#outcomes' },
-    { label: 'Matched by', value: matchedBy(value), guide: '/guide/resolving-tenants#known-tenants' },
-    {
-      label: 'Port',
-      value: tenant.value
-        ? `${tenant.value.public.name} (${tenant.value.id})`
-        : isOperatorHost(value) ? 'None: the operator host is no port' : 'None',
-      guide: '/guide/tenant-data',
-    },
-    ...(value.state === 'tenant'
-      ? [{
-          label: 'Address',
-          value: value.isPrimary ? 'Primary' : 'Alias',
-          guide: '/guide/resolving-tenants#primary-hosts' as const,
-        }]
-      : []),
-    ...(value.state === 'unknown'
-      ? []
-      : [
-          { label: 'Canonical site', value: site.url, guide: '/guide/site-config' as const },
-          { label: 'Page language', value: PORT_LANGUAGES[locale.value], guide: '/recipes/i18n#one-locale-per-tenant' as const },
-        ]),
-    { label: 'Lookup resolver', value: describeLookup(value), guide: '/guide/lookup-resolver#caching' },
-    { label: 'Route scope', value: route.meta.tenancy ? `"${route.meta.tenancy}" from definePageMeta` : 'No page scope', guide: '/guide/route-scoping' },
+    { label: 'Tenant ID', value: value.tenantId ?? 'None', guide: '/guide/tenant-data' },
+    { label: 'Matched by', value: value.state === 'tenant' ? matchedBy(value) : value.state, guide: '/guide/resolving-tenants#outcomes' },
+    { label: 'Language', value: PORT_LANGUAGES[locale.value], guide: '/recipes/i18n#one-locale-per-tenant' },
+    { label: 'Route scope', value: route.meta.tenancy ?? 'No page scope', guide: '/guide/route-scoping' },
   ] satisfies { label: string, value: string, guide: `/${string}` }[]
 })
 </script>
@@ -93,7 +59,7 @@ const rows = computed(() => {
     v-model:open="open"
     title="Ship's log"
     description="How this page reached you, and what keeps the ports apart."
-    :ui="{ content: 'max-w-xl', body: 'space-y-8' }"
+    :ui="{ content: 'max-w-xl', body: 'space-y-5' }"
   >
     <UButton
       icon="i-lucide-book-open"
@@ -104,168 +70,112 @@ const rows = computed(() => {
     />
 
     <template #body>
-      <section
-        v-if="route.name === 'tides' && tide"
-        aria-labelledby="ship-log-tide"
-        class="space-y-3 text-sm"
-      >
-        <h3
-          id="ship-log-tide"
-          class="text-base font-semibold text-highlighted"
+      <dl class="divide-y divide-default text-sm">
+        <div
+          v-for="row in rows"
+          :key="row.label"
+          class="grid grid-cols-[6rem_1fr] gap-3 py-1.5"
         >
-          Tide Report cache
-        </h3>
-        <dl class="grid grid-cols-[auto_1fr] gap-x-4 gap-y-2 rounded-md border border-default p-3">
           <dt class="text-muted">
-            Tenant ID
-          </dt>
-          <dd class="font-mono wrap-anywhere">
-            {{ tide.port }}
-          </dd>
-          <dt class="text-muted">
-            Requested host
-          </dt>
-          <dd class="font-mono wrap-anywhere">
-            {{ tide.host }}
-          </dd>
-          <dt class="text-muted">
-            Rendered at
-          </dt>
-          <dd>{{ tide.at.slice(0, 10) }} {{ tide.at.slice(11, 19) }} UTC</dd>
-          <dt class="text-muted">
-            Render ID
+            <a
+              :href="docsUrl(row.guide)"
+              class="hover:text-highlighted hover:underline"
+              target="_blank"
+              rel="noopener"
+            >{{ row.label }}</a>
           </dt>
           <dd
-            class="font-mono wrap-anywhere"
-            data-testid="tide-render"
+            class="wrap-anywhere"
+            :data-testid="`resolution-${row.label.toLowerCase().replaceAll(' ', '-')}`"
           >
-            {{ tide.id }}
+            {{ row.value }}
           </dd>
-        </dl>
-        <p
-          v-if="liveRender"
-          class="flex items-center gap-2 font-medium text-primary"
-          role="status"
-        >
-          <UIcon name="i-lucide-refresh-cw" />
-          {{ liveRender === tide.id ? 'The live check hit this render.' : 'The live check found a different render. Reload for the latest report.' }}
-        </p>
-        <p>
-          Reload within {{ TIDE_SWR_SECONDS }} seconds and look for the same ID.
-          After expiry, the first reader may still see this copy while Nitro draws the next one.
-          That’s stale-while-revalidate (SWR).
-        </p>
-        <p class="text-muted">
-          Each address gets its own copy, even on Farisle’s two hosts. A new owner at the same address
-          gets a new tenant ID and a separate cache. The page and its JSON payload refresh independently.
-        </p>
-      </section>
+        </div>
+      </dl>
 
-      <section aria-labelledby="ship-log-resolution">
-        <h3
-          id="ship-log-resolution"
-          class="mb-3 font-semibold text-highlighted"
-        >
-          How this request was resolved
-        </h3>
-        <dl class="divide-y divide-default rounded-md border border-default text-sm">
-          <div
-            v-for="row in rows"
-            :key="row.label"
-            class="grid grid-cols-[8rem_1fr] gap-3 px-3 py-2"
-          >
+      <template v-if="open && tenancy && tenancy.state !== 'unknown'">
+        <ShipLogTide
+          v-if="route.name === 'tides' && tide"
+          :tide="tide"
+        />
+        <ShipLogChecks />
+      </template>
+      <p
+        v-else-if="tenancy?.state === 'unknown'"
+        class="text-sm text-muted"
+      >
+        This host returns 404 before the check routes run.
+      </p>
+
+      <details
+        v-if="tenancy"
+        class="text-sm"
+      >
+        <summary class="cursor-pointer font-medium text-highlighted">
+          Resolver and canonical site
+        </summary>
+        <dl class="mt-2 space-y-2 wrap-anywhere">
+          <div>
             <dt class="text-muted">
+              State
+            </dt>
+            <dd>{{ tenancy.state }} · {{ matchedBy(tenancy) }}</dd>
+          </div>
+          <div v-if="tenancy.state === 'tenant'">
+            <dt class="text-muted">
+              Address
+            </dt>
+            <dd>{{ tenancy.isPrimary ? 'Primary' : 'Alias' }}</dd>
+          </div>
+          <div>
+            <dt>
               <a
-                :href="docsUrl(row.guide)"
-                class="hover:text-highlighted hover:underline"
+                :href="docsUrl('/guide/lookup-resolver#caching')"
+                class="text-muted hover:underline"
                 target="_blank"
                 rel="noopener"
-              >{{ row.label }}</a>
+              >Lookup resolver</a>
             </dt>
-            <dd
-              class="wrap-anywhere text-default"
-              :data-testid="`resolution-${row.label.toLowerCase().replaceAll(' ', '-')}`"
-            >
-              {{ row.value }}
-            </dd>
+            <dd>{{ describeLookup(tenancy) }}</dd>
+          </div>
+          <div v-if="tenancy.state !== 'unknown'">
+            <dt>
+              <a
+                :href="docsUrl('/guide/site-config')"
+                class="text-muted hover:underline"
+                target="_blank"
+                rel="noopener"
+              >Canonical site</a>
+            </dt>
+            <dd>{{ site.url }}</dd>
           </div>
         </dl>
-        <template v-if="tenant">
-          <p class="mt-4 mb-2 text-sm text-muted">
-            The port's public data, as the page payload carries it:
-          </p>
-          <pre class="overflow-x-auto rounded-md bg-elevated p-3 text-xs">{{ tenant.public }}</pre>
-        </template>
-      </section>
-
-      <section aria-labelledby="ship-log-leaks">
-        <div class="mb-3 flex items-center justify-between gap-4">
-          <h3
-            id="ship-log-leaks"
-            class="font-semibold text-highlighted"
-          >
-            Leak report
-          </h3>
-          <UButton
-            v-if="checksLeaks"
-            icon="i-lucide-refresh-cw"
-            label="Check again"
-            color="neutral"
-            variant="ghost"
-            size="xs"
-            :loading="status === 'pending'"
-            @click="execute()"
-          />
-        </div>
-        <p
-          v-if="!checksLeaks"
-          class="text-sm text-muted"
-        >
-          This host is no port and not the apex, so it is turned away before any page or API route runs. There is nothing here to leak.
-        </p>
-        <p
-          v-else-if="status === 'error'"
-          class="text-sm text-error"
-        >
-          The leak report could not run.
-        </p>
-        <ul
-          v-else-if="report"
-          class="space-y-3"
-          data-testid="leak-report"
-        >
-          <li
-            v-for="check in report.checks"
-            :key="check.id"
-            class="flex gap-3 text-sm"
-            :data-check="check.id"
-            :data-status="check.status"
-          >
-            <UIcon
-              :name="LEAK_STATUS[check.status].icon"
-              :class="['mt-0.5 size-5 shrink-0', LEAK_STATUS[check.status].color]"
-              :aria-label="LEAK_STATUS[check.status].label"
-            />
-            <div>
-              <a
-                :href="docsUrl(LEAK_CHECKS[check.id].guide)"
-                class="font-medium text-highlighted hover:underline"
-                target="_blank"
-                rel="noopener"
-              >{{ LEAK_CHECKS[check.id].title }}</a>
-              <p class="wrap-anywhere text-muted">
-                {{ check.detail }}
-              </p>
-            </div>
-          </li>
-        </ul>
-        <p
-          v-else
-          class="text-sm text-muted"
-        >
-          Checking…
-        </p>
-      </section>
+      </details>
+      <details
+        v-if="tenant"
+        class="text-sm"
+      >
+        <summary class="cursor-pointer font-medium text-highlighted">
+          Public tenant data
+        </summary>
+        <pre class="mt-2 overflow-x-auto rounded-md bg-elevated p-3 text-xs">{{ tenant.public }}</pre>
+      </details>
+      <div class="flex flex-wrap gap-x-5 gap-y-2 border-t border-default pt-4 text-sm">
+        <a
+          :href="`${apex}/how-it-works`"
+          class="underline underline-offset-4"
+        >How it works</a>
+        <a
+          :href="docsUrl('/guide/resolving-tenants')"
+          class="underline underline-offset-4"
+          target="_blank"
+          rel="noopener"
+        >Nuxt Tenancy guides</a>
+        <a
+          :href="`${apex}/leaks`"
+          class="underline underline-offset-4"
+        >Full leak report</a>
+      </div>
     </template>
   </USlideover>
 </template>

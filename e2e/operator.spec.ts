@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test'
-import { expect, test, openShipsLog } from './fixtures'
+import { expect, test, openShipsLog, runLiveChecks } from './fixtures'
 import { port } from '../playwright.config'
 import type { FoundingRequest, FoundingResponse } from '../shared/types/harbour-office'
 import type { OperatorResponse } from '../shared/types/operator'
@@ -97,11 +97,12 @@ test('shows every port on the operator host, and the cache numbers move as a fou
 
   // The ship's log: a reserved subdomain, no port, and the lookup resolver never asked.
   await openShipsLog(page)
-  await expect(page.getByTestId('resolution-matched-by')).toHaveText(`The root domain localhost, with harbourmaster as a reserved subdomain`)
-  await expect(page.getByTestId('resolution-port')).toHaveText('None: the operator host is no port')
-  await expect(page.getByTestId('resolution-lookup-resolver')).toHaveText('Not asked: a reserved subdomain never reaches a resolver')
+  await expect(page.getByTestId('resolution-matched-by')).toHaveText('reserved')
+  await expect(page.getByTestId('resolution-tenant-id')).toHaveText('None')
+  await page.getByText('Resolver and canonical site').click()
+  await expect(page.getByText('Not asked: a reserved subdomain never reaches a resolver')).toBeVisible()
   await expect(page.getByTestId('resolution-route-scope')).toHaveText('No page scope')
-  const report = page.getByTestId('leak-report')
+  const report = await runLiveChecks(page)
   for (const check of ['cache', 'payload', 'cookie', 'ledger', 'sitemap', 'image'])
     await expect(report.locator(`[data-check="${check}"]`)).toHaveAttribute('data-status', 'pass')
 })

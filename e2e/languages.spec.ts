@@ -2,7 +2,7 @@ import type { Page } from '@playwright/test'
 import type { FoundingRequest, FoundingResponse } from '../shared/types/harbour-office'
 import { freeAnchorages } from '../shared/utils/harbour-office'
 import { PORT_NAME_HEADS, PORT_NAME_TAILS } from '../shared/utils/port-names'
-import { expect, test, translator, hydrated, openShipsLog } from './fixtures'
+import { expect, test, translator, hydrated, openShipsLog, runLiveChecks } from './fixtures'
 import { port } from '../playwright.config'
 
 const apex = `http://localhost:${port}`
@@ -92,8 +92,10 @@ test('speaks German on a German port from the first paint, and French once the s
   // The ship's log stays English: it is for developers, and links to English guides.
   await openShipsLog(page)
   await expect(page.getByText('Deutsch', { exact: true })).toBeVisible()
+  await page.getByText('Resolver and canonical site').click()
   await expect(page.getByText(kelpford, { exact: true })).toBeVisible()
-  await expect(page.getByTestId('leak-report').locator('[data-check="cache"]')).toHaveAttribute('data-status', 'pass')
+  const report = await runLiveChecks(page)
+  await expect(report.locator('[data-check="cache"]')).toHaveAttribute('data-status', 'pass')
   await page.keyboard.press('Escape')
 
   // Sailing to Tidemoor switches the interface to French.

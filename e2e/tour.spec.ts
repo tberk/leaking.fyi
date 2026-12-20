@@ -27,7 +27,7 @@ test('compares public pages from the chart and keeps the tour open for optional 
     const quay = await visit(name, id)
     await expect(quay.locator('html')).toHaveAttribute('lang', language)
     await openShipsLog(quay)
-    await expect(quay.getByTestId('resolution-port')).toHaveText(`${name} (${id})`)
+    await expect(quay.getByTestId('resolution-tenant-id')).toHaveText(id)
     await quay.close()
 
     const report = await visit(`${name} tides`, id, '/tides')

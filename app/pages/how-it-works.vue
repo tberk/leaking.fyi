@@ -58,7 +58,7 @@ const tenancy = useTenancy()`"
     >
       Both addresses serve <code>/</code>. The host selects the tenant.
       Saltwick has an orange flag and speaks English. Gullhaven has a teal flag and speaks Dutch.
-      Find <code>saltwick</code> and <code>gullhaven</code> in the log’s Port row.
+      Find <code>saltwick</code> and <code>gullhaven</code> in the log’s Tenant ID row.
     </TourExample>
 
     <TourExample

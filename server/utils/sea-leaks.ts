@@ -1,4 +1,4 @@
-import type { SeaLeakRun, SeaLeakSummary } from '../../shared/types/leaks'
+import type { HostLeakResult, SeaLeakRun, SeaLeakSummary } from '../../shared/types/leaks'
 import type { RandomIndex } from '../../shared/utils/captain-names'
 import { cryptoRandomIndex } from '../../shared/utils/captain-names'
 import { FARISLE_DOMAIN, OPERATOR_SUBDOMAIN, SEA_ROOT_DOMAIN } from '../../shared/utils/hosts'
@@ -108,14 +108,14 @@ export function createSeaProbe(hosts: readonly SeaHost[], root: string, request?
 }
 
 /** Concurrent callers share the same sea-wide run. */
-export function runSeaLeakCheck(): Promise<SeaLeakRun> {
-  running ??= run().finally(() => {
+export function runSeaLeakCheck(source: SeaLeakRun['source'] = 'scheduled'): Promise<SeaLeakRun> {
+  running ??= run(source).finally(() => {
     running = null
   })
   return running
 }
 
-async function run(): Promise<SeaLeakRun> {
+async function run(source: SeaLeakRun['source']): Promise<SeaLeakRun> {
   const canaries = listCanaries()
   const startedAt = new Date().toISOString()
   const root = useAppConfig().seaRoot
@@ -132,6 +132,7 @@ async function run(): Promise<SeaLeakRun> {
   }
   const result: SeaLeakRun = {
     build: currentBuild(),
+    source,
     startedAt,
     finishedAt: new Date().toISOString(),
     passed: hosts.every(report => report.checks.every(check => check.status !== 'fail')),
@@ -150,6 +151,29 @@ function currentBuild(): string {
   return useRuntimeConfig().app.buildId
 }
 
+// Allow the next ten-minute run time to finish before marking a check overdue.
+const MAX_CHECK_AGE_MS = 20 * 60 * 1000
+
+/** Reading the log must never start a run, even on a fresh deployment. */
+export async function latestHostResult(host: string, port: string | null): Promise<HostLeakResult> {
+  const run = await useStorage('leaks').getItem<SeaLeakRun>(LATEST_KEY)
+  if (!run)
+    return { status: 'missing' }
+  if (run.build !== currentBuild())
+    return { status: 'outdated', checkedAt: run.finishedAt }
+
+  const report = run.hosts.find(entry => entry.host === host)
+  if (!report)
+    return { status: 'missing' }
+  if (report.port !== port)
+    return { status: 'previous-owner' }
+
+  const age = Date.now() - Date.parse(report.checkedAt)
+  if (!Number.isFinite(age) || age < 0 || age >= MAX_CHECK_AGE_MS)
+    return { status: 'outdated', checkedAt: report.checkedAt }
+  return { status: 'current', report, source: run.source }
+}
+
 /**
  * The latest run and the latest that failed. The latest run must be one of
  * this build: when there is none yet, or the one kept was made by an earlier
@@ -160,7 +184,7 @@ function currentBuild(): string {
 export async function getSeaLeakSummary(): Promise<SeaLeakSummary> {
   const storage = useStorage('leaks')
   const kept = await storage.getItem<SeaLeakRun>(LATEST_KEY)
-  const latest = kept?.build === currentBuild() ? kept : await runSeaLeakCheck()
+  const latest = kept?.build === currentBuild() ? kept : await runSeaLeakCheck('on-demand')
   const lastFailure = await storage.getItem<SeaLeakRun>(LAST_FAILURE_KEY)
   return { latest, lastFailure }
 }
