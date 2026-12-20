@@ -6,7 +6,7 @@
  * finds no day to turn. The captains' table never waits for it, as it reads
  * captains still on yesterday too.
  */
-export default defineTask({
+export default defineScheduledTask({
   meta: {
     name: 'captains:rollover',
     description: 'Keeps the day\'s scores, starts a new day for every captain and removes long-idle ones',

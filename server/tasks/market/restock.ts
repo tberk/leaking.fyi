@@ -7,7 +7,7 @@ import { utcDay } from '../../../shared/utils/captains'
  * earlier days. There is no request, so each port's work runs inside
  * `runWithTenant()`, which scopes its tenant storage and cached functions.
  */
-export default defineTask({
+export default defineScheduledTask({
   meta: {
     name: 'market:restock',
     description: 'Moves every port\'s stock back towards normal',

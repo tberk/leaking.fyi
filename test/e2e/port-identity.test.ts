@@ -41,6 +41,7 @@ describe('a new owner at the same hostname', async () => {
     expect(readCanonical(page.body)).toBe(`https://${host}/`)
     expect(page.headers['x-robots-tag']).toMatch(/^noindex/)
     expect(JSON.parse(bootstrap.body).site).toMatchObject({ defaultLocale: language, indexable: false })
+    expect(robots.headers['cache-control']).toBe('no-store')
     expect(robots.body).toMatch(/^Disallow:\s*\/\s*$/m)
     expect(xml.headers['cache-control']).toContain('no-store')
     expect(readSitemapLocs(xml.body)).toEqual([`https://${host}/`, `https://${host}/tides`])
@@ -52,8 +53,10 @@ describe('a new owner at the same hostname', async () => {
     const png = await fetchWithHost(path, host)
     expect(png.status).toBe(200)
     expect(png.headers['content-type']).toBe('image/png')
+    expect(png.headers['cache-control']).toBe('no-store')
     expect(png.headers['x-og-cache']).toBe('MISS')
     const warm = await fetchWithHost(path, host)
+    expect(warm.headers['cache-control']).toBe('no-store')
     expect(warm.headers['x-og-cache']).toBe('HIT')
     expect(warm.bytes.equals(png.bytes)).toBe(true)
     return { body: page.body, path, generated }

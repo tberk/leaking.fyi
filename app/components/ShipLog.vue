@@ -44,7 +44,7 @@ function matchedBy(value: Tenancy): string {
  */
 function describeLookup(value: Tenancy): string {
   if (value.state === 'tenant' && value.source === 'lookup')
-    return 'Used: a founded port, read from the database and kept in memory for a minute'
+    return 'Used: a founded port, read from the database and kept in memory'
   if (value.state === 'tenant')
     return 'Not asked: a static address matched'
   if (value.state === 'reserved')

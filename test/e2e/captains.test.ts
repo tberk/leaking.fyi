@@ -302,3 +302,16 @@ describe('the database file', async () => {
     }
   })
 })
+
+describe('prepared database health', async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'leaking-fyi-e2e-'))
+  const path = join(dir, 'missing.db')
+  await setupApp({ runtimeConfig: { database: { path, requirePrepared: true } } })
+  afterAll(() => rmSync(dir, { recursive: true, force: true }))
+
+  it('keeps failing health checks without creating a replacement', async () => {
+    for (let attempt = 0; attempt < 2; attempt++)
+      expect((await fetchWithHost('/healthz', '127.0.0.1')).status).toBe(503)
+    expect(existsSync(path)).toBe(false)
+  })
+})

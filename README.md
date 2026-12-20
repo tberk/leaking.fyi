@@ -55,7 +55,7 @@ One Nuxt app serves the whole game with [Nuxt Tenancy 0.7.0](nuxt.config.ts). In
 
 [Sitemap filtering](server/plugins/sitemap-scope.ts) runs per request. Sitemap caching and automatic locale maps are disabled. The apex and `www` list chart pages on the apex. Ports list only `/` and `/tides` on their primary address. Founded ports and the operator still serve XML, but block indexing in their pages, headers and `robots.txt`.
 
-A quay’s signed image URL includes its flag and durable ID. The [image hook](server/plugins/port-images.ts) checks both against the current founding before a cache hit. The origin refuses an old image after a flag change or hostname handover. External copies still need purging.
+A quay’s signed image URL includes its flag and durable ID. The [image hook](server/plugins/port-images.ts) checks both against the current founding before a cache hit. The origin refuses an old image after a flag change or hostname handover. On founded ports the origin keeps its checked image cache and sends `Cache-Control: no-store` on image hits, misses and `robots.txt`. Purge older external copies and [verify cache bypass](docs/proxy.md).
 
 **Watch a cache hit.** Open [Saltwick’s local report](http://saltwick.localhost:3000/tides) and the ship’s log. Reload within 60 seconds of the observation. The render ID stays the same. After expiry, the first reader can still see that copy while Nitro refreshes it. Choose **Check again** to compare the live entry with the open document. Compare [Gullhaven](http://gullhaven.localhost:3000/tides) for a different owner. In the production build, both Farisle addresses share one port ID and have separate render IDs.
 
@@ -63,7 +63,7 @@ The [tenant-only rule](nuxt.config.ts) applies to `/tides` and Nuxt’s generate
 
 The [handover test](test/e2e/port-identity.test.ts) lets a previous owner’s request finish after a new port claims the same name. The new ID selects fresh entries, even with the old payload still warm. In a real handover, drain outstanding work, invalidate lookups on every instance and purge external caches. A CDN cannot see a change in the port ID.
 
-**Follow a link.** The server calls `getTenantUrl` with a configured port or a current SQLite row. The [directory](server/utils/ports.ts) returns the URL, ID and public fields. Fees, demand, charter and leak canaries stay under `private`. [Redirects](server/middleware/port-homes.ts) accept only HTML GET and HEAD requests, discard queries and leave ticket requests alone. Farisle’s alias uses `getVerifiedPrimaryUrl` to check ownership first.
+**Follow a link.** The server calls `getTenantUrl` with a configured port or a current SQLite row. The [directory](server/utils/ports.ts) returns the URL, ID and public fields. Fees, demand, charter and leak canaries stay under `private`. [Redirects](server/middleware/port-homes.ts) apply only to HTML GET and HEAD requests. They accept both `/market` and `/market/`, discard queries and exclude ticket requests. Farisle’s alias uses `getVerifiedPrimaryUrl` to check ownership first.
 
 **Follow a session.** Each port issues its own [host-only signed cookie](server/utils/captain-session.ts) bound to its hostname and durable ID. When you sail, the browser carries a [single-use ticket](server/utils/docking-tickets.ts) to the destination’s `/dock`. That port has one minute to exchange it for a local session. Only docked captains can see market prices and stock. The [server-rendered market](server/plugins/port-market.ts) uses `tenantFetch` for the same port’s API. The [restock task](server/tasks/market/restock.ts) uses `runWithTenant` to work with the same storage and cached daily prices outside a request.
 
@@ -92,30 +92,36 @@ See [Contributing](CONTRIBUTING.md) for tests, migrations and the economy simula
 
 ## Configuration
 
-Set these variables at runtime. The [Docker image](Dockerfile) listens on port 3000. Mount a volume at `/app/data` to persist data. The [leak checks](server/utils/sea-leaks.ts) send the same HTTPS scheme as a production visitor so they exercise the same entries. The [HTTPS proxy](docs/proxy.md) must preserve `Host`, remove **every** `X-Forwarded-Host` and set one `X-Forwarded-Proto: https`. Check XML through the proxy as well as in the report.
+Run **one server process**. Jobs, locks and lookup caches are local to it. Stop the old instance before starting another against the same volume. See the [deployment runbook](docs/deployment.md) for a staged reset and rollback.
+
+Set these variables at runtime. Keep secrets out of build arguments and image layers. The [Docker image](Dockerfile) listens on port 3000. Mount a volume at `/app/data` to persist data. The [leak checks](server/utils/sea-leaks.ts) send the same HTTPS scheme as a production visitor so they exercise the same entries. The [HTTPS proxy](docs/proxy.md) must preserve `Host`, remove **every** `X-Forwarded-Host` and set one `X-Forwarded-Proto: https`. Check XML through the proxy as well as in the report.
 
 | Variable | Purpose and production default |
 | --- | --- |
 | `NUXT_SEA_SECRET` | Supply at least 32 characters for sessions, tickets and daily prices and events. Also serves as Nuxt’s signing secret unless you set `NUXT_APP_SECRET`. |
 | `NUXT_DATABASE_PATH` | SQLite file, defaults to `data/ports.db`. |
+| `NUXT_DATABASE_REQUIRE_PREPARED` | Set to `true` for a pre-migrated file. Missing files, empty or incompatible journals and unreadable tables fail health checks. Defaults to `false` for automatic creation and migration. |
+| `NUXT_JOBS_ENABLE_FILE` | Optional path to a regular file. When configured, all four [scheduled tasks](server/utils/jobs.ts) pause while it is absent. Leave unset for normal scheduling. |
 | `NUXT_LEAK_RUNS_DIR` | Leak reports, defaults to `data/leak-runs`. |
 | `NUXT_HARBOUR_OFFICE_CLOSED` | Set to `true` to stop new ports from opening. Existing ports stay open. |
 
-For tests, set either storage path to `:memory:`. Use `NUXT_SEA_SEED_DAY=YYYY-MM-DD` to repeat prices, events and rumours. Set `NUXT_SEA_EVENT` to `none` or pin a festival, storm or blockade with a value like `blockade:foamwell`.
+For tests, leave prepared mode off and set either storage path to `:memory:`. Use `NUXT_SEA_SEED_DAY=YYYY-MM-DD` to repeat prices, events and rumours. Set `NUXT_SEA_EVENT` to `none` or pin a festival, storm or blockade with a value like `blockade:foamwell`.
 
 ## Starting with a fresh database
 
 This schema starts with the eight seeded ports. The server refuses databases that used port names as IDs. Keep that file, its application image and its leak reports together for rollback.
 
-For a reset, stop writes and jobs and take a consistent SQLite backup. From a checkout with dependencies installed, run the following command with the backup path, a **new** file path and the UTC cutover time. The timestamp below is an example.
+For a new installation, start with the defaults and a runtime secret. No preparation command or marker is needed.
+
+For a 0.6 reset, block all traffic, drain work, stop the old server and take a consistent SQLite backup. From a checkout with dependencies installed, run the following command with the backup path, a **new** file path and the UTC cutover time. The timestamp below is an example.
 
 ```sh
-pnpm db:prepare .data/backup.db .data/ports.db 2026-12-19T13:00:00Z
+pnpm db:prepare .data/backup.db .data/ports.db 2026-12-19T13:00:00.123Z
 ```
 
-The [preparation script](scripts/prepare-database.ts) reads the backup in read-only mode. Active names rest for 30 days from cutover. Retired names keep their original expiry. Only unexpired reservations carry over. The command refuses to overwrite an existing destination.
+The [preparation script](scripts/prepare-database.ts) opens the backup read-only and checks all eight migration hashes and times. Use a UTC timestamp ending in `Z` with whole seconds or three fractional digits. It must be at or after every founding and retirement and no later than the preparation clock. Active names rest for 30 days from cutover. Retired names keep their original expiry. Only unexpired reservations carry over. The command refuses to overwrite an existing destination.
 
-Before starting the server, point `NUXT_DATABASE_PATH` at the prepared file and `NUXT_LEAK_RUNS_DIR` at a fresh directory. The server rejects all 0.6 sessions and tickets even if the secret stays the same. Players must sign on again and found new ports to get dashboard access.
+Before starting the server, set `NUXT_DATABASE_REQUIRE_PREPARED=true`, point `NUXT_DATABASE_PATH` at the prepared file and `NUXT_LEAK_RUNS_DIR` at a fresh directory. Set `NUXT_JOBS_ENABLE_FILE` to an absent path on the volume until acceptance. HTTP requests and tasks already in progress can still write while the scheduler is paused. The server rejects all 0.6 sessions and tickets even if the secret stays the same. Players must sign on again and found new ports to get dashboard access.
 
 ## License
 

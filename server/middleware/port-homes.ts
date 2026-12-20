@@ -36,7 +36,8 @@ export default defineEventHandler(async (event) => {
   if (!legacy && !alias)
     return
 
-  const path = legacy ? pathname.slice('/calmcove'.length) || '/' : pathname
+  const requested = legacy ? pathname.slice('/calmcove'.length) || '/' : pathname
+  const path = requested === '/market/' ? '/market' : requested
   if (!legacy && path !== '/' && path !== '/market')
     return
 
