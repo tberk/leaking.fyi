@@ -41,6 +41,7 @@ test('keeps navigation and the ship’s log within reach on a narrow phone', asy
     }
     await expect(header.getByRole('button', { name: 'Ship\'s log' })).toBeInViewport({ ratio: 1 })
     expect(await header.evaluate(el => el.scrollWidth)).toBe(320)
+    expect(await page.evaluate(() => document.documentElement.scrollWidth), url).toBe(320)
     await openShipsLog(page)
     await expect(page.getByTestId('resolution-host')).toHaveText(new URL(url).hostname)
   }

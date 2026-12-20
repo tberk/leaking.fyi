@@ -58,7 +58,9 @@ function formatTime(iso: string): string {
         data-testid="leaks-verdict"
       />
 
-      <div class="mt-8 overflow-x-auto">
+      <!-- Relative, so the scroll box also clips the cells' absolutely
+           positioned screen-reader labels, which would otherwise widen the page. -->
+      <div class="relative mt-8 overflow-x-auto">
         <table class="w-full min-w-xl text-left text-sm">
           <thead class="border-b border-default text-muted">
             <tr>
