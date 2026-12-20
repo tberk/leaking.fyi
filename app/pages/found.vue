@@ -271,17 +271,20 @@ async function found() {
           :disabled="busy || !ready"
           block
         />
-        <p class="text-sm text-muted">
-          You become its harbour master on this browser, with a cookie of its host alone. Lose it, and the port stays, but
-          no one runs it.
-        </p>
-        <p
-          class="text-sm text-muted"
-          data-testid="found-abandonment"
+        <aside
+          aria-label="After founding"
+          class="space-y-3 rounded-lg bg-elevated/60 p-4 text-sm text-muted"
         >
-          A port where no ship trades for 24 hours is abandoned: it goes from the chart, its host turns into uncharted
-          waters, and its name rests for 30 days.
-        </p>
+          <p>
+            <strong class="font-medium text-highlighted">Harbour master.</strong>
+            A cookie for this port alone makes you harbour master in this browser. Lose the cookie and the port stays, but no one runs it.
+          </p>
+          <p data-testid="found-abandonment">
+            <strong class="font-medium text-highlighted">Abandonment.</strong>
+            A port where no ship trades for 24 hours is abandoned. It leaves the chart, its host returns to uncharted waters
+            and its name rests for 30 days.
+          </p>
+        </aside>
       </div>
     </form>
   </UContainer>

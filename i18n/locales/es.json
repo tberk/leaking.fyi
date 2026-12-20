@@ -122,7 +122,7 @@
     "founded": "Fundado en la capitanía.",
     "market": {
       "title": "El mercado",
-      "text": "Los precios, las existencias y la tasa portuaria solo se dan a un barco atracado aquí, en el mercado. Un capitán cuyo barco esté aquí encontrará la entrada más arriba."
+      "text": "Atraca aquí y abre el mercado desde el panel del capitán para ver los precios, las existencias y la tasa portuaria."
     }
   },
   "harbourMaster": {

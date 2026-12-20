@@ -1,0 +1,88 @@
+import type { Locator } from '@playwright/test'
+import { port } from '../playwright.config'
+import { expect, hydrated, test } from './fixtures'
+
+const apex = `http://localhost:${port}`
+const ports = ['saltwick', 'gullhaven', 'tidemoor', 'brinmouth', 'kelpford', 'foamwell', 'farisle', 'calmcove']
+
+// The old compass had blue computed styles but rendered a yellow-green
+// streak across its horizontal points at some scales. Check the paint.
+async function expectBlueCompass(compass: Locator) {
+  const png = await compass.screenshot()
+  const colours = await compass.page().evaluate(async (base64) => {
+    const image = new Image()
+    image.src = `data:image/png;base64,${base64}`
+    await image.decode()
+    const canvas = document.createElement('canvas')
+    canvas.width = image.width
+    canvas.height = image.height
+    const context = canvas.getContext('2d')!
+    context.drawImage(image, 0, 0)
+    // Only sample the two horizontal points. A new port's flag can reach
+    // the corners of the bounding box outside the compass.
+    const { data } = context.getImageData(0, image.height * 0.4, image.width, image.height * 0.35)
+    let blue = 0
+    let yellowGreen = 0
+    for (let i = 0; i < data.length; i += 4) {
+      if (data[i + 2]! - data[i]! > 80)
+        blue++
+      if (data[i + 1]! - data[i + 2]! > 20)
+        yellowGreen++
+    }
+    return { blue, yellowGreen }
+  }, png.toString('base64'))
+  expect(colours.blue).toBeGreaterThan(0)
+  expect(colours.yellowGreen).toBe(0)
+}
+
+for (const colorScheme of ['light', 'dark'] as const) {
+  for (const width of [360, 1280]) {
+    test(`chart and harbour office fit at ${width}px in ${colorScheme} mode`, async ({ page }) => {
+      await page.emulateMedia({ colorScheme })
+      await page.setViewportSize({ width, height: 800 })
+      for (const path of ['/', '/found']) {
+        await page.goto(apex + path)
+        await hydrated(page)
+        const chart = page.getByRole('group', { name: /^The sea chart/ })
+        await expectBlueCompass(chart.getByTestId('sea-map-compass'))
+        expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width)
+        if (path === '/') {
+          await chart.getByRole('link', { name: /^Saltwick/ }).click({ trial: true })
+          continue
+        }
+        const notes = page.getByRole('complementary', { name: 'After founding' })
+        await expect(notes).toContainText('cookie')
+        await expect(notes.getByTestId('found-abandonment')).toContainText('24 hours')
+        // Pick a free anchorage immediately south of Kelpford.
+        const spot = chart.getByTestId('sea-map-anchorages').locator('circle[cy="180"]:is([cx="380"], [cx="420"], [cx="460"], [cx="500"])').first()
+        const box = (await spot.boundingBox())!
+        await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2)
+        const marker = chart.getByTestId('sea-map-planned')
+        await expect(marker).toHaveAttribute('data-chart-x', (await spot.getAttribute('cx'))!)
+        await expect(marker).toHaveAttribute('data-chart-y', (await spot.getAttribute('cy'))!)
+        const goods = (await chart.locator('[data-chart-port="kelpford"] text').last().boundingBox())!
+        const name = (await marker.locator('text').boundingBox())!
+        expect(name.y).toBeGreaterThan(goods.y + goods.height)
+      }
+    })
+
+    test(`quay scenes leave the controls clear at ${width}px in ${colorScheme} mode`, async ({ page }) => {
+      await page.emulateMedia({ colorScheme })
+      await page.setViewportSize({ width, height: 800 })
+      for (const id of ports) {
+        await page.goto(`http://${id}.localhost:${port}/`)
+        await hydrated(page)
+        await expect(page.getByTestId('captain-offer')).toBeVisible()
+        const scene = page.getByTestId('quay-scene')
+        await expect(scene).toBeInViewport({ ratio: 1 })
+        await expect(scene).toHaveAttribute('aria-hidden', 'true')
+        expect(await page.evaluate(() => document.documentElement.scrollWidth), id).toBe(width)
+        const art = (await scene.boundingBox())!
+        for (const control of [page.locator('a[href="/tides"]'), page.getByTestId('captain-ashore')]) {
+          const box = (await control.boundingBox())!
+          expect(box.x + box.width <= art.x || box.y + box.height <= art.y || box.y >= art.y + art.height, id).toBe(true)
+        }
+      }
+    })
+  }
+}
