@@ -20,13 +20,17 @@ defineOgImage('Sea', { flag: flag.value, portId: props.port.id })
 <template>
   <div>
     <div
-      class="h-2 bg-(--flag)"
+      class="h-1 bg-(--flag)"
       aria-hidden="true"
     />
-    <UContainer class="grid max-w-6xl grid-cols-1 gap-y-4 py-5 sm:gap-y-6 sm:py-12 lg:grid-cols-[3fr_2fr] lg:gap-x-12">
+    <UContainer class="sea-width grid grid-cols-1 gap-y-4 py-5 sm:gap-y-6 sm:py-12 lg:grid-cols-[3fr_2fr] lg:gap-x-12">
       <div class="flex flex-col items-start gap-2 self-center sm:flex-row sm:items-center sm:justify-between lg:block">
         <div>
-          <p class="text-sm font-medium tracking-wide text-muted uppercase">
+          <p class="flex items-center gap-2 text-xs font-bold tracking-widest text-muted uppercase">
+            <UIcon
+              name="i-lucide-anchor"
+              class="size-4 text-(--flag)"
+            />
             {{ $t('quay.kicker') }}
           </p>
           <h1 class="mt-2 text-3xl font-bold text-highlighted sm:text-4xl">
@@ -50,7 +54,7 @@ defineOgImage('Sea', { flag: flag.value, portId: props.port.id })
       </div>
 
       <QuayScene
-        :port="port.id"
+        :port="port.public.founded ? undefined : port.id"
         class="mx-auto w-full max-w-64 sm:max-w-md"
       />
 
@@ -75,18 +79,17 @@ defineOgImage('Sea', { flag: flag.value, portId: props.port.id })
           >
             {{ $t('common.producedHere') }}
           </h2>
-          <ul class="mt-3 flex flex-wrap gap-2">
+          <ul class="mt-3 flex flex-wrap gap-3">
             <li
               v-for="good in port.public.produces"
               :key="good"
+              class="flex items-center gap-2.5 rounded-xl border border-default px-3 py-2 font-semibold"
             >
-              <UBadge
-                :icon="GOODS[good].icon"
-                :label="$t(`goods.${good}`)"
-                color="neutral"
-                variant="soft"
-                size="lg"
+              <TradeGood
+                :good="good"
+                class="size-10"
               />
+              {{ $t(`goods.${good}`) }}
             </li>
           </ul>
         </section>

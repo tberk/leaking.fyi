@@ -4,6 +4,8 @@
 
 One Nuxt app serves every port in this trading game. Each port is a tenant with its own market, language and ledger.
 
+Choose **Play at Saltwick** to start with 100 coins. You have 12 voyages each day to grow your balance. Pick a port on the illustrated map or switch to **List** to compare goods and addresses. On small screens, use **Enlarge map** to read the chart and pan between ports.
+
 ## Run locally
 
 Use Node.js 24.x (minimum 24.15.0) and the pnpm version pinned in [package.json](package.json). Run these commands from the repository root.
@@ -67,6 +69,12 @@ The [homepage](app/pages/index.vue) passes the tenant to the quay. With no tenan
 The [Tide Report](app/pages/tides.vue) requires a tenant, so [the apex returns 404](https://leaking.fyi/tides). Compare the logs on [Saltwick tides](https://saltwick.leaking.fyi/tides) and [Gullhaven tides](https://gullhaven.leaking.fyi/tides) without signing on. The render IDs differ. Reload one report within 60 seconds of its observation and the ID repeats.
 
 [Nuxt Tenancy](https://nuxt-tenancy.tberk.com) resolves hosts, enforces route scopes and separates tenant storage and cache entries. The game provisions ports, queries SQLite, authenticates captains and checks where each ship is docked before allowing a trade.
+
+## Artwork and motion
+
+The [homepage](app/components/SeaChart.vue) pairs an [animated seascape](app/components/SeaHero.vue) with the [interactive chart](app/components/SeaMap.vue). The chart, founding form and ship positions share the same coordinates. Port names and links come from the directory. The pause button stops the gulls, glints and passing boat. The site also respects reduced motion preferences.
+
+The [illustrations](public/art) were created with ImageGen and packaged as WebP files. The chart and quays share one illustration per seeded port. Player-founded ports use their own flag on a shared waterfront. Fontsource bundles Fraunces and DM Sans locally.
 
 ## Source guide
 

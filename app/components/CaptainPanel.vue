@@ -102,6 +102,7 @@ const cargo = computed(() => Object.entries(captain.value?.hold ?? {})
 
     <UCard
       v-else-if="captain"
+      class="paper-panel ring-0"
       data-testid="captain-aboard"
     >
       <template #header>
@@ -348,6 +349,7 @@ const cargo = computed(() => Object.entries(captain.value?.hold ?? {})
 
     <UCard
       v-else
+      class="paper-panel ring-0 sm:p-2"
       data-testid="captain-ashore"
     >
       <h2
@@ -364,7 +366,7 @@ const cargo = computed(() => Object.entries(captain.value?.hold ?? {})
         {{ $t('captain.signOn.name') }}
       </p>
       <p
-        class="text-xl font-bold text-highlighted sm:text-2xl"
+        class="font-display text-xl font-bold text-highlighted sm:text-3xl"
         aria-live="polite"
         data-testid="captain-offer"
       >
@@ -377,13 +379,13 @@ const cargo = computed(() => Object.entries(captain.value?.hold ?? {})
           color="neutral"
           variant="outline"
           size="sm"
-          class="min-h-9"
+          class="min-h-9 sm:px-4 sm:py-3 sm:text-base"
           :disabled="busy"
           @click="reroll"
         />
         <UButton
           icon="i-lucide-anchor"
-          class="min-h-9 justify-center max-sm:grow"
+          class="min-h-9 justify-center max-sm:grow sm:px-6 sm:py-3 sm:text-base"
           :ui="{ leadingIcon: 'hidden sm:block' }"
           :label="$t('captain.signOn.button')"
           :aria-label="$t('captain.signOn.action', { captain: name })"

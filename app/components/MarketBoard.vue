@@ -122,7 +122,7 @@ async function trade(quote: TradeRequest | null) {
     data-testid="market-board"
   >
     <dl class="grid grid-cols-2 gap-4 sm:grid-cols-4">
-      <div class="rounded-lg border border-default p-4">
+      <div class="rounded-lg bg-muted p-4">
         <dt class="text-sm text-muted">
           {{ $t('market.coins', { captain: captain.name }) }}
         </dt>
@@ -138,7 +138,7 @@ async function trade(quote: TradeRequest | null) {
           {{ captain.coins }}
         </dd>
       </div>
-      <div class="rounded-lg border border-default p-4">
+      <div class="rounded-lg bg-muted p-4">
         <dt class="text-sm text-muted">
           {{ $t('common.hold') }}
         </dt>
@@ -149,7 +149,7 @@ async function trade(quote: TradeRequest | null) {
           {{ unitsAboard(captain.hold) }} <span class="text-base font-normal text-muted">{{ $t('common.ofTotal', { total: captain.holdSize }) }}</span>
         </dd>
       </div>
-      <div class="rounded-lg border border-default p-4">
+      <div class="rounded-lg bg-muted p-4">
         <dt class="text-sm text-muted">
           {{ $t('market.fee') }}
         </dt>
@@ -160,7 +160,7 @@ async function trade(quote: TradeRequest | null) {
           {{ market.fee }} <span class="text-base font-normal text-muted">{{ $t('market.feeUnit', market.fee) }}</span>
         </dd>
       </div>
-      <div class="rounded-lg border border-default p-4">
+      <div class="rounded-lg bg-muted p-4">
         <dt class="text-sm text-muted">
           {{ $t('common.voyagesLeft') }}
         </dt>
@@ -263,15 +263,14 @@ async function trade(quote: TradeRequest | null) {
         <li
           v-for="{ good, max, invalid, buy, sell } in cards"
           :key="good.good"
-          class="flex flex-col gap-4 rounded-lg border border-default p-4"
+          class="paper-panel flex flex-col gap-4 p-4"
           :data-good="good.good"
         >
-          <div class="flex items-start justify-between gap-3">
-            <h3 class="flex items-center gap-2 text-lg font-semibold text-highlighted">
-              <UIcon
-                :name="GOODS[good.good].icon"
-                class="size-5 text-muted"
-                aria-hidden="true"
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <h3 class="flex items-center gap-3 font-display text-xl font-semibold text-highlighted">
+              <TradeGood
+                :good="good.good"
+                class="size-12"
               />
               {{ $t(`goods.${good.good}`) }}
             </h3>
@@ -283,7 +282,7 @@ async function trade(quote: TradeRequest | null) {
             />
           </div>
 
-          <dl class="grid grid-cols-4 gap-2 text-sm">
+          <dl class="flex flex-wrap justify-between gap-2 text-sm">
             <div>
               <dt class="text-muted">
                 {{ $t('market.buy') }}

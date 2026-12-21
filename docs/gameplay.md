@@ -2,7 +2,7 @@
 
 ## Your first voyage
 
-Choose **Play at Saltwick** on the [sea chart](https://leaking.fyi) or pick any port on the map.
+Choose **Play at Saltwick** on the [sea chart](https://leaking.fyi) or pick a port on the map. Switch to **List** to compare ports by their goods and addresses.
 
 1. **Sign on** at [Saltwick](https://saltwick.leaking.fyi) with a generated name. You start with 100 coins, an empty 20-unit hold and 12 voyages.
 2. **Buy salt** at the market. Saltwick produces it and Gullhaven wants it. Buying pushes the price up, so watch the total as you fill your hold.

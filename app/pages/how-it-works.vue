@@ -25,19 +25,21 @@ function portPage(id: string, path: '/tides' | '/market') {
 
 <template>
   <UContainer class="max-w-5xl py-8 sm:py-12">
-    <p class="text-sm font-medium text-sky-700 dark:text-primary">
-      Nuxt Tenancy · One-minute tour
-    </p>
-    <h1 class="mt-2 text-3xl font-bold text-highlighted sm:text-4xl">
-      How it works
-    </h1>
-    <p class="mt-3 max-w-2xl text-lg text-muted">
-      One Nuxt homepage serves every port. Try it in a starter or
-      <a
-        href="#game"
-        class="text-highlighted underline underline-offset-4"
-      >compare the live ports</a> without signing on.
-    </p>
+    <ChapterIntro illustration="instruments">
+      <p class="text-sm font-medium text-sky-700 dark:text-primary">
+        Nuxt Tenancy · One-minute tour
+      </p>
+      <h1 class="mt-2 text-3xl font-bold text-highlighted sm:text-4xl">
+        How it works
+      </h1>
+      <p class="mt-3 max-w-2xl text-lg text-muted">
+        One Nuxt homepage serves every port. Try it in a starter or
+        <a
+          href="#game"
+          class="text-highlighted underline underline-offset-4"
+        >compare the live ports</a> without signing on.
+      </p>
+    </ChapterIntro>
 
     <section
       aria-labelledby="starter"
