@@ -41,7 +41,11 @@ test('sails from port to port, docking on each host with a cookie of its own', a
   await expect(page.getByTestId('captain-voyages')).toHaveText('12 of 12')
   await expect(page.getByTestId('sea-map-ship')).toHaveAttribute('aria-label', 'Your ship, docked at Saltwick')
 
-  await page.getByRole('button', { name: 'Sail to Gullhaven' }).click()
+  const sail = page.getByRole('button', { name: 'Sail to Gullhaven' })
+  await expect(sail).toBeEnabled()
+  const chart = page.getByTestId('captain-ship').getByRole('group', { name: /ship/ })
+  expect((await sail.boundingBox())!.y).toBeLessThan((await chart.boundingBox())!.y)
+  await sail.click()
   // The ticket is swapped at /dock, which sends the browser on to the quay.
   await expect(page).toHaveURL(`${gullhaven}/`)
   await expect(page.locator('html')).toHaveAttribute('lang', 'nl')
@@ -200,6 +204,9 @@ test('refuses the 13th voyage of the day', async ({ page }) => {
   await expect(page.getByTestId('captain-voyages')).toHaveText('0 of 12')
   await expect(page.getByTestId('captain-ship')).toContainText('No voyages are left today.')
   await expect(page.getByRole('button', { name: 'Sail to Gullhaven' })).toBeDisabled()
+  await page.getByTestId('captain-market').click()
+  await expect(page.getByTestId('market-board')).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Sail', exact: true })).toHaveCount(0)
   expect((await page.request.post(`${saltwick}/api/voyage`, { data: { to: 'gullhaven' } })).status()).toBe(403)
 })
 

@@ -35,7 +35,7 @@ test('signs on at a port, and shows the captain there and on no other host', asy
   await expect(page.getByTestId('captain-coins')).toHaveText('100')
   await expect(page.getByTestId('captain-hold')).toHaveText('0 of 20 units')
   await expect(aboard).toContainText('The hold is empty.')
-  await expect(aboard).toContainText('Clear it, or open the game in another browser, and the captain is lost.')
+  await expect(aboard).not.toContainText('cookie')
 
   // The cookie is the host's alone: no Domain, so the browser keeps it to saltwick.localhost.
   const cookies = await context.cookies()
@@ -103,6 +103,11 @@ test('shows the cookie check passing on every host on /leaks', async ({ page }) 
 })
 
 test('leaves the sea, and can sign on again under a new name', async ({ page, context }) => {
+  const requests: string[] = []
+  page.on('request', (request) => {
+    if (request.url() === `${saltwick}/api/captain`)
+      requests.push(request.method())
+  })
   await page.goto(`${saltwick}/`)
   const name = await signOn(page)
 
@@ -118,4 +123,15 @@ test('leaves the sea, and can sign on again under a new name', async ({ page, co
   expect(await context.cookies()).toEqual([])
 
   await signOn(page)
+  expect(requests).toEqual(['GET', 'POST', 'DELETE', 'POST'])
+})
+
+test('recovers the current captain when another tab signs on first', async ({ page }) => {
+  await page.goto(`${saltwick}/`)
+  await expect(page.getByTestId('captain-offer')).toBeVisible()
+  const response = await page.request.post(`${saltwick}/api/captain`, { data: { name: 'Gusty Puffin' } })
+  expect(response.status()).toBe(201)
+  await page.getByRole('button', { name: /^Sign on as / }).click()
+  await expect(page.getByTestId('captain-name')).toHaveText('Gusty Puffin')
+  await expect(page.getByTestId('captain-failure')).toBeVisible()
 })

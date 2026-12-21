@@ -6,9 +6,9 @@ Choose **Play at Saltwick** on the [sea chart](https://leaking.fyi) or pick any 
 
 1. **Sign on** at [Saltwick](https://saltwick.leaking.fyi) with a generated name. You start with 100 coins, an empty 20-unit hold and 12 voyages.
 2. **Buy salt** at the market. Saltwick produces it and Gullhaven wants it. Buying pushes the price up, so watch the total as you fill your hold.
-3. **Sail to Gullhaven** and sell your salt. Can you bring back enough timber to cover both harbour fees?
+3. Choose **Sail** in the market, then **Sail to Gullhaven**. Open the market there to sell your salt. Can you bring back enough timber to cover both harbour fees?
 
-Check the sea chart before you sail. A festival raises prices for goods a port wants, a storm doubles its harbour fee and a blockade prevents arrivals.
+You can also sail from the quay using the buttons above your ship’s map. A festival raises prices for goods a port wants, a storm doubles its harbour fee and a blockade prevents arrivals.
 
 Your coin balance at midnight UTC is your score. Your coins, cargo and voyages reset each day. Your ship stays put. The [captains’ table](https://leaking.fyi/captains) shows today’s and yesterday’s top 20.
 
@@ -28,7 +28,9 @@ Open **Tide Report** from any quay, even before signing on. The watch reports th
 
 ## Found a port
 
-Visit the [harbour office](https://leaking.fyi/found) to pick a generated name, anchorage, goods, flag, language and fee. As harbour master, use `/dashboard` on your new subdomain to change the fee or flag, inspect trades and fees, or close the port.
+The [harbour office](https://leaking.fyi/found) offers a complete port. Click **Found** with the suggested name to accept the proposal. You can also reroll the name, pick a spot on the chart, or open **Customize your port** to change the goods, flag, language and fee.
+
+As harbour master, open the dashboard on your new subdomain to change the fee or flag and inspect trades and fees. Expand **Its goods** to review production and demand. **Close the port** explains what will happen before you confirm.
 
 Keep the harbour master’s cookie in the browser you used to found the port. It grants access to that port’s dashboard. A [new port at the same address](architecture.md#when-a-name-changes-hands) gets a new ID and a new harbour master.
 

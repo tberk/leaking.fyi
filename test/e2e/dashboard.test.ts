@@ -178,9 +178,10 @@ describe('the harbour master\'s dashboard', async () => {
     expect((await fetchWithHost('/', host, html)).body).toContain('--flag:#0e7490')
 
     const res = await change(host, master, { fee: 7, flag: '#b91c1c' })
-    expect(res.status).toBe(200)
+    expect(res.status).toBe(204)
     expect(res.headers['cache-control']).toBe('no-store')
-    expect((JSON.parse(res.body) as DashboardResponse).port).toMatchObject({ fee: 7, flag: '#b91c1c' })
+    expect(res.body).toBe('')
+    expect((await dashboardOf(host, master)).port).toMatchObject({ fee: 7, flag: '#b91c1c' })
 
     // The next request resolves the port anew: the quay is drawn in the new flag.
     const quay = await fetchWithHost('/', host, html)
@@ -216,12 +217,12 @@ describe('the harbour master\'s dashboard', async () => {
   it(`allows ${DASHBOARD_LIMIT.limit} changes to a port a minute`, async () => {
     const other = await foundPort({ flag: '#6d28d9' })
     for (let count = 0; count < DASHBOARD_LIMIT.limit; count++)
-      expect((await change(other.host, other.cookie, { fee: 1 + (count % 10), flag: '#4d7c0f' })).status).toBe(200)
+      expect((await change(other.host, other.cookie, { fee: 1 + (count % 10), flag: '#4d7c0f' })).status).toBe(204)
     const refused = await change(other.host, other.cookie, { fee: 5, flag: '#4d7c0f' })
     expect(refused.status).toBe(429)
     expect(Number(refused.headers['retry-after'])).toBeGreaterThan(0)
     // Another port is not held back by it.
-    expect((await change(host, master, { fee: 7, flag: '#b91c1c' })).status).toBe(200)
+    expect((await change(host, master, { fee: 7, flag: '#b91c1c' })).status).toBe(204)
   })
 
   it('closes the port: its host is uncharted waters, it is off the chart, and its ships are moved or turned back', async () => {

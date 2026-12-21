@@ -5,7 +5,6 @@ const saltwick = computed(() => quayUrl('saltwick'))
 const gullhaven = computed(() => quayUrl('gullhaven'))
 const seeded = computed(() => ports.value.filter(port => !port.public.founded && port.id !== 'farisle'))
 const island = computed(() => ports.value.find(port => port.id === 'farisle'))
-const address = (url: string) => new URL(url).host
 const founded = computed(() => ports.value.filter(port => port.public.founded))
 
 useSeoMeta({
@@ -111,30 +110,7 @@ defineOgImage('Sea')
         v-for="port in seeded"
         :key="port.id"
       >
-        <a
-          :href="port.url"
-          class="block rounded-lg border border-default p-4 transition-colors hover:bg-elevated"
-        >
-          <span class="flex items-center gap-2 font-semibold text-highlighted">
-            <span
-              class="size-3 rounded-sm"
-              :style="{ backgroundColor: port.public.flag }"
-              aria-hidden="true"
-            />
-            {{ port.public.name }}
-          </span>
-          <span class="mt-1 block font-mono text-xs text-dimmed">{{ address(port.url) }}</span>
-          <span class="mt-3 flex flex-wrap gap-2">
-            <UBadge
-              v-for="good in port.public.produces"
-              :key="good"
-              :icon="GOODS[good].icon"
-              :label="$t(`goods.${good}`)"
-              color="neutral"
-              variant="soft"
-            />
-          </span>
-        </a>
+        <PortCard :port="port" />
       </li>
     </ul>
 
@@ -155,30 +131,10 @@ defineOgImage('Sea')
         In production, Farisle serves two addresses. Its subdomain sends visitors to the quay and market on its own domain.
         On localhost it uses a single subdomain.
       </p>
-      <a
-        :href="island.url"
-        class="mt-3 block rounded-lg border border-default p-4 transition-colors hover:bg-elevated sm:max-w-[calc((100%-2rem)/3)]"
-      >
-        <span class="flex items-center gap-2 font-semibold text-highlighted">
-          <span
-            class="size-3 rounded-sm"
-            :style="{ backgroundColor: island.public.flag }"
-            aria-hidden="true"
-          />
-          {{ island.public.name }}
-        </span>
-        <span class="mt-1 block font-mono text-xs text-dimmed">{{ address(island.url) }}</span>
-        <span class="mt-3 flex flex-wrap gap-2">
-          <UBadge
-            v-for="good in island.public.produces"
-            :key="good"
-            :icon="GOODS[good].icon"
-            :label="$t(`goods.${good}`)"
-            color="neutral"
-            variant="soft"
-          />
-        </span>
-      </a>
+      <PortCard
+        :port="island"
+        class="mt-3 sm:max-w-[calc((100%-2rem)/3)]"
+      />
     </section>
 
     <section

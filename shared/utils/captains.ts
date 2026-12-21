@@ -1,3 +1,5 @@
+import type { Captain, Hold } from '../types/captains'
+
 /** The coins every captain starts the day with. */
 export const STARTING_COINS = 100
 
@@ -23,4 +25,12 @@ const DAY_MS = 24 * 60 * 60 * 1000
 /** The UTC day `days` days after the day of `date` (before it, when negative). */
 export function utcDayAfter(date: Date, days: number): string {
   return utcDay(new Date(date.getTime() + days * DAY_MS))
+}
+
+export function unitsAboard(hold: Hold): number {
+  return Object.values(hold).reduce((sum, units) => sum + (units ?? 0), 0)
+}
+
+export function voyagesLeft(captain: Pick<Captain, 'voyagesPerDay' | 'voyages'>): number {
+  return Math.max(0, captain.voyagesPerDay - captain.voyages)
 }

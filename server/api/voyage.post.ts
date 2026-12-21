@@ -1,4 +1,5 @@
 import type { VoyageResponse } from '../../shared/types/captains'
+import { isBlockaded } from '../../shared/utils/market'
 import { utcDay } from '../../shared/utils/captains'
 
 /** The body of "Set sail": the id of the port to sail to, and nothing else. */

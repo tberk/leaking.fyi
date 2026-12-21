@@ -20,6 +20,7 @@ test('founds a port on the apex, takes office on its host, and a captain sails t
   const slug = (await offer.getAttribute('data-port-slug'))!
   const name = (await offer.textContent())!.trim()
   expect(name).toBe(slug.charAt(0).toUpperCase() + slug.slice(1))
+  await page.getByText('Customize your port').click()
   const produces = page.getByTestId('found-produces')
   for (const good of ['salt', 'fish', 'wool', 'iron']) {
     if (await produces.locator(`[data-good="${good}"]`).getAttribute('aria-pressed') === 'true')
@@ -36,6 +37,12 @@ test('founds a port on the apex, takes office on its host, and a captain sails t
   await wants.locator('[data-good="salt"]').click()
   await wants.locator('[data-good="fish"]').click()
   await page.getByRole('radio', { name: 'Teal' }).check({ force: true })
+
+  await page.getByText('Customize your port').click()
+  const settings = page.getByTestId('found-settings')
+  await expect(settings).toContainText('Wool, Iron')
+  await expect(settings).toContainText('Salt, Fish')
+  await expect(settings).toContainText('Teal')
 
   // Tapping the chart anchors at the nearest free spot.
   const chart = page.locator('svg').filter({ has: page.getByTestId('sea-map-anchorages') })
@@ -116,4 +123,21 @@ test('leaves a name that was never founded uncharted waters', async ({ page, req
 test('keeps the harbour office from a port', async ({ page }) => {
   const res = await page.goto(`${saltwick}/found`)
   expect(res?.status()).toBe(404)
+})
+
+test('founds the proposed port from a phone without opening customization', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 640 })
+  await page.goto(`${apex}/found`)
+  await hydrated(page)
+  const offer = page.getByTestId('found-name')
+  const slug = (await offer.getAttribute('data-port-slug'))!
+  const name = (await offer.innerText()).trim()
+  await expect(page.getByTestId('found-settings')).toContainText('English')
+  await expect(page.getByTestId('found-settings')).toContainText('5 coins')
+  await expect(page.getByTestId('found-produces')).toBeHidden()
+  const submit = page.getByRole('button', { name: `Found ${name}` })
+  await expect(submit).toBeInViewport({ ratio: 1 })
+  await submit.click()
+  await expect(page).toHaveURL(`${quay(slug)}/`)
+  await expect(page.getByTestId('harbour-master')).toContainText(name)
 })

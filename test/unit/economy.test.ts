@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { isBlockaded } from '../../shared/utils/market'
 import { seededPorts } from '../../server/data/sea'
 import type { DayGood, EconomyPort } from '../../server/utils/economy'
 import {
@@ -9,7 +10,6 @@ import {
   FESTIVAL_MARKUP,
   GOOD_IDS,
   harbourFeeOn,
-  isBlockaded,
   NORMAL_STOCK,
   normalStock,
   normalStockOf,

@@ -50,7 +50,7 @@ async function save() {
   saving.value = true
   failure.value = null
   try {
-    await $fetch<DashboardResponse>('/api/dashboard', { method: 'PATCH', body: settings.value })
+    await $fetch('/api/dashboard', { method: 'PATCH', body: settings.value })
     window.location.replace('/dashboard?saved')
   }
   catch (caught) {
@@ -301,10 +301,10 @@ const coins = (count: number) => coinsAmount(t, count)
               v-model="settings.flag"
               :legend="$t('dashboard.settings.flag')"
             />
-            <div>
-              <h3 class="text-sm font-medium text-highlighted">
+            <details>
+              <summary class="cursor-pointer text-sm font-medium text-highlighted">
                 {{ $t('dashboard.settings.goods') }}
-              </h3>
+              </summary>
               <p class="mt-2 flex flex-wrap gap-2">
                 <UBadge
                   v-for="good in dashboard.port.produces"
@@ -326,7 +326,7 @@ const coins = (count: number) => coinsAmount(t, count)
               <p class="mt-2 text-sm text-muted">
                 {{ $t('dashboard.settings.goodsText') }}
               </p>
-            </div>
+            </details>
 
             <UAlert
               v-if="failure"
@@ -373,16 +373,10 @@ const coins = (count: number) => coinsAmount(t, count)
           </section>
         </div>
 
-        <section
-          class="mt-12 max-w-2xl rounded-lg border border-error/40 p-4 sm:p-6"
-          aria-labelledby="dashboard-close"
-        >
-          <h2
-            id="dashboard-close"
-            class="font-semibold text-highlighted"
-          >
+        <details class="mt-10 max-w-2xl border-t border-default pt-5">
+          <summary class="cursor-pointer font-semibold text-highlighted">
             {{ $t('dashboard.close.title') }}
-          </h2>
+          </summary>
           <p class="mt-2 text-sm text-muted">
             {{ $t('dashboard.close.text', { port: displayPortName(dashboard.movesTo) }) }}
           </p>
@@ -422,7 +416,7 @@ const coins = (count: number) => coinsAmount(t, count)
               </div>
             </template>
           </UModal>
-        </section>
+        </details>
       </template>
     </UContainer>
   </div>

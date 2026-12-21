@@ -26,12 +26,19 @@ const units = reactive(Object.fromEntries(Object.keys(GOODS).map(good => [good, 
 const { t } = useI18n()
 const ready = ref(false)
 const busy = ref<string | null>(null)
-const disabled = computed(() => !ready.value || !!busy.value)
 const failure = ref<string | null>(null)
 const success = ref<string | null>(null)
 
 const captain = computed(() => props.market.captain)
-const unitsAboard = computed(() => Object.values(captain.value.hold).reduce((sum, count) => sum + (count ?? 0), 0))
+const remaining = computed(() => voyagesLeft(captain.value))
+const showDestinations = ref(false)
+const { ports, directoryStatus, sailingTo, sail } = useSailing(showDestinations, (message) => {
+  showDestinations.value = false
+  failure.value = message
+  emit('stale')
+})
+const disabled = computed(() => !ready.value || !!busy.value || !!sailingTo.value)
+
 const eventHere = computed(() => props.market.event?.port === props.market.port ? props.market.event : null)
 
 onMounted(() => {
@@ -92,6 +99,7 @@ async function trade(quote: TradeRequest | null) {
       method: 'POST',
       body: quote,
     })
+    showDestinations.value = false
     units[quote.good] = 1
     success.value = `${describeTrade(t, quote)}.`
     emit('traded', result.market)
@@ -137,7 +145,7 @@ async function trade(quote: TradeRequest | null) {
           class="mt-1 text-2xl font-semibold text-highlighted tabular-nums"
           data-testid="market-hold"
         >
-          {{ unitsAboard }} <span class="text-base font-normal text-muted">{{ $t('common.ofTotal', { total: captain.holdSize }) }}</span>
+          {{ unitsAboard(captain.hold) }} <span class="text-base font-normal text-muted">{{ $t('common.ofTotal', { total: captain.holdSize }) }}</span>
         </dd>
       </div>
       <div class="rounded-lg border border-default p-4">
@@ -156,7 +164,7 @@ async function trade(quote: TradeRequest | null) {
           {{ $t('common.voyagesLeft') }}
         </dt>
         <dd class="mt-1 text-2xl font-semibold text-highlighted tabular-nums">
-          {{ Math.max(0, captain.voyagesPerDay - captain.voyages) }} <span class="text-base font-normal text-muted">{{ $t('common.ofTotal', { total: captain.voyagesPerDay }) }}</span>
+          {{ remaining }} <span class="text-base font-normal text-muted">{{ $t('common.ofTotal', { total: captain.voyagesPerDay }) }}</span>
         </dd>
       </div>
     </dl>
@@ -174,7 +182,7 @@ async function trade(quote: TradeRequest | null) {
     <TavernRumour
       class="mt-4"
       :rumour="market.rumour"
-      :blockaded="market.event?.kind === 'blockade' && market.event.port === market.rumour?.port"
+      :blockaded="!!market.rumour && isBlockaded(market.rumour.port, market.event)"
     />
 
     <div
@@ -203,13 +211,40 @@ async function trade(quote: TradeRequest | null) {
       >
         {{ $t('market.howPricesMove') }}
       </p>
-      <UButton
-        to="/"
-        external
-        icon="i-lucide-anchor"
-        :label="$t('common.backToQuay')"
-        color="neutral"
-        variant="outline"
+      <div class="flex flex-wrap gap-2">
+        <UButton
+          to="/"
+          external
+          icon="i-lucide-anchor"
+          :label="$t('common.backToQuay')"
+          color="neutral"
+          variant="outline"
+        />
+        <UButton
+          v-if="remaining"
+          icon="i-lucide-sailboat"
+          :label="$t('captain.sail')"
+          :disabled="disabled"
+          :aria-expanded="showDestinations"
+          :aria-controls="showDestinations ? 'market-destinations' : undefined"
+          @click="showDestinations = !showDestinations"
+        />
+      </div>
+    </div>
+
+    <div
+      v-if="showDestinations"
+      id="market-destinations"
+      class="mt-3 rounded-lg border border-default p-4"
+    >
+      <SailingDestinations
+        :loading="directoryStatus === 'pending'"
+        :ports="ports"
+        :captain="captain"
+        :event="market.event"
+        :disabled="disabled"
+        :sailing-to="sailingTo"
+        @sail="sail"
       />
     </div>
 

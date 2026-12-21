@@ -57,7 +57,7 @@ export interface PortSettings {
 }
 
 /**
- * What `/api/dashboard` answers the harbour master of a port: the port as the
+ * What `GET /api/dashboard` answers the harbour master of a port: the port as the
  * server knows it, its server-only data included, what it has earned, and its
  * ledger. Only the harbour master is told; the page is never cached.
  */

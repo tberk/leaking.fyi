@@ -31,6 +31,10 @@ Each port issues a [signed host-only cookie](../server/utils/captain-session.ts)
 
 For server rendering, [`tenantFetch`](../server/plugins/port-market.ts) pins the market request to the resolved tenant and forwards the captain’s cookie. A successful trade returns the updated market. If a trade fails, the browser refreshes directly from [`/api/market`](../server/api/market/index.get.ts). Both paths check that the ship is docked here. The market page and API use `no-store`.
 
+The quay and market [share the voyage request](../app/composables/useSailing.ts). A signed-in quay loads the directory for its map and destinations. An open market waits until the captain chooses **Sail**. Both send only the destination ID, which the server resolves again before issuing a ticket.
+
+After a settings change, `PATCH /api/dashboard` invalidates the tenant lookup and returns `204 No Content`. The browser reloads the [dashboard](../app/pages/dashboard.vue) to get the new flag and ledger together.
+
 The [market services](../server/utils/market.ts) use the tenant ID for the trade ledger, `useTenantStorage` for stock and rumours, and `defineTenantCachedFunction` for daily base prices. The [storage plugin](../server/plugins/port-storage.ts) persists stock and rumours in SQLite. Two examples use `runWithTenant()` to choose a context explicitly.
 
 - The [restock task](../server/tasks/market/restock.ts) runs every ten minutes without a request. It passes each tenant object, including founded ports that have no static entry.

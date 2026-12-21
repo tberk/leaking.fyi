@@ -1,7 +1,7 @@
 import { count, desc, eq } from 'drizzle-orm'
 import type { Hold } from '../../shared/types/captains'
 import type { LedgerEntry, TradeSide } from '../../shared/types/market'
-import { HOLD_SIZE } from '../../shared/utils/captains'
+import { HOLD_SIZE, unitsAboard } from '../../shared/utils/captains'
 import type { GoodId } from '../../shared/utils/goods'
 import type { SeaDatabase, SeaQueries } from '../database/open'
 import type { CaptainRow, TradeRow } from '../database/schema'
@@ -92,12 +92,11 @@ export function makeTrade(
       return { ok: false, reason: row.port === null ? 'at-sea' : 'elsewhere', row }
 
     const aboard = row.hold[good] ?? 0
-    const unitsAboard = Object.values(row.hold).reduce((sum, count) => sum + (count ?? 0), 0)
     let coins = row.coins
     if (side === 'buy') {
       if (total > coins)
         return { ok: false, reason: 'coins', row }
-      if (unitsAboard + units > HOLD_SIZE)
+      if (unitsAboard(row.hold) + units > HOLD_SIZE)
         return { ok: false, reason: 'hold', row }
       coins -= total
     }

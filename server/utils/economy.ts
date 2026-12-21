@@ -261,11 +261,6 @@ export function harbourFeeOn(fee: number, port: string, event: SeaEvent | null):
   return event?.kind === 'storm' && event.port === port ? fee * STORM_FEE_FACTOR : fee
 }
 
-/** Whether ships may sail to `port` on a day: not while it is blockaded. */
-export function isBlockaded(port: string, event: SeaEvent | null): boolean {
-  return event?.kind === 'blockade' && event.port === port
-}
-
 /**
  * Reads `NUXT_SEA_EVENT`, which pins the event of every day for tests:
  * `<kind>:<port>`, such as `storm:tidemoor`, or `none` for days without one.

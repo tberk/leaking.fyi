@@ -1,4 +1,3 @@
-import type { DashboardResponse } from '../../../shared/types/harbour-office'
 import { readPortSettings } from '../../../shared/utils/harbour-office'
 
 /**
@@ -7,7 +6,7 @@ import { readPortSettings } from '../../../shared/utils/harbour-office'
  * cached answer for the port is dropped with `invalidateTenantLookup()`, so the
  * next request on its host resolves it with the new values.
  */
-export default defineEventHandler(async (event): Promise<DashboardResponse> => {
+export default defineEventHandler(async (event) => {
   assertSameOrigin(event)
   const { id } = requireHarbourMaster(event)
   // A validator's `null` would let the body through unchecked: `false` refuses it.
@@ -19,5 +18,5 @@ export default defineEventHandler(async (event): Promise<DashboardResponse> => {
   if (!row)
     throw createError({ status: 404, statusText: 'There is no such port' })
   await invalidateTenantLookup({ id })
-  return toDashboard(db, row, seededSpots())
+  return sendNoContent(event)
 })

@@ -1,8 +1,9 @@
 import type { SeaEvent } from '../shared/types/market'
-import { HOLD_SIZE, STARTING_COINS, VOYAGES_PER_DAY } from '../shared/utils/captains'
+import { HOLD_SIZE, STARTING_COINS, unitsAboard, VOYAGES_PER_DAY } from '../shared/utils/captains'
+import { isBlockaded } from '../shared/utils/market'
 import type { GoodId } from '../shared/utils/goods'
 import type { DayMarket, EconomyPort, Stock } from '../server/utils/economy'
-import { buyPrice, dayEvent, dayMarket, GOOD_IDS, harbourFeeOn, isBlockaded, normalStock, quoteTrade, sellPrice, seaRandom } from '../server/utils/economy'
+import { buyPrice, dayEvent, dayMarket, GOOD_IDS, harbourFeeOn, normalStock, quoteTrade, sellPrice, seaRandom } from '../server/utils/economy'
 
 /**
  * Plays captains through days of the sea with the real economy: the same
@@ -115,10 +116,6 @@ interface Ship {
   hold: Partial<Record<GoodId, number>>
 }
 
-function unitsAboard(ship: Ship): number {
-  return Object.values(ship.hold).reduce((sum, units) => sum + (units ?? 0), 0)
-}
-
 /** Sells everything aboard at the port the ship lies in. */
 function sellAll(sea: SeaDay, ship: Ship): SimulatedTrade[] {
   const sold: SimulatedTrade[] = []
@@ -139,7 +136,7 @@ function buy(sea: SeaDay, ship: Ship, good: GoodId, units: number): SimulatedTra
   if (units <= 0)
     return null
   const trade = sea.trade(ship.port, good, 'buy', units)
-  if (!trade || trade.total > ship.coins || unitsAboard(ship) + units > HOLD_SIZE)
+  if (!trade || trade.total > ship.coins || unitsAboard(ship.hold) + units > HOLD_SIZE)
     throw new Error(`[simulation] cannot buy ${units} ${good} at ${ship.port}`)
   ship.coins -= trade.total
   ship.hold[good] = (ship.hold[good] ?? 0) + units

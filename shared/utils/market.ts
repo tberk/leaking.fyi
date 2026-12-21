@@ -1,4 +1,4 @@
-import type { MarketClosedReason, MarketView } from '../types/market'
+import type { MarketClosedReason, MarketView, SeaEvent } from '../types/market'
 
 const CLOSED_REASONS = new Set<MarketClosedReason>(['no-captain', 'elsewhere', 'at-sea'])
 
@@ -27,4 +27,9 @@ export function closedMarketView(status: number, data: unknown): Extract<MarketV
     reason: value.market as MarketClosedReason,
     ...(typeof value.port === 'string' && { port: value.port }),
   }
+}
+
+/** Whether ships may sail to `port` on a day: not while it is blockaded. */
+export function isBlockaded(port: string, event: SeaEvent | null): boolean {
+  return event?.kind === 'blockade' && event.port === port
 }

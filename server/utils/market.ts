@@ -1,7 +1,7 @@
 import type { H3Event } from 'h3'
 import type { Tenant, TenantStorage } from '#tenancy'
 import type { MarketGood, MarketResponse, Rumour, SeaEvent } from '../../shared/types/market'
-import { HOLD_SIZE } from '../../shared/utils/captains'
+import { HOLD_SIZE, unitsAboard } from '../../shared/utils/captains'
 import type { SeaQueries } from '../database/open'
 import { writeStorageRow } from '../database/storage'
 import type { CaptainRow } from '../database/schema'
@@ -105,8 +105,7 @@ export async function buildMarket(options: {
   const event = seaEventOn(day)
   const now = new Date()
   const rumour = await hearRumour(options.tavern, port.id, day, now)
-  const unitsAboard = Object.values(row.hold).reduce((sum, units) => sum + (units ?? 0), 0)
-  const room = Math.max(0, HOLD_SIZE - unitsAboard)
+  const room = Math.max(0, HOLD_SIZE - unitsAboard(row.hold))
 
   const goods = GOOD_IDS.map((good): MarketGood => {
     const entry = market[good]

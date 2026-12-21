@@ -18,6 +18,7 @@ test('runs a founded port from its dashboard: fee and flag, fees and ledger, and
   const offer = page.getByTestId('found-name')
   const slug = (await offer.getAttribute('data-port-slug'))!
   const name = (await offer.textContent())!.trim()
+  await page.getByText('Customize your port').click()
   await page.getByRole('radio', { name: 'Teal' }).check({ force: true })
   await page.getByRole('button', { name: `Found ${name}` }).click()
   await expect(page).toHaveURL(`${quay(slug)}/`)
@@ -31,6 +32,8 @@ test('runs a founded port from its dashboard: fee and flag, fees and ledger, and
   await expect(page.getByRole('heading', { level: 1 })).toHaveText(name)
   await expect(page.getByTestId('dashboard-fees')).toHaveText('0 coins')
   await expect(page.getByTestId('dashboard-charter')).toHaveText('None')
+  await page.getByText('Its goods', { exact: true }).click()
+  await expect(page.getByText(/, produced$/).first()).toBeVisible()
   // With no trade yet, the port is abandoned 24 hours after its founding.
   await expect(page.getByTestId('dashboard-abandoned-at')).toHaveText(/^\d{4}-\d{2}-\d{2} \d{2}:\d{2} UTC$/)
   await expect(page.getByTestId('dashboard-ledger-empty')).toBeVisible()
@@ -95,6 +98,8 @@ test('runs a founded port from its dashboard: fee and flag, fees and ledger, and
   const master = await browser.newPage({ storageState: await page.context().storageState() })
   await master.goto(`${quay(slug)}/dashboard`)
   await hydrated(master)
+  await expect(master.getByRole('button', { name: `Close ${name}`, exact: true })).toBeHidden()
+  await master.getByText('Close the port', { exact: true }).click()
   await master.getByRole('button', { name: `Close ${name}`, exact: true }).click()
   const requests: string[] = []
   master.on('request', (request) => {

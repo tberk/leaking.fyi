@@ -81,7 +81,7 @@ Open the [local tour](http://localhost:3000/how-it-works) or [sea chart](http://
 Trace a request through the [architecture](docs/architecture.md), inspect the [six isolation checks](docs/isolation.md) or see [Contributing](CONTRIBUTING.md) for tests and migrations.
 
 <a name="your-first-voyage"></a><a name="read-the-tide"></a><a name="found-a-port"></a>
-To play, [sail your first voyage](docs/gameplay.md#your-first-voyage), [read the tide](docs/gameplay.md#read-the-tide) or [found a port](docs/gameplay.md#found-a-port).
+For [your first voyage](docs/gameplay.md#your-first-voyage), buy salt at Saltwick and choose **Sail** in the market. You can also [read the tide](docs/gameplay.md#read-the-tide) or [found a port](docs/gameplay.md#found-a-port) with the suggested settings.
 
 ## Configuration
 

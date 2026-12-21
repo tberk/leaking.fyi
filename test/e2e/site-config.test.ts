@@ -283,7 +283,7 @@ describe('site config per host', async () => {
         method: 'PATCH',
         body: JSON.stringify({ fee: 3, flag: '#be185d' }),
       })
-      expect(res.status).toBe(200)
+      expect(res.status).toBe(204)
       const after = await imageOf(founded.host)
       expect(after.path).not.toBe(before.path)
       expect((await fetchWithHost(before.path, founded.host)).status).toBe(404)

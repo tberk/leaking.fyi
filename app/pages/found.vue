@@ -59,6 +59,9 @@ const host = computed(() => proposedHost(founding.value.name))
 const name = computed(() => displayPortName(founding.value.name))
 const planned = computed(() => founding.value.chart && { name: name.value, flag: founding.value.flag, chart: founding.value.chart })
 const languages = Object.entries(PORT_LANGUAGES).map(([value, label]) => ({ value, label }))
+const { t } = useI18n()
+const fee = computed(() => coinsAmount(t, founding.value.fee))
+const goodsList = (goods: GoodId[]) => goods.map(good => t(`goods.${good}`)).join(', ')
 const ready = computed(() => !!founding.value.chart
   && founding.value.produces.length === FOUNDED_PORT_GOODS
   && founding.value.wants.length === FOUNDED_PORT_GOODS)
@@ -96,12 +99,12 @@ function refusalOf(error: unknown): FoundingRefusal | undefined {
 /** Founds the port, and takes the founder to its host, where they take office as its harbour master. */
 async function found() {
   const { chart } = founding.value
-  if (!chart)
+  if (!chart || !ready.value || busy.value)
     return
   busy.value = true
   failure.value = null
   try {
-    const body: FoundingRequest = { ...founding.value, chart, fee: founding.value.fee }
+    const body: FoundingRequest = { ...founding.value, chart }
     const { url } = await $fetch<FoundingResponse>('/api/harbour-office', { method: 'POST', body })
     // The page stays busy until the new port's quay takes over.
     window.location.assign(url)
@@ -122,13 +125,12 @@ async function found() {
 </script>
 
 <template>
-  <UContainer class="py-12 sm:py-16">
+  <UContainer class="py-6 sm:py-12">
     <h1 class="text-3xl font-bold text-highlighted sm:text-4xl">
       The harbour office
     </h1>
-    <p class="mt-4 max-w-2xl text-lg text-muted">
-      Found a port of your own: it gets a host, prices and a ledger of its own, it is on the chart at once, and you
-      become its harbour master.
+    <p class="mt-2 max-w-2xl text-muted">
+      Found a port with its own address, market and ledger. You’ll be its harbour master.
     </p>
 
     <UAlert
@@ -144,10 +146,159 @@ async function found() {
 
     <form
       v-else
-      class="mt-10 grid gap-10 lg:grid-cols-[3fr_2fr]"
+      class="mt-6 grid gap-8 lg:grid-cols-[2fr_3fr]"
       data-testid="harbour-office"
       @submit.prevent="found"
     >
+      <div class="min-w-0 space-y-5">
+        <section aria-labelledby="found-name">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div class="min-w-0">
+              <h2
+                id="found-name"
+                class="flex items-center gap-2 text-2xl font-bold text-highlighted"
+                data-testid="found-name"
+                :data-port-slug="founding.name"
+              >
+                <span
+                  class="size-4 shrink-0 rounded-sm"
+                  :style="{ backgroundColor: founding.flag }"
+                />
+                {{ name }}
+              </h2>
+              <span class="font-mono text-sm wrap-anywhere text-muted">{{ host }}</span>
+            </div>
+            <UButton
+              icon="i-lucide-dices"
+              label="Another name"
+              color="neutral"
+              variant="outline"
+              size="sm"
+              @click="rerollName"
+            />
+          </div>
+        </section>
+
+        <dl
+          class="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-sm"
+          data-testid="found-settings"
+        >
+          <dt class="text-muted">
+            Produces
+          </dt>
+          <dd>{{ goodsList(founding.produces) || '—' }}</dd>
+          <dt class="text-muted">
+            Wants
+          </dt>
+          <dd>{{ goodsList(founding.wants) || '—' }}</dd>
+          <dt class="text-muted">
+            Flag
+          </dt>
+          <dd>{{ $t(`flags.${FLAG_COLOURS[founding.flag]}`) }}</dd>
+          <dt class="text-muted">
+            Language
+          </dt>
+          <dd>{{ PORT_LANGUAGES[founding.language] }}</dd>
+          <dt class="text-muted">
+            Harbour fee
+          </dt>
+          <dd>{{ fee }}</dd>
+        </dl>
+
+        <details class="rounded-lg border border-default p-3">
+          <summary class="cursor-pointer text-sm font-medium text-highlighted">
+            Customize your port
+          </summary>
+          <div class="mt-5 space-y-6">
+            <GoodsPicker
+              v-model="founding.produces"
+              :label="`Produced here, cheap (${FOUNDED_PORT_GOODS})`"
+              :max="FOUNDED_PORT_GOODS"
+              data-testid="found-produces"
+            />
+            <GoodsPicker
+              v-model="founding.wants"
+              :label="`Wanted here, dear (${FOUNDED_PORT_GOODS})`"
+              :max="FOUNDED_PORT_GOODS"
+              :unavailable="founding.produces"
+              data-testid="found-wants"
+            />
+
+            <FlagPicker
+              v-model="founding.flag"
+              legend="Its flag"
+            />
+
+            <div class="grid gap-6 sm:grid-cols-2">
+              <UFormField
+                label="Its language"
+                help="The ship’s log stays in English."
+              >
+                <USelect
+                  v-model="founding.language"
+                  :items="languages"
+                  class="w-full"
+                  data-testid="found-language"
+                />
+              </UFormField>
+              <UFormField
+                :label="`Harbour fee: ${fee}`"
+                help="What a ship pays to dock here."
+              >
+                <USlider
+                  v-model="founding.fee"
+                  :min="HARBOUR_FEE_RANGE[0]"
+                  :max="HARBOUR_FEE_RANGE[1]"
+                  class="mt-2"
+                  aria-label="Harbour fee"
+                  data-testid="found-fee"
+                />
+              </UFormField>
+            </div>
+          </div>
+        </details>
+
+        <p
+          v-if="!ready"
+          role="alert"
+          class="text-sm text-error"
+        >
+          Choose {{ FOUNDED_PORT_GOODS }} goods to produce and {{ FOUNDED_PORT_GOODS }} others to import under “Customize your port”.
+        </p>
+
+        <UAlert
+          v-if="failure"
+          color="error"
+          variant="subtle"
+          icon="i-lucide-circle-x"
+          :title="failure"
+          data-testid="found-failure"
+        />
+
+        <UButton
+          type="submit"
+          size="lg"
+          icon="i-lucide-flag"
+          :label="`Found ${name}`"
+          :loading="busy"
+          :disabled="busy || !ready"
+          block
+        />
+        <aside
+          aria-label="After founding"
+          class="space-y-3 rounded-lg bg-elevated/60 p-4 text-sm text-muted"
+        >
+          <p>
+            <strong class="font-medium text-highlighted">Harbour master.</strong>
+            Keep this port’s cookie to manage it in this browser. If you lose it, no one can take over.
+          </p>
+          <p data-testid="found-abandonment">
+            <strong class="font-medium text-highlighted">Abandonment.</strong>
+            A port where no ship trades for 24 hours is abandoned. Its name stays unavailable for 30 days.
+          </p>
+        </aside>
+      </div>
+
       <section aria-labelledby="found-spot">
         <div class="flex flex-wrap items-center justify-between gap-3">
           <h2
@@ -178,114 +329,6 @@ async function found() {
           Tap the chart to anchor at the nearest free spot. {{ free.length }} spots are free.
         </p>
       </section>
-
-      <div class="space-y-8">
-        <section aria-labelledby="found-name">
-          <h2
-            id="found-name"
-            class="text-sm font-medium text-highlighted"
-          >
-            Its name
-          </h2>
-          <div class="mt-2 flex flex-wrap items-center justify-between gap-3">
-            <p>
-              <span
-                class="block text-2xl font-bold text-highlighted"
-                data-testid="found-name"
-                :data-port-slug="founding.name"
-              >{{ name }}</span>
-              <span class="font-mono text-sm text-dimmed">{{ host }}</span>
-            </p>
-            <UButton
-              icon="i-lucide-dices"
-              label="Another name"
-              color="neutral"
-              variant="outline"
-              size="sm"
-              @click="rerollName"
-            />
-          </div>
-        </section>
-
-        <GoodsPicker
-          v-model="founding.produces"
-          :label="`Produced here, cheap (${FOUNDED_PORT_GOODS})`"
-          :max="FOUNDED_PORT_GOODS"
-          data-testid="found-produces"
-        />
-        <GoodsPicker
-          v-model="founding.wants"
-          :label="`Wanted here, dear (${FOUNDED_PORT_GOODS})`"
-          :max="FOUNDED_PORT_GOODS"
-          :unavailable="founding.produces"
-          data-testid="found-wants"
-        />
-
-        <FlagPicker
-          v-model="founding.flag"
-          legend="Its flag"
-        />
-
-        <div class="grid gap-6 sm:grid-cols-2">
-          <UFormField
-            label="Its language"
-            help="Its pages speak it, from the quay to the dashboard: the game, not the ship's log."
-          >
-            <USelect
-              v-model="founding.language"
-              :items="languages"
-              class="w-full"
-              data-testid="found-language"
-            />
-          </UFormField>
-          <UFormField
-            :label="`Harbour fee: ${founding.fee} ${founding.fee === 1 ? 'coin' : 'coins'}`"
-            help="What a ship pays to dock here."
-          >
-            <USlider
-              v-model="founding.fee"
-              :min="HARBOUR_FEE_RANGE[0]"
-              :max="HARBOUR_FEE_RANGE[1]"
-              class="mt-2"
-              aria-label="Harbour fee"
-              data-testid="found-fee"
-            />
-          </UFormField>
-        </div>
-
-        <UAlert
-          v-if="failure"
-          color="error"
-          variant="subtle"
-          icon="i-lucide-circle-x"
-          :title="failure"
-          data-testid="found-failure"
-        />
-
-        <UButton
-          type="submit"
-          size="lg"
-          icon="i-lucide-flag"
-          :label="`Found ${name}`"
-          :loading="busy"
-          :disabled="busy || !ready"
-          block
-        />
-        <aside
-          aria-label="After founding"
-          class="space-y-3 rounded-lg bg-elevated/60 p-4 text-sm text-muted"
-        >
-          <p>
-            <strong class="font-medium text-highlighted">Harbour master.</strong>
-            A cookie for this port alone makes you harbour master in this browser. Lose the cookie and the port stays, but no one runs it.
-          </p>
-          <p data-testid="found-abandonment">
-            <strong class="font-medium text-highlighted">Abandonment.</strong>
-            A port where no ship trades for 24 hours is abandoned. It leaves the chart, its host returns to uncharted waters
-            and its name rests for 30 days.
-          </p>
-        </aside>
-      </div>
     </form>
   </UContainer>
 </template>

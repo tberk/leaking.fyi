@@ -259,3 +259,45 @@ test('hides the old board during a refresh and reports a failed read', async ({ 
   await expect(page.getByTestId('market-closed')).toHaveCount(0)
   await expect(page.getByText('private error detail')).toHaveCount(0)
 })
+
+test('sails with cargo directly from the market and loads destinations on demand', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 640 })
+  const name = await signOn(page, saltwick)
+  await expect(page.getByTestId('sea-map-ship')).toBeVisible()
+  let reads = 0
+  page.on('request', (request) => {
+    if (request.url() === `${saltwick}/api/ports`)
+      reads++
+  })
+
+  await page.getByTestId('captain-market').click()
+  await page.locator('[data-good="salt"] [data-trade="buy"]').click()
+  await expect(page.getByTestId('market-success')).toContainText('Bought 1 salt')
+  const sail = page.getByRole('button', { name: 'Sail', exact: true })
+  await expect(sail).toHaveAttribute('aria-expanded', 'false')
+  expect(reads).toBe(0)
+  await sail.press('Enter')
+  await expect(sail).toHaveAttribute('aria-expanded', 'true')
+  await expect(page.getByRole('button', { name: 'Foamwell is blockaded' })).toBeDisabled()
+  await expect(page.getByRole('button', { name: 'Sail to Saltwick' })).toHaveCount(0)
+  expect(reads).toBe(1)
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320)
+
+  await page.getByRole('button', { name: 'Sail to Gullhaven' }).click()
+  await expect(page).toHaveURL(`${quay('gullhaven')}/`)
+  await expect(page.getByTestId('captain-name')).toHaveText(name)
+  await expect(page.getByTestId('captain-hold')).toHaveText(/^1 /)
+  await expect(page.getByTestId('captain-voyages')).toHaveText(/^11 /)
+})
+
+test('drops the market when the session expires while choosing a destination', async ({ page }) => {
+  await signOn(page, saltwick)
+  await page.getByTestId('captain-market').click()
+  await page.getByRole('button', { name: 'Sail', exact: true }).click()
+  const destination = page.getByRole('button', { name: 'Sail to Gullhaven' })
+  await expect(destination).toBeEnabled()
+  await page.context().clearCookies()
+  await destination.click()
+  await expect(page.getByTestId('market-closed')).toHaveAttribute('data-reason', 'no-captain')
+  await expect(page.getByTestId('market-board')).toHaveCount(0)
+})
