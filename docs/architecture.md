@@ -29,7 +29,11 @@ On a tenant-only page, pair `definePageMeta({ tenancy: 'tenant' })` with `useReq
 
 Each port issues a [signed host-only cookie](../server/utils/captain-session.ts) bound to its hostname and durable ID. When a captain sails, the browser carries a [single-use ticket](../server/utils/docking-tickets.ts) to the destination’s [dock](../server/routes/dock.get.ts). The destination has one minute to exchange it for its own session. A founder similarly exchanges a ticket at [the new port](../server/routes/harbour-master.get.ts) for a harbour master’s cookie.
 
-For server rendering, [`tenantFetch`](../server/plugins/port-market.ts) pins the market request to the resolved tenant and forwards the captain’s cookie. A successful trade returns the updated market. If a trade fails, the browser refreshes directly from [`/api/market`](../server/api/market/index.get.ts). Both paths check that the ship is docked here. The market page and API use `no-store`.
+The [market page](../app/pages/market.vue) and its prices must belong to the same port. During server rendering, a separate `useFetch('/api/market')` could resolve the hostname again after it changes hands. The [`tenancy:resolved` hook](../server/plugins/port-market.ts) gives each tenant request a [`loadMarket` function](../shared/types/market-context.d.ts) that closes over the original event. This keeps `tenantFetch` in Nitro, where the server auto-import is available.
+
+The page calls that function inside `useAsyncData` during server rendering. `tenantFetch` reuses the page’s tenant and forwards the captain’s cookie. [`/api/market`](../server/api/market/index.get.ts) still checks its own route scope, session and docking permissions. Nuxt reuses the result during hydration. The page and API use `no-store`.
+
+A successful trade returns the updated market. After a failed trade, the [browser refresh](../e2e/market.spec.ts) calls the API directly. This starts a new request under the current owner. If the session has expired, the page clears the old prices.
 
 The quay and market [share the voyage request](../app/composables/useSailing.ts). A signed-in quay loads the directory for its map and destinations. An open market waits until the captain chooses **Sail**. Both send only the destination ID, which the server resolves again before issuing a ticket.
 
