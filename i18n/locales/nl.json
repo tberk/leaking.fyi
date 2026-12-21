@@ -180,6 +180,8 @@
     "title": "De markt van {port}",
     "description": "Prijzen, voorraad en het havengeld, alleen voor een schip dat hier is aangemeerd.",
     "kicker": "De markt",
+    "replaced": "Dit adres hoort nu bij een andere haven.",
+    "reload": "Markt opnieuw laden",
     "closed": {
       "title": "De markt antwoordt alleen een schip dat hier is aangemeerd",
       "noCaptain": "Op deze host is geen kapitein aangemonsterd. Prijzen, voorraad en het havengeld van {port} krijgt een schip dat hier is aangemeerd te horen, en verder niemand.",

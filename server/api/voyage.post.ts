@@ -20,6 +20,7 @@ function readVoyage(body: unknown): { to: string } | false {
  */
 export default defineEventHandler(async (event): Promise<VoyageResponse> => {
   assertSameOrigin(event)
+  assertPagePort(event)
   const { port: from } = requirePortHost(event)
   const { to } = await readValidatedBody(event, readVoyage)
 

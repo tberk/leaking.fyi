@@ -24,9 +24,13 @@ async function signOn(page: Page): Promise<string> {
   return name
 }
 
+function requestTicket(request: APIRequestContext, from: string, to: string) {
+  return request.post(`${quay(from)}/api/voyage`, { headers: { 'x-port-id': from }, data: { to } })
+}
+
 /** Asks a port for a docking ticket with the browser's own cookies, and returns the URL to take it to. */
 async function ticketUrl(request: APIRequestContext, from: string, to: string): Promise<string> {
-  const res = await request.post(`${from}/api/voyage`, { data: { to } })
+  const res = await requestTicket(request, from, to)
   expect(res.status()).toBe(201)
   return (await res.json() as { url: string }).url
 }
@@ -93,7 +97,7 @@ for (const missing of [false, true]) {
     expect(reads).toBe(0)
 
     // Dock outside the page, leaving the original board open.
-    const url = await ticketUrl(page.request, saltwick, 'gullhaven')
+    const url = await ticketUrl(page.request, 'saltwick', 'gullhaven')
     expect((await page.request.get(url)).url()).toBe(`${gullhaven}/`)
     const directory = page.waitForResponse(`${saltwick}/api/ports`)
     await buy.click()
@@ -112,13 +116,13 @@ for (const missing of [false, true]) {
 
 test('keeps the ship in one place: at sea, the port it left has no ship to send', async ({ page }) => {
   await signOn(page)
-  const url = await ticketUrl(page.request, saltwick, 'gullhaven')
+  const url = await ticketUrl(page.request, 'saltwick', 'gullhaven')
 
   await page.reload()
   await expect(page.getByTestId('captain-whereabouts')).toHaveText('At sea, bound for Gullhaven')
   await expect(page.getByTestId('sea-map-ship')).toHaveAttribute('aria-label', 'Your ship, at sea from Saltwick to Gullhaven')
   await expect(page.getByRole('button', { name: /^Sail to/ })).toHaveCount(0)
-  expect((await page.request.post(`${saltwick}/api/voyage`, { data: { to: 'tidemoor' } })).status()).toBe(409)
+  expect((await requestTicket(page.request, 'saltwick', 'tidemoor')).status()).toBe(409)
 
   // The destination does not have the ship either until the ticket is used.
   await page.goto(`${gullhaven}/`)
@@ -127,12 +131,12 @@ test('keeps the ship in one place: at sea, the port it left has no ship to send'
   await page.goto(url)
   await expect(page).toHaveURL(`${gullhaven}/`)
   await expect(page.getByTestId('captain-whereabouts')).toHaveText(nl('captain.dockedAt', { port: 'Gullhaven' }))
-  expect((await page.request.post(`${saltwick}/api/voyage`, { data: { to: 'tidemoor' } })).status()).toBe(409)
+  expect((await requestTicket(page.request, 'saltwick', 'tidemoor')).status()).toBe(409)
 })
 
 test('turns away a ticket that is replayed, tampered with or taken to another host', async ({ page }) => {
   await signOn(page)
-  const url = await ticketUrl(page.request, saltwick, 'gullhaven')
+  const url = await ticketUrl(page.request, 'saltwick', 'gullhaven')
 
   // Another host than the one the ticket names.
   const elsewhere = new URL(url)
@@ -168,7 +172,7 @@ test('turns away a ticket that is replayed, tampered with or taken to another ho
 
 test('turns away an expired ticket, and the port the ship left hands out another', async ({ page }) => {
   await signOn(page)
-  const url = await ticketUrl(page.request, saltwick, 'gullhaven')
+  const url = await ticketUrl(page.request, 'saltwick', 'gullhaven')
   const expired = new URL(url)
   const claims = claimsOf(url)
   expired.searchParams.set('ticket', signTicket({ ...claims, expiresAt: Math.floor(Date.now() / 1000) - 1 }, deriveTicketKey(seaSecret)))
@@ -194,7 +198,7 @@ test('refuses the 13th voyage of the day', async ({ page }) => {
   let at = 'saltwick'
   for (let i = 0; i < 12; i++) {
     const to = at === 'saltwick' ? 'gullhaven' : 'saltwick'
-    const res = await page.request.get(await ticketUrl(page.request, quay(at), to), { maxRedirects: 0 })
+    const res = await page.request.get(await ticketUrl(page.request, at, to), { maxRedirects: 0 })
     expect(res.status()).toBe(303)
     at = to
   }
@@ -207,12 +211,12 @@ test('refuses the 13th voyage of the day', async ({ page }) => {
   await page.getByTestId('captain-market').click()
   await expect(page.getByTestId('market-board')).toBeVisible()
   await expect(page.getByRole('button', { name: 'Sail', exact: true })).toHaveCount(0)
-  expect((await page.request.post(`${saltwick}/api/voyage`, { data: { to: 'gullhaven' } })).status()).toBe(403)
+  expect((await requestTicket(page.request, 'saltwick', 'gullhaven')).status()).toBe(403)
 })
 
 test('passes the leak report on every host while a ship is at sea', async ({ page }) => {
   await signOn(page)
-  await ticketUrl(page.request, saltwick, 'gullhaven')
+  await ticketUrl(page.request, 'saltwick', 'gullhaven')
 
   for (const host of [saltwick, gullhaven, tidemoor, apex]) {
     await page.goto(`${host}/`)

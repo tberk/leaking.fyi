@@ -180,6 +180,8 @@
     "title": "The market of {port}",
     "description": "Prices, stock and the harbour fee, told only to a ship docked here.",
     "kicker": "The market",
+    "replaced": "A different port now uses this address.",
+    "reload": "Reload the market",
     "closed": {
       "title": "The market answers only a ship docked here",
       "noCaptain": "No captain is signed on at this host. Prices, stock and the harbour fee of {port} are told to a ship docked here, and to no one else.",

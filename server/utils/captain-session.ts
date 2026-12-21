@@ -165,3 +165,18 @@ export function assertSameOrigin(event: H3Event): void {
   if (origin !== undefined && origin !== getRequestURL(event).origin)
     throw createError({ status: 403, statusText: 'Cross-origin request' })
 }
+
+/**
+ * A second tab can replace the cookie when a new port inherits the host.
+ * Compare the page's ID with the resolved port before acting on that cookie.
+ * Direct reads without a page ID still use the current port and session.
+ */
+export function assertPagePort(event: H3Event): void {
+  const expected = getRequestHeader(event, 'x-port-id')
+  if (expected === undefined && event.method === 'GET')
+    return
+  if (!expected)
+    throw createError({ status: 400, statusText: 'Missing page port' })
+  if (expected !== requireTenant(event).id)
+    throw createError({ status: 409, statusText: 'The port at this address has changed' })
+}

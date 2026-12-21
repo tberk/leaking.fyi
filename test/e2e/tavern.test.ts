@@ -8,7 +8,7 @@ import type { GoodId } from '../../shared/utils/goods'
 import { rumourAge, rumourText } from '../../app/utils/sea-text'
 import { inHtml, translator } from '../i18n'
 import { fetchWithHost } from '../utils'
-import { hostOf, html, json, signOn } from './sea'
+import { hostOf, html, postTrade, signOn } from './sea'
 import { setupApp, TEST_SEA_SECRET, TEST_SEED_DAY } from './setup'
 
 const ports = seededPorts.map(port => port.id)
@@ -39,10 +39,7 @@ async function buyOut(port: string, good: GoodId): Promise<void> {
   const market = await openMarket(port, cookie)
   const totals = market.goods.find(entry => entry.good === good)!.buyTotals.filter(total => total <= market.captain.coins)
   expect(totals.length, `${good} at ${port}`).toBeGreaterThan(0)
-  const res = await fetchWithHost('/api/market/trade', hostOf(port), { ...json, cookie }, {
-    method: 'POST',
-    body: JSON.stringify({ good, side: 'buy', units: totals.length, total: totals.at(-1) }),
-  })
+  const res = await postTrade(hostOf(port), cookie, { good, side: 'buy', units: totals.length, total: totals.at(-1) })
   expect(res.status).toBe(201)
   expect((JSON.parse(res.body) as TradeResponse).trade.units).toBe(totals.length)
 }

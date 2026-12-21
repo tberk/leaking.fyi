@@ -33,9 +33,11 @@ The [market page](../app/pages/market.vue) and its prices must belong to the sam
 
 The page calls that function inside `useAsyncData` during server rendering. `tenantFetch` reuses the page’s tenant and forwards the captain’s cookie. [`/api/market`](../server/api/market/index.get.ts) still checks its own route scope, session and docking permissions. Nuxt reuses the result during hydration. The page and API use `no-store`.
 
-A successful trade returns the updated market. After a failed trade, the [browser refresh](../e2e/market.spec.ts) calls the API directly. This starts a new request under the current owner. If the session has expired, the page clears the old prices.
+A market tab can outlive a port. If another tab signs in after the hostname changes hands, both tabs share the new cookie. Browser refreshes, [trades](../server/api/market/trade.post.ts) and [voyages](../server/api/voyage.post.ts) send the page’s durable port ID in `X-Port-Id`. The [server](../server/utils/captain-session.ts) compares it with the tenant resolved from the host. A mismatch returns 409 before the request can read prices, trade or spend a voyage. The two POST routes require the header and return 400 without it. Direct market GETs without a page ID still check the current session and docking permissions.
 
-The quay and market [share the voyage request](../app/composables/useSailing.ts). A signed-in quay loads the directory for its map and destinations. An open market waits until the captain chooses **Sail**. Both send only the destination ID, which the server resolves again before issuing a ticket.
+A successful trade returns the updated market. After a failed trade or voyage, the [browser refresh](../e2e/market.spec.ts) calls the API directly. An expired session clears the old prices. If the refresh returns 409 or a successful response names a different port, the page hides the board and offers a full reload. Reloading gets the current port’s identity, language and market together.
+
+The quay and market [share the voyage request](../app/composables/useSailing.ts). A signed-in quay loads the directory for its map and destinations. An open market waits until the captain chooses **Sail**. Both send the destination ID in the body. The server resolves it again before issuing a ticket.
 
 After a settings change, `PATCH /api/dashboard` invalidates the tenant lookup and returns `204 No Content`. The browser reloads the [dashboard](../app/pages/dashboard.vue) to get the new flag and ledger together.
 

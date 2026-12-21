@@ -7,6 +7,7 @@ import { utcDay } from '../../../shared/utils/captains'
  * visitor without a captain, are told nothing of it.
  */
 export default defineEventHandler(async (event): Promise<MarketResponse> => {
+  assertPagePort(event)
   const session = getSessionCaptain(event)
   if (!session)
     throw createError({ status: 401, statusText: 'No captain is signed on at this host' })

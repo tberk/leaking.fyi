@@ -180,6 +180,8 @@
     "title": "Le marché de {port}",
     "description": "Les prix, les stocks et les droits de port, donnés seulement à un navire à quai ici.",
     "kicker": "Le marché",
+    "replaced": "Cette adresse appartient désormais à un autre port.",
+    "reload": "Recharger le marché",
     "closed": {
       "title": "Le marché ne répond qu'à un navire à quai ici",
       "noCaptain": "Aucun capitaine n'est enrôlé sur cet hôte. Les prix, les stocks et les droits de port de {port} sont donnés à un navire à quai ici, et à personne d'autre.",

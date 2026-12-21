@@ -10,7 +10,7 @@ import type { MarketResponse } from '../../shared/types/market'
 import { RETIRED_NAME_REST_MS } from '../../shared/utils/harbour-office'
 import { fetchWithHost } from '../utils'
 import { APEX, chartPorts, foundPort } from './harbour'
-import { captainAt, dock, hostOf, html, refusalOf, requestTicket, setCookies, signOn, ticketFor, trade } from './sea'
+import { captainAt, dock, hostOf, html, json, postTrade, quote, refusalOf, requestTicket, setCookies, signOn, ticketFor, trade } from './sea'
 import { setupApp } from './setup'
 
 describe('a new owner at the same hostname', async () => {
@@ -186,9 +186,27 @@ describe('a new owner at the same hostname', async () => {
     const { restocked } = JSON.parse(restock.body).result
     expect(restocked).toContain(next.id)
     expect(restocked).not.toContain(first.id)
-    const fresh = await market(await signOn(host))
+    const replacement = await signOn(host)
+    const fresh = await market(replacement)
     expect(fresh.port).toBe(next.id)
     expect(fresh.goods.find(entry => entry.good === 'tea')?.stock).toBe(NORMAL_STOCK.produced / 2)
     expect(fresh.goods.find(entry => entry.good === 'iron')?.stock).toBe(NORMAL_STOCK.other / 2)
+
+    // Another tab signed in on the reused host. Even a matching price and
+    // valid new cookie must not let the old page act for the new captain.
+    const stale = { 'x-port-id': first.id }
+    const read = await fetchWithHost('/api/market', host, { cookie: replacement, ...stale })
+    expect(read.status).toBe(409)
+    expect(read.body).not.toContain('buyTotals')
+    const order = { good: 'iron', side: 'buy', units: 1, total: quote(fresh, 'iron', 'buy', 1) }
+    expect((await postTrade(host, replacement, order, stale)).status).toBe(409)
+    expect((await requestTicket(host, replacement, 'saltwick', stale)).status).toBe(409)
+    for (const [path, body] of [['/api/market/trade', order], ['/api/voyage', { to: 'saltwick' }]] as const) {
+      const missing = await fetchWithHost(path, host, { ...json, cookie: replacement }, { method: 'POST', body: JSON.stringify(body) })
+      expect(missing.status).toBe(400)
+    }
+    expect(await market(replacement)).toEqual(fresh)
+    expect((await postTrade(host, replacement, order, { 'x-port-id': next.id })).status).toBe(201)
+    expect((await requestTicket(host, replacement, 'saltwick', { 'x-port-id': next.id })).status).toBe(201)
   })
 })

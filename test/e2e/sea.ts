@@ -39,8 +39,14 @@ export async function signOn(host = 'saltwick.leaking.fyi', headers: Record<stri
   return cookieOf(res)
 }
 
+// Seeded ports use their first hostname label as ID. A founded port must
+// supply the durable ID from its page or market instead.
+function pageHeaders(host: string, headers: Record<string, string>) {
+  return { ...json, 'x-port-id': host.split('.')[0]!, ...headers }
+}
+
 export function requestTicket(host: string, cookie: string | null, to: string, headers: Record<string, string> = {}) {
-  return fetchWithHost('/api/voyage', host, { ...json, ...(cookie && { cookie }), ...headers }, {
+  return fetchWithHost('/api/voyage', host, { ...pageHeaders(host, headers), ...(cookie && { cookie }) }, {
     method: 'POST',
     body: JSON.stringify({ to }),
   })
@@ -100,7 +106,7 @@ export async function openMarket(host: string, cookie: string): Promise<MarketRe
 }
 
 export function postTrade(host: string, cookie: string, body: unknown, headers: Record<string, string> = {}) {
-  return fetchWithHost('/api/market/trade', host, { ...json, cookie, ...headers }, { method: 'POST', body: JSON.stringify(body) })
+  return fetchWithHost('/api/market/trade', host, { ...pageHeaders(host, headers), cookie }, { method: 'POST', body: JSON.stringify(body) })
 }
 
 /** What the market quotes for trading `units` of `good`. */
@@ -113,8 +119,9 @@ export function quote(market: MarketResponse, good: GoodId, side: TradeSide, uni
 
 /** Trades at the price the market quotes now, and returns the answer. */
 export async function trade(host: string, cookie: string, good: GoodId, side: TradeSide, units: number): Promise<TradeResponse> {
-  const total = quote(await openMarket(host, cookie), good, side, units)
-  const res = await postTrade(host, cookie, { good, side, units, total })
+  const market = await openMarket(host, cookie)
+  const total = quote(market, good, side, units)
+  const res = await postTrade(host, cookie, { good, side, units, total }, { 'x-port-id': market.port })
   expect(res.status).toBe(201)
   const result = JSON.parse(res.body) as TradeResponse
   expect(result.trade.total).toBe(total)

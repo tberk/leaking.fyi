@@ -75,6 +75,7 @@ Open the [local tour](http://localhost:3000/how-it-works) or [sea chart](http://
 | [Tide Report](app/pages/tides.vue) | A tenant-only page reads `useRequiredTenant()` and records the host, port ID and render ID. |
 | [Language plugin](app/plugins/port-language.ts) | The public tenant language sets the locale before the first render. |
 | [Resolver](server/tenancy.ts) | A newly founded port’s subdomain maps to a durable ID in SQLite. |
+| [Market page](app/pages/market.vue) | A tab keeps the port ID it opened with and offers a reload if the hostname changes hands. |
 | [Market services](server/utils/market.ts) | `requireTenant(event)` scopes the ledger, stock and cached daily prices. |
 | [Restock task](server/tasks/market/restock.ts) | `runWithTenant()` gives a scheduled job the same storage and prices outside a request. |
 

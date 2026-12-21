@@ -1,11 +1,16 @@
 <script setup lang="ts">
-import type { MarketView } from '#shared/types/market'
+import type { MarketResponse, MarketView } from '#shared/types/market'
 
 definePageMeta({ tenancy: 'tenant' })
 
 const port = useRequiredTenant()
 const { chartUrl } = useSeaLinks()
 const { t } = useI18n()
+
+// A successful refresh or trade must still belong to the rendered port.
+function marketForPage(market: MarketResponse): MarketView {
+  return market.port === port.id ? { open: true, market } : { open: false, reason: 'replaced' }
+}
 
 // Nitro pins the API read to this request's tenant (server/plugins/port-market.ts).
 // A stale trade refreshes directly from the browser.
@@ -18,10 +23,12 @@ const { data: view, error, pending, refresh } = await useAsyncData<MarketView>('
     return load()
   }
   try {
-    return { open: true, market: await $fetch('/api/market') }
+    return marketForPage(await $fetch('/api/market', { headers: { 'x-port-id': port.id } }))
   }
   catch (error) {
     const { statusCode, data } = (error ?? {}) as { statusCode?: number, data?: { data?: unknown } }
+    if (statusCode === 409)
+      return { open: false, reason: 'replaced' }
     const closed = closedMarketView(statusCode ?? 0, data?.data)
     if (closed)
       return closed
@@ -77,9 +84,26 @@ useSeoMeta({
         class="mt-10"
         :market="view.market"
         :port="port"
-        @traded="(market) => view = { open: true, market }"
+        @traded="(market) => view = marketForPage(market)"
         @stale="refresh()"
       />
+
+      <UAlert
+        v-else-if="view?.reason === 'replaced'"
+        class="mt-10 max-w-2xl"
+        role="alert"
+        color="warning"
+        :title="$t('market.replaced')"
+      >
+        <template #actions>
+          <UButton
+            to="/market"
+            external
+            icon="i-lucide-refresh-cw"
+            :label="$t('market.reload')"
+          />
+        </template>
+      </UAlert>
 
       <UCard
         v-else-if="view"

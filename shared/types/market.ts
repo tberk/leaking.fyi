@@ -117,7 +117,7 @@ export interface MarketClosedData {
 /** What the market page renders: the market, or why it is closed. */
 export type MarketView
   = | { open: true, market: MarketResponse }
-    | { open: false, reason: MarketClosedReason, port?: string }
+    | { open: false, reason: MarketClosedReason | 'replaced', port?: string }
 
 /** The body of a trade. `total` is what the captain was quoted; prices that moved since are refused. */
 export interface TradeRequest {

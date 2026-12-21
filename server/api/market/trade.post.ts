@@ -39,6 +39,7 @@ function readTrade(body: unknown): TradeRequest | false {
  */
 export default defineEventHandler(async (event): Promise<TradeResponse> => {
   assertSameOrigin(event)
+  assertPagePort(event)
   const request = await readValidatedBody(event, readTrade)
 
   const now = new Date()

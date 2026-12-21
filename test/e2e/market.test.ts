@@ -162,7 +162,7 @@ describe('the market', async () => {
 
   it('refuses a trade without a captain, from another origin, or with the ship at sea', async () => {
     const body = { good: 'salt', side: 'buy', units: 1, total: 1 }
-    expect((await fetchWithHost('/api/market/trade', saltwick, json, { method: 'POST', body: JSON.stringify(body) })).status).toBe(401)
+    expect((await fetchWithHost('/api/market/trade', saltwick, { ...json, 'x-port-id': 'saltwick' }, { method: 'POST', body: JSON.stringify(body) })).status).toBe(401)
 
     const cookie = await signOn(saltwick)
     const market = await openMarket(saltwick, cookie)

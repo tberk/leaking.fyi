@@ -7,7 +7,7 @@ import { afterAll, describe, expect, it } from 'vitest'
 import type { SeaLeakSummary } from '../../shared/types/leaks'
 import type { MarketResponse, TavernRumour } from '../../shared/types/market'
 import { fetchWithHost } from '../utils'
-import { hostOf, html, json, signOn, trade } from './sea'
+import { hostOf, html, postTrade, signOn, trade } from './sea'
 import { setupApp } from './setup'
 
 async function openMarket(port: string, cookie: string): Promise<MarketResponse> {
@@ -81,10 +81,7 @@ describe('the sea, after a restart', async () => {
           WHEN NEW.key LIKE 'market:${port}:stock:%'
           BEGIN SELECT RAISE(ABORT, 'the stock cannot be written'); END`)
       }
-      const res = await fetchWithHost('/api/market/trade', hostOf(port), { ...json, cookie }, {
-        method: 'POST',
-        body: JSON.stringify({ good: entry.good, side: 'buy', units: 2, total: entry.buyTotals[1] }),
-      })
+      const res = await postTrade(hostOf(port), cookie, { good: entry.good, side: 'buy', units: 2, total: entry.buyTotals[1] })
       expect(res.status).toBe(500)
 
       const failed = await openMarket(port, cookie)

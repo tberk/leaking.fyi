@@ -180,6 +180,8 @@
     "title": "El mercado de {port}",
     "description": "Los precios, las existencias y la tasa portuaria, solo para un barco atracado aquí.",
     "kicker": "El mercado",
+    "replaced": "Esta dirección ahora pertenece a otro puerto.",
+    "reload": "Volver a cargar el mercado",
     "closed": {
       "title": "El mercado solo responde a un barco atracado aquí",
       "noCaptain": "No hay ningún capitán enrolado en este host. Los precios, las existencias y la tasa portuaria de {port} se dan a un barco atracado aquí, y a nadie más.",

@@ -305,7 +305,7 @@ describe('asking for a ticket', async () => {
     ['a port that is no string', { to: ['gullhaven'] }],
   ])('refuses %s', async (_, body) => {
     const cookie = await signOn()
-    const res = await fetchWithHost('/api/voyage', saltwick, { ...json, cookie }, { method: 'POST', body: JSON.stringify(body) })
+    const res = await fetchWithHost('/api/voyage', saltwick, { ...json, cookie, 'x-port-id': 'saltwick' }, { method: 'POST', body: JSON.stringify(body) })
     expect(res.status).toBe(400)
     expect(await captainAt(saltwick, cookie)).toMatchObject({ port: 'saltwick', voyages: 0 })
   })

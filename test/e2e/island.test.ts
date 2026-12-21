@@ -3,7 +3,7 @@ import type { VoyageResponse } from '../../shared/types/captains'
 import type { HostLeakReport, SeaLeakSummary } from '../../shared/types/leaks'
 import { readCanonical, readOgImage, readRobotsSitemaps, readSitemapLocs } from '../../server/utils/leaks'
 import { fetchWithHost } from '../utils'
-import { captainAt, cookieOf, dock, html, hostOf, json, setCookies, signOn, ticketFor } from './sea'
+import { captainAt, cookieOf, dock, html, hostOf, json, requestTicket, setCookies, signOn, ticketFor } from './sea'
 import { setupApp } from './setup'
 
 const ISLAND = 'farisle.tberk.com'
@@ -127,7 +127,7 @@ describe('the far island', async () => {
   it('is sailed to from a leaking.fyi port and back, with a __Host- cookie of its own', async () => {
     const atSaltwick = await signOn(SALTWICK)
 
-    const voyage = await fetchWithHost('/api/voyage', SALTWICK, { ...json, cookie: atSaltwick }, { method: 'POST', body: JSON.stringify({ to: 'farisle' }) })
+    const voyage = await requestTicket(SALTWICK, atSaltwick, 'farisle')
     expect(voyage.status).toBe(201)
     const url = new URL((JSON.parse(voyage.body) as VoyageResponse).url)
     expect(url.origin).toBe(`https://${ISLAND}`)

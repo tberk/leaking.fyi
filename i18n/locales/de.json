@@ -180,6 +180,8 @@
     "title": "Der Markt von {port}",
     "description": "Preise, Vorräte und die Hafengebühr, nur für ein Schiff, das hier angelegt hat.",
     "kicker": "Der Markt",
+    "replaced": "Diese Adresse gehört jetzt zu einem anderen Hafen.",
+    "reload": "Markt neu laden",
     "closed": {
       "title": "Der Markt antwortet nur einem Schiff, das hier angelegt hat",
       "noCaptain": "An diesem Host hat kein Kapitän angeheuert. Preise, Vorräte und die Hafengebühr von {port} erfährt ein Schiff, das hier angelegt hat, und niemand sonst.",

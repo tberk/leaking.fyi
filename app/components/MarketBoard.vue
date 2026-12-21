@@ -97,6 +97,7 @@ async function trade(quote: TradeRequest | null) {
   try {
     const result = await $fetch<TradeResponse>('/api/market/trade', {
       method: 'POST',
+      headers: { 'x-port-id': props.port.id },
       body: quote,
     })
     showDestinations.value = false

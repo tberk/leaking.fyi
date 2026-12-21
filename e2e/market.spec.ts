@@ -111,7 +111,7 @@ test('submits the visible quote and refreshes it when another trade moves the pr
   const total = await quoteFor(fish, 'buy')
   const trade = { good: 'fish', side: 'buy', units: 5, total }
   const url = `${saltwick}/api/market/trade`
-  const other = await page.request.post(url, { data: trade })
+  const other = await page.request.post(url, { headers: { 'x-port-id': 'saltwick' }, data: trade })
   expect(other.status()).toBe(201)
   const { market } = await other.json() as TradeResponse
   const updated = market.goods.find(item => item.good === trade.good)!.buyTotals[trade.units - 1]!
@@ -301,3 +301,58 @@ test('drops the market when the session expires while choosing a destination', a
   await expect(page.getByTestId('market-closed')).toHaveAttribute('data-reason', 'no-captain')
   await expect(page.getByTestId('market-board')).toHaveCount(0)
 })
+
+test('drops the board and offers a full reload when the hostname changes hands', async ({ page }) => {
+  const name = await signOn(page, brinmouth)
+  await page.goto(`${brinmouth}/market`)
+  const board = page.getByTestId('market-board')
+  await expect(board).toContainText(name)
+
+  // Simulate an old page ID on both requests. The server still sees a
+  // valid cookie and a price that would otherwise allow the trade.
+  const ids: string[] = []
+  await page.route(`${brinmouth}/api/market**`, async (route) => {
+    const headers = route.request().headers()
+    ids.push(headers['x-port-id']!)
+    await route.continue({ headers: { ...headers, 'x-port-id': 'previous-port' } })
+  })
+  const trade = page.waitForResponse(`${brinmouth}/api/market/trade`)
+  const refresh = page.waitForResponse(`${brinmouth}/api/market`)
+  await board.locator('[data-good="wool"] [data-trade="buy"]').click()
+  expect((await trade).status()).toBe(409)
+  expect((await refresh).status()).toBe(409)
+  expect(ids).toEqual(['brinmouth', 'brinmouth'])
+  await expect(page.getByRole('alert')).toContainText(en('market.replaced'))
+  await expect(board).toHaveCount(0)
+
+  const document = page.waitForRequest(request => request.isNavigationRequest() && request.url() === `${brinmouth}/market`)
+  await page.getByRole('link', { name: en('market.reload') }).click()
+  await document
+  await expect(board).toContainText(name)
+  await expect(page.getByTestId('market-coins')).toHaveText('100')
+})
+
+for (const source of ['trade', 'refresh']) {
+  test(`discards a successful ${source} response from a different port`, async ({ page }) => {
+    await signOn(page, saltwick)
+    const replacement = await (await page.request.get(`${saltwick}/api/market`)).json()
+    await signOn(page, brinmouth)
+    await page.goto(`${brinmouth}/market`)
+    const board = page.getByTestId('market-board')
+    if (source === 'trade') {
+      await page.route(`${brinmouth}/api/market/trade`, route => route.fulfill({ status: 201, json: { market: replacement } }))
+      await board.locator('[data-good="wool"] [data-trade="buy"]').click()
+    }
+    else {
+      await page.route(`${brinmouth}/api/voyage`, route => route.fulfill({ status: 409 }))
+      await page.route(`${brinmouth}/api/market`, route => route.fulfill({ json: replacement }))
+      await page.getByRole('button', { name: 'Sail', exact: true }).click()
+      const voyage = page.waitForRequest(`${brinmouth}/api/voyage`)
+      await page.getByRole('button', { name: 'Sail to Gullhaven' }).click()
+      expect((await voyage).headers()['x-port-id']).toBe('brinmouth')
+    }
+    await expect(page.getByRole('alert')).toContainText(en('market.replaced'))
+    await expect(board).toHaveCount(0)
+    await expect(page.getByTestId('market-success')).toHaveCount(0)
+  })
+}
