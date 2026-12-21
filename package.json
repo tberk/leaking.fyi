@@ -21,7 +21,6 @@
     "test": "vitest run",
     "test:watch": "vitest watch",
     "test:e2e": "pnpm build:local && playwright test",
-    "db:prepare": "tsx scripts/prepare-database.ts",
     "db:generate": "drizzle-kit generate",
     "simulate": "tsx scripts/simulate.ts"
   },

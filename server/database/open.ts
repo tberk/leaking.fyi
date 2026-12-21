@@ -28,8 +28,7 @@ const MIGRATIONS_TABLE = '__drizzle_migrations'
  */
 export function applyMigrations(db: SeaDatabase, migrations: MigrationMeta[], requirePrepared = false): number {
   return db.transaction((tx) => {
-    // Drizzle normally compares only timestamps. The old database has its
-    // own migration history and must remain usable by the rollback image.
+    // Check both hashes and timestamps before writing to an existing database.
     const tables = tx.all<{ name: string }>(sql`SELECT name FROM sqlite_schema WHERE type = 'table' AND name NOT LIKE 'sqlite_%'`)
     const history = tables.some(table => table.name === MIGRATIONS_TABLE)
       ? tx.all<{ hash: string, created_at: number }>(sql`SELECT hash, created_at FROM ${sql.identifier(MIGRATIONS_TABLE)} ORDER BY created_at`)
@@ -39,7 +38,7 @@ export function applyMigrations(db: SeaDatabase, migrations: MigrationMeta[], re
       return expected && row.hash === expected.hash && row.created_at === expected.folderMillis
     })
     if (!compatible || (tables.length > 0 && history.length === 0))
-      throw new Error('[leaking.fyi] Incompatible database. Check NUXT_DATABASE_PATH and the migration history. Keep the 0.6 database for rollback.')
+      throw new Error('[leaking.fyi] Incompatible database. Check NUXT_DATABASE_PATH and the migration history.')
 
     if (requirePrepared) {
       if (!history.length || history.length !== migrations.length)
