@@ -16,6 +16,14 @@ describe('development origins and host simulation', async () => {
   afterAll(() => vi.unstubAllEnvs())
   await setup({ dev: true })
 
+  it('keeps localhost without a port when the request omits it', async () => {
+    const page = await fetchWithHost('/', 'localhost')
+    expect(new URL(readOgImage(page.body)!).origin).toBe('http://localhost')
+    const xml = await fetchWithHost('/sitemap.xml', 'localhost')
+    expect(xml.status).toBe(200)
+    expect(readSitemapLocs(xml.body)).toContain('http://localhost/')
+  })
+
   it('distinguishes preview links from the canonical apex on the real dev port', async () => {
     const apex = new URL(urlWithHost('/', 'localhost'))
     for (const host of [apex.host, `www.${apex.host}`]) {

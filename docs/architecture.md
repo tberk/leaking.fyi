@@ -62,6 +62,6 @@ A quay’s signed image URL includes its flag and durable ID. On founded ports t
 
 After [starting the app](../README.md#run-locally), try [Saltwick](http://saltwick.localhost:3000), [Calmcove](http://calmcove.localhost:3000) and [Farisle](http://farisle.localhost:3000). Development and `pnpm build:local` use `localhost` with one subdomain for Farisle. The production build adds Farisle’s custom domain.
 
-In development, [the sitemap on www](http://www.localhost:3000/sitemap.xml) previews links on the requested host. Add [`?canonical`](http://www.localhost:3000/sitemap.xml?canonical) for apex links. Image previews also use the requested host. Both builds publish canonical links and images. The [development hook](../server/plugins/dev-origin.ts) preserves bare `localhost` and the actual port when Site Config would substitute the dev listener.
+In development, Nuxt Tenancy keeps the [requested host and port](../test/e2e/development.test.ts) for sitemap and image previews. Open [the sitemap on www](http://www.localhost:3000/sitemap.xml) to see links on `www.localhost`. Add [`?canonical`](http://www.localhost:3000/sitemap.xml?canonical) for apex links. Both builds publish canonical links and images.
 
 [Simulate Gullhaven](http://localhost:3000/__tenancy/override?host=gullhaven.localhost&to=/tides) and [clear the override](http://localhost:3000/__tenancy/override?clear). Simulation uses the browser’s real origin. Test XML on real hosts because simulated sitemap requests return 404.
