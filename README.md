@@ -1,3 +1,5 @@
+[![leaking.fyi — One sea. Many markets. A trading game in which every port is a tenant.](docs/images/cover.png)](https://leaking.fyi/)
+
 # leaking.fyi
 
 [Take the one-minute tour](https://leaking.fyi/how-it-works) · [Play the game](https://leaking.fyi) · [Read the leak report](https://leaking.fyi/leaks)
