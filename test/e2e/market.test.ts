@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { seededPorts } from '../../server/data/sea'
 import { buyPrice, dayMarket, sellPrice } from '../../server/utils/economy'
 import { deriveSeaKey } from '../../server/utils/sea-secret'
-import type { HostLeakReport, SeaLeakSummary } from '../../shared/types/leaks'
+import type { HostLeakReport } from '../../shared/types/leaks'
 import type { TodayResponse, TradeResponse, TradeSide } from '../../shared/types/market'
 import { fetchWithHost } from '../utils'
 import { captainAt, hostOf, html, json, marketAt, openMarket, postTrade, quote, requestTicket, signOn, trade, voyage } from './sea'
@@ -118,6 +118,14 @@ describe('the market', async () => {
     const ownLedger = (await openMarket(saltwick, await signOn(saltwick))).ledger
     expect(ownLedger.length).toBeGreaterThan(0)
     expect(ownLedger.every(entry => entry.port === 'saltwick')).toBe(true)
+
+    // Both ports pass the ledger and payload checks with populated ledgers.
+    for (const port of ['saltwick', 'gullhaven']) {
+      const res = await fetchWithHost('/api/leaks', hostOf(port))
+      const report = JSON.parse(res.body) as HostLeakReport
+      expect(statuses(report)).toEqual({ cache: 'pass', payload: 'pass', cookie: 'pass', ledger: 'pass', sitemap: 'pass', image: 'pass' })
+      expect(report.checks.find(check => check.id === 'ledger')!.detail).toMatch(new RegExp(`returned trades? named ${port}\\.`))
+    }
   })
 
   it('moves the price with every unit, and refuses a trade at a price that moved', async () => {
@@ -198,27 +206,6 @@ describe('the market', async () => {
     const res = await postTrade(tidemoor, cookie, { good: 'iron', side: 'buy', units: 1, total: quote(market, 'iron', 'buy', 1) })
     expect(res.status).toBe(429)
     expect(Number(res.headers['retry-after'])).toBeGreaterThan(0)
-  })
-})
-
-describe('the leak report with populated ledgers', async () => {
-  await setupApp()
-
-  it('passes the ledger and payload checks on every host, with trades in the ledgers', async () => {
-    await trade(saltwick, await signOn(saltwick), 'salt', 'buy', 1)
-    await trade(gullhaven, await signOn(gullhaven), 'fish', 'buy', 1)
-
-    for (const port of ['saltwick', 'gullhaven']) {
-      const res = await fetchWithHost('/api/leaks', hostOf(port))
-      const report = JSON.parse(res.body) as HostLeakReport
-      expect(statuses(report)).toEqual({ cache: 'pass', payload: 'pass', cookie: 'pass', ledger: 'pass', sitemap: 'pass', image: 'pass' })
-      expect(report.checks.find(check => check.id === 'ledger')!.detail).toContain(`The only returned trade named ${port}.`)
-    }
-
-    const sea = JSON.parse((await fetchWithHost('/api/leaks/sea', 'leaking.fyi')).body) as SeaLeakSummary
-    expect(sea.latest?.passed).toBe(true)
-    for (const report of sea.latest!.hosts)
-      expect(statuses(report), report.host).toMatchObject({ payload: 'pass', ledger: 'pass' })
   })
 })
 

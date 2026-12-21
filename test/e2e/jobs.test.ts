@@ -11,7 +11,7 @@ describe('scheduled work during deployment', async () => {
   const dir = mkdtempSync(join(tmpdir(), 'leaking-fyi-jobs-'))
   const marker = join(dir, 'jobs-enabled')
   const reports = join(dir, 'reports')
-  await setupApp({ build: 'tasks', runtimeConfig: { jobsEnableFile: marker, leakRuns: { dir: reports } } })
+  await setupApp({ runtimeConfig: { jobsEnableFile: marker, leakRuns: { dir: reports } } })
   afterAll(() => rmSync(dir, { recursive: true, force: true }))
 
   async function runTasks() {

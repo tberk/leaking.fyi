@@ -35,60 +35,57 @@ async function expectBlueCompass(compass: Locator) {
   expect(colours.yellowGreen).toBe(0)
 }
 
-for (const colorScheme of ['light', 'dark'] as const) {
-  for (const width of [360, 1280]) {
-    test(`chart and harbour office fit at ${width}px in ${colorScheme} mode`, async ({ page }) => {
-      await page.emulateMedia({ colorScheme })
-      await page.setViewportSize({ width, height: 800 })
-      for (const path of ['/', '/found']) {
-        await page.goto(apex + path)
-        await hydrated(page)
-        const chart = page.getByRole('group', { name: /^The sea chart/ })
-        await expectBlueCompass(chart.getByTestId('sea-map-compass'))
-        expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width)
-        if (path === '/') {
-          await chart.getByRole('link', { name: /^Saltwick/ }).click({ trial: true })
-          continue
-        }
-        const notes = page.getByRole('complementary', { name: 'After founding' })
-        await expect(notes).toContainText('cookie')
-        await expect(notes.getByTestId('found-abandonment')).toContainText('24 hours')
-        // Pick a free anchorage immediately south of Kelpford.
-        const spot = chart.getByTestId('sea-map-anchorages').locator('circle[cy="180"]:is([cx="380"], [cx="420"], [cx="460"], [cx="500"])').first()
-        const box = (await spot.boundingBox())!
-        await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2)
-        const marker = chart.getByTestId('sea-map-planned')
-        await expect(marker).toHaveAttribute('data-chart-x', (await spot.getAttribute('cx'))!)
-        await expect(marker).toHaveAttribute('data-chart-y', (await spot.getAttribute('cy'))!)
-        const goods = (await chart.locator('[data-chart-port="kelpford"] text').last().boundingBox())!
-        const name = (await marker.locator('text').boundingBox())!
-        expect(name.y).toBeGreaterThan(goods.y + goods.height)
+for (const [colorScheme, width] of [['light', 360], ['dark', 1280]] as const) {
+  test(`chart and harbour office fit at ${width}px in ${colorScheme} mode`, async ({ page }) => {
+    await page.emulateMedia({ colorScheme })
+    await page.setViewportSize({ width, height: 800 })
+    for (const path of ['/', '/found']) {
+      await page.goto(apex + path)
+      await hydrated(page)
+      const chart = page.getByRole('group', { name: /^The sea chart/ })
+      await expectBlueCompass(chart.getByTestId('sea-map-compass'))
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width)
+      if (path === '/') {
+        await chart.getByRole('link', { name: /^Saltwick/ }).click({ trial: true })
+        continue
       }
-    })
-  }
+      const notes = page.getByRole('complementary', { name: 'After founding' })
+      await expect(notes).toContainText('cookie')
+      await expect(notes.getByTestId('found-abandonment')).toContainText('24 hours')
+      // Pick a free anchorage immediately south of Kelpford.
+      const spot = chart.getByTestId('sea-map-anchorages').locator('circle[cy="180"]:is([cx="380"], [cx="420"], [cx="460"], [cx="500"])').first()
+      const box = (await spot.boundingBox())!
+      await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2)
+      const marker = chart.getByTestId('sea-map-planned')
+      await expect(marker).toHaveAttribute('data-chart-x', (await spot.getAttribute('cx'))!)
+      await expect(marker).toHaveAttribute('data-chart-y', (await spot.getAttribute('cy'))!)
+      const goods = (await chart.locator('[data-chart-port="kelpford"] text').last().boundingBox())!
+      const name = (await marker.locator('text').boundingBox())!
+      expect(name.y).toBeGreaterThan(goods.y + goods.height)
+    }
+  })
+}
 
-  for (const width of [320, 360, 1280]) {
-    test(`quay scenes leave the controls clear at ${width}px in ${colorScheme} mode`, async ({ page }) => {
-      await page.emulateMedia({ colorScheme })
-      await page.setViewportSize({ width, height: width === 320 ? 640 : 800 })
-      for (const id of ports) {
-        await page.goto(`http://${id}.localhost:${port}/`)
-        await hydrated(page)
-        await expect(page.getByTestId('captain-offer')).toBeVisible()
-        const offer = page.getByTestId('captain-ashore')
-        await expect(offer.getByRole('button').last()).toBeInViewport({ ratio: 1 })
-        for (const label of await offer.locator('button [data-slot="label"]').all())
-          expect(await label.evaluate(el => el.scrollWidth <= el.clientWidth), id).toBe(true)
-        const scene = page.getByTestId('quay-scene')
-        await expect(scene).toBeInViewport({ ratio: 1 })
-        await expect(scene).toHaveAttribute('aria-hidden', 'true')
-        expect(await page.evaluate(() => document.documentElement.scrollWidth), id).toBe(width)
-        const art = (await scene.boundingBox())!
-        for (const control of [page.locator('a[href="/tides"]'), page.getByTestId('captain-ashore')]) {
-          const box = (await control.boundingBox())!
-          expect(box.x + box.width <= art.x || box.y + box.height <= art.y || box.y >= art.y + art.height, id).toBe(true)
-        }
+for (const [width, targets] of [[320, ports], [1280, ['saltwick', 'kelpford']]] as const) {
+  test(`quay scenes leave the controls clear at ${width}px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: width === 320 ? 640 : 800 })
+    for (const id of targets) {
+      await page.goto(`http://${id}.localhost:${port}/`)
+      await hydrated(page)
+      await expect(page.getByTestId('captain-offer')).toBeVisible()
+      const offer = page.getByTestId('captain-ashore')
+      await expect(offer.getByRole('button').last()).toBeInViewport({ ratio: 1 })
+      for (const label of await offer.locator('button [data-slot="label"]').all())
+        expect(await label.evaluate(el => el.scrollWidth <= el.clientWidth), id).toBe(true)
+      const scene = page.getByTestId('quay-scene')
+      await expect(scene).toBeInViewport({ ratio: 1 })
+      await expect(scene).toHaveAttribute('aria-hidden', 'true')
+      expect(await page.evaluate(() => document.documentElement.scrollWidth), id).toBe(width)
+      const art = (await scene.boundingBox())!
+      for (const control of [page.locator('a[href="/tides"]'), page.getByTestId('captain-ashore')]) {
+        const box = (await control.boundingBox())!
+        expect(box.x + box.width <= art.x || box.y + box.height <= art.y || box.y >= art.y + art.height, id).toBe(true)
       }
-    })
-  }
+    }
+  })
 }

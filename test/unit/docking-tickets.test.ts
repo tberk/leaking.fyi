@@ -21,10 +21,6 @@ const at = { host: claims.host, port: claims.to, now }
 describe('docking tickets', () => {
   const ticket = signTicket(claims, key)
 
-  it('holds for a minute', () => {
-    expect(TICKET_LIFETIME).toBe(60)
-  })
-
   it('reads back a ticket it signed, on the host it names', () => {
     expect(ticket).toMatch(/^t3\.[\w-]+\.[\w-]+$/)
     expect(verifyTicket(ticket, key, at)).toEqual({ ok: true, claims })

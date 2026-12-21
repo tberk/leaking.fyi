@@ -2,7 +2,7 @@ import type { SeaEvent } from '../shared/types/market'
 import { HOLD_SIZE, STARTING_COINS, unitsAboard, VOYAGES_PER_DAY } from '../shared/utils/captains'
 import { isBlockaded } from '../shared/utils/market'
 import type { GoodId } from '../shared/utils/goods'
-import type { DayMarket, EconomyPort, Stock } from '../server/utils/economy'
+import type { DayGood, DayMarket, EconomyPort, Stock } from '../server/utils/economy'
 import { buyPrice, dayEvent, dayMarket, GOOD_IDS, harbourFeeOn, normalStock, quoteTrade, sellPrice, seaRandom } from '../server/utils/economy'
 
 /**
@@ -14,6 +14,9 @@ import { buyPrice, dayEvent, dayMarket, GOOD_IDS, harbourFeeOn, normalStock, quo
  * captain who sails early would find it. The restock task is not played: it
  * runs every ten minutes, and a day of twelve voyages takes a few.
  */
+
+/** The seed CI runs with. Any other is as good; this one is fixed so runs compare. */
+export const SIMULATION_SEED = 'leaking.fyi simulation seed, not a secret'
 
 /** What the simulation needs to know of a port. */
 export interface SimulatedPort extends EconomyPort {
@@ -51,10 +54,19 @@ export interface CaptainDay {
   score: number
 }
 
+/** Frozen day market for a port, safe to share across `SeaDay.fresh()` copies. */
+export type ReadonlyDayMarket = Readonly<Record<GoodId, Readonly<DayGood>>>
+
+function freezeMarket(market: DayMarket): ReadonlyDayMarket {
+  for (const good of GOOD_IDS)
+    Object.freeze(market[good])
+  return Object.freeze(market)
+}
+
 /** A day of the sea: its event, each port's prices, and each port's stock as captains trade. */
 export class SeaDay {
   readonly ports: ReadonlyMap<string, SimulatedPort>
-  readonly markets = new Map<string, DayMarket>()
+  readonly markets: ReadonlyMap<string, ReadonlyDayMarket>
   readonly stock = new Map<string, Stock>()
 
   constructor(
@@ -63,18 +75,28 @@ export class SeaDay {
     ports: readonly SimulatedPort[],
     /** The day's event: drawn from the seed when not given, `null` for none. */
     readonly event: SeaEvent | null = dayEvent(seed, day, ports.map(port => port.id)),
+    markets?: ReadonlyMap<string, ReadonlyDayMarket>,
   ) {
     this.ports = new Map(ports.map(port => [port.id, port]))
-    for (const port of ports) {
-      const market = dayMarket(seed, day, port, event)
-      this.markets.set(port.id, market)
-      this.stock.set(port.id, normalStock(market))
+    if (markets) {
+      this.markets = markets
+      for (const [id, market] of markets)
+        this.stock.set(id, normalStock(market))
+    }
+    else {
+      const built = new Map<string, ReadonlyDayMarket>()
+      for (const port of ports) {
+        const market = freezeMarket(dayMarket(seed, day, port, event))
+        built.set(port.id, market)
+        this.stock.set(port.id, normalStock(market))
+      }
+      this.markets = built
     }
   }
 
-  /** A copy of this day with every port back at normal stock. */
+  /** A copy of this day with every port back at normal stock, reusing frozen markets. */
   fresh(): SeaDay {
-    return new SeaDay(this.seed, this.day, [...this.ports.values()], this.event)
+    return new SeaDay(this.seed, this.day, [...this.ports.values()], this.event, this.markets)
   }
 
   /** The ports a ship at `from` may sail to: every other port that is not blockaded. */

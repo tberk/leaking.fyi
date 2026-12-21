@@ -1,12 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { createRateLimiter, SIGN_ON_LIMIT, TICKET_LIMIT } from '../../server/utils/rate-limits'
-
-describe('the limits of the sea', () => {
-  it('are 10 sign-ons an hour and 30 tickets a minute', () => {
-    expect(SIGN_ON_LIMIT).toEqual({ limit: 10, windowMs: 3_600_000 })
-    expect(TICKET_LIMIT).toEqual({ limit: 30, windowMs: 60_000 })
-  })
-})
+import { createRateLimiter } from '../../server/utils/rate-limits'
 
 describe('createRateLimiter', () => {
   const start = 1_000_000

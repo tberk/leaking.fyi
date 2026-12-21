@@ -16,7 +16,7 @@ describe('reading the ship’s log', async () => {
   const reports = join(dir, 'reports')
   const latest = join(reports, 'latest')
   const host = hostOf('saltwick')
-  await setupApp({ build: 'tasks', runtimeConfig: { database: { path }, jobsEnableFile: marker, leakRuns: { dir: reports } } })
+  await setupApp({ runtimeConfig: { database: { path }, jobsEnableFile: marker, leakRuns: { dir: reports } } })
   afterAll(() => rmSync(dir, { recursive: true, force: true }))
 
   async function read(address: string) {

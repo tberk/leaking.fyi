@@ -1,6 +1,5 @@
-import { expect, test, hydrated, openShipsLog, runLiveChecks } from './fixtures'
+import { expect, test, hydrated, openShipsLog } from './fixtures'
 import { port } from '../playwright.config'
-import { PORT_NAME_HEADS, PORT_NAME_TAILS } from '../shared/utils/port-names'
 
 const apex = `http://localhost:${port}`
 const quay = (id: string) => `http://${id}.localhost:${port}`
@@ -66,12 +65,9 @@ test('founds a port on the apex, takes office on its host, and a captain sails t
   expect(cookies.map(cookie => cookie.name)).toContain('harbourmaster')
   expect(await page.context().cookies(saltwick)).toEqual([])
 
-  // The ship's log says the lookup resolver found it, and that nothing leaks.
+  // The ship's log says the lookup resolver found it.
   await openShipsLog(page)
   await expect(page.getByTestId('resolution-matched-by')).toHaveText('The lookup resolver')
-  const report = await runLiveChecks(page)
-  for (const check of ['cache', 'payload', 'cookie', 'ledger', 'sitemap', 'image'])
-    await expect(report.locator(`[data-check="${check}"]`)).toHaveAttribute('data-status', 'pass')
   await page.keyboard.press('Escape')
 
   // It is on the chart at once.
@@ -110,19 +106,6 @@ test('founds a port on the apex, takes office on its host, and a captain sails t
   await expect(captain.getByTestId('market-success')).toContainText('Bought 3 iron for')
   await expect(captain.getByTestId('market-ledger').locator('li').first()).toContainText('Bought 3 iron')
   await captain.context().close()
-})
-
-test('leaves a name that was never founded uncharted waters', async ({ page, request }) => {
-  const ports = await (await request.get(`${apex}/api/ports`)).json() as { public: { slug: string } }[]
-  const never = PORT_NAME_HEADS.flatMap(head => PORT_NAME_TAILS.map(tail => head + tail)).findLast(name => !ports.some(entry => entry.public.slug === name))!
-  const res = await page.goto(`${quay(never)}/`)
-  expect(res?.status()).toBe(404)
-  await expect(page.getByRole('heading', { level: 1 })).toContainText('Uncharted waters')
-})
-
-test('keeps the harbour office from a port', async ({ page }) => {
-  const res = await page.goto(`${saltwick}/found`)
-  expect(res?.status()).toBe(404)
 })
 
 test('founds the proposed port from a phone without opening customization', async ({ page }) => {

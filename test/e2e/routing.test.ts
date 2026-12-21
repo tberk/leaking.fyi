@@ -8,7 +8,8 @@ import { fetchWithHost } from '../utils'
 import { captainAt, cookieOf, dock, html, json, requestTicket, signOn } from './sea'
 import { setupApp } from './setup'
 
-for (const build of ['standard', 'local'] as const) {
+// Build `local` first so it compiles in parallel with the `standard` build used by other suites.
+for (const build of ['local', 'standard'] as const) {
   const local = build === 'local'
   const root = local ? 'localhost:3000' : 'leaking.fyi'
   const scheme = local ? 'http' : 'https'

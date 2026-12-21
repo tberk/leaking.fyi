@@ -4,7 +4,6 @@ import type { TicketClaims } from '../server/utils/docking-tickets'
 import { deriveTicketKey, signTicket } from '../server/utils/docking-tickets'
 import { port, seaSecret } from '../playwright.config'
 
-const apex = `http://localhost:${port}`
 const quay = (id: string) => `http://${id}.localhost:${port}`
 const saltwick = quay('saltwick')
 const gullhaven = quay('gullhaven')
@@ -124,6 +123,14 @@ test('keeps the ship in one place: at sea, the port it left has no ship to send'
   await expect(page.getByRole('button', { name: /^Sail to/ })).toHaveCount(0)
   expect((await requestTicket(page.request, 'saltwick', 'tidemoor')).status()).toBe(409)
 
+  // Live checks run with probe credentials only and leave the signed-in visitor and ticket intact.
+  await openShipsLog(page)
+  const report = await runLiveChecks(page)
+  await expect(report.locator('[data-check="cookie"]')).toHaveAttribute('data-status', 'pass')
+  await expect(report.locator('[data-check="payload"]')).toHaveAttribute('data-status', 'pass')
+  await page.keyboard.press('Escape')
+  await expect(page.getByTestId('captain-whereabouts')).toHaveText('At sea, bound for Gullhaven')
+
   // The destination does not have the ship either until the ticket is used.
   await page.goto(`${gullhaven}/`)
   await expect(page.getByTestId('captain-ashore')).toBeVisible()
@@ -212,22 +219,4 @@ test('refuses the 13th voyage of the day', async ({ page }) => {
   await expect(page.getByTestId('market-board')).toBeVisible()
   await expect(page.getByRole('button', { name: 'Sail', exact: true })).toHaveCount(0)
   expect((await requestTicket(page.request, 'saltwick', 'gullhaven')).status()).toBe(403)
-})
-
-test('passes the leak report on every host while a ship is at sea', async ({ page }) => {
-  await signOn(page)
-  await ticketUrl(page.request, 'saltwick', 'gullhaven')
-
-  for (const host of [saltwick, gullhaven, tidemoor, apex]) {
-    await page.goto(`${host}/`)
-    await openShipsLog(page)
-    const report = await runLiveChecks(page)
-    for (const check of ['cache', 'payload', 'cookie'])
-      await expect(report.locator(`[data-check="${check}"]`)).toHaveAttribute('data-status', 'pass')
-  }
-
-  await page.goto(`${apex}/leaks`)
-  await expect(page.getByTestId('leaks-verdict')).toContainText('All isolation checks passed')
-  for (const cell of await page.locator('td[data-check="cookie"], td[data-check="payload"], td[data-check="cache"]').all())
-    await expect(cell).toHaveAttribute('data-status', 'pass')
 })

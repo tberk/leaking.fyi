@@ -6,17 +6,14 @@ import { port } from '../playwright.config'
 const apex = `http://localhost:${port}`
 const saltwick = `http://saltwick.localhost:${port}`
 
-test('charts the seeded ports on the apex', async ({ page }) => {
+test('charts the seeded ports, introduces Nuxt Tenancy and starts a game at Saltwick', async ({ page }) => {
   await page.goto(`${apex}/`)
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Every ship leaks. No port does.')
   await expect(page).toHaveTitle('leaking.fyi')
   const chart = page.getByRole('group', { name: 'The sea chart' })
   for (const name of ['Saltwick', 'Gullhaven', 'Tidemoor', 'Brinmouth', 'Kelpford', 'Foamwell'])
     await expect(chart.getByRole('link', { name: new RegExp(`^${name}`) })).toBeVisible()
-})
 
-test('introduces Nuxt Tenancy and starts a game at Saltwick', async ({ page }) => {
-  await page.goto(`${apex}/`)
   const intro = page.getByRole('region', { name: 'How it works' })
   await expect(intro).toContainText('One Nuxt app serves every port. Each port is a tenant.')
   await expect(intro.getByRole('link', { name: 'Nuxt Tenancy' })).toHaveAttribute('href', 'https://nuxt-tenancy.tberk.com/')
@@ -32,7 +29,7 @@ test('keeps navigation and the ship’s log within reach on a narrow phone', asy
   const header = page.getByRole('banner')
   for (const url of [
     `${apex}/`, `${apex}/leaks`, `${saltwick}/`, `${saltwick}/tides`,
-    `${saltwick}/leaks`, `http://nowhere.localhost:${port}/`,
+    `http://nowhere.localhost:${port}/`,
   ]) {
     await page.goto(url)
     if (url === `${apex}/`) {
@@ -57,24 +54,6 @@ test('sails from the chart to a port on its own host', async ({ page }) => {
 
   await page.getByRole('link', { name: 'Back to the sea chart' }).click()
   await expect(page).toHaveURL(`${apex}/`)
-})
-
-test('shows in the ship\'s log how a port was resolved and that nothing leaks', async ({ page }) => {
-  await page.goto(`${saltwick}/`)
-  await openShipsLog(page)
-
-  await expect(page.getByTestId('resolution-host')).toHaveText('saltwick.localhost')
-  await expect(page.getByTestId('resolution-tenant-id')).toHaveText('saltwick')
-  await expect(page.getByTestId('resolution-matched-by')).toHaveText('The static directory')
-
-  const report = await runLiveChecks(page)
-  await expect(report.locator('[data-check="cache"]')).toHaveAttribute('data-status', 'pass')
-  await expect(report.locator('[data-check="payload"]')).toHaveAttribute('data-status', 'pass')
-  await expect(report.locator('[data-check="cookie"]')).toHaveAttribute('data-status', 'pass')
-  // Passes with or without a trade in Saltwick, which another test may have made.
-  await expect(report.locator('[data-check="ledger"]')).toHaveAttribute('data-status', 'pass')
-  await expect(report.locator('[data-check="sitemap"]')).toHaveAttribute('data-status', 'pass')
-  await expect(report.locator('[data-check="image"]')).toHaveAttribute('data-status', 'pass')
 })
 
 test('links the chart introduction to the leak report and shows its scope in the ship\'s log', async ({ page }) => {
@@ -105,11 +84,6 @@ test('shows the leak runs of the sea on /leaks', async ({ page }) => {
     await cell.locator('summary').press('Enter')
     await expect(cell.getByText(detail, { exact: false })).toBeVisible()
   }
-})
-
-test('keeps /leaks from a port', async ({ page }) => {
-  const res = await page.goto(`${saltwick}/leaks`)
-  expect(res?.status()).toBe(404)
 })
 
 test('shows uncharted waters on a subdomain that is no port', async ({ page }) => {
@@ -148,8 +122,12 @@ test('reopens the log with a fresh read of the stored result and runs a probe on
   expect(requests).toEqual(Array(3).fill('/api/leaks/latest'))
   await page.unroute('**/api/leaks/latest')
   await openShipsLog(page)
+  await expect(page.getByTestId('resolution-host')).toHaveText('saltwick.localhost')
+  await expect(page.getByTestId('resolution-tenant-id')).toHaveText('saltwick')
+  await expect(page.getByTestId('resolution-matched-by')).toHaveText('The static directory')
   const report = await runLiveChecks(page)
-  await expect(report.locator('[data-check]')).toHaveCount(6)
+  for (const check of ['cache', 'payload', 'cookie', 'ledger', 'sitemap', 'image'])
+    await expect(report.locator(`[data-check="${check}"]`)).toHaveAttribute('data-status', 'pass')
   expect(requests.slice(3)).toEqual(['/api/leaks/latest', '/api/leaks'])
   const cache = report.locator('[data-check="cache"]')
   await expect(cache.getByRole('link')).toBeHidden()

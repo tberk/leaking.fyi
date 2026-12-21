@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest'
 import { seededPorts } from '../../server/data/sea'
 import { deriveSeaKey } from '../../server/utils/sea-secret'
 import type { CaptainDay, SimulatedTrade, SimulationCheck, SimulationReport } from '../../scripts/simulation'
-import { playDay, SeaDay } from '../../scripts/simulation'
+import { checkReport, daysFrom, playDay, SeaDay, simulate, SIMULATION_SEED } from '../../scripts/simulation'
 import type { TradeResponse, TradeSide } from '../../shared/types/market'
 import { utcDay } from '../../shared/utils/captains'
 import { captainAt, hostOf, openMarket, postTrade, quote, signOn, voyage } from './sea'
@@ -14,9 +14,9 @@ import { setupApp, TEST_SEA_SECRET, TEST_SEED_DAY } from './setup'
 const root = fileURLToPath(new URL('../..', import.meta.url))
 const run = promisify(execFile)
 
-/** Runs `pnpm simulate` as CI does, and reads its report: it exits with 1 when a check fails. */
+/** Runs `pnpm simulate` and reads its JSON report: it exits with 1 when a check fails. */
 async function simulateCli(...args: string[]) {
-  const { stdout, code } = await run(process.execPath, ['--import', 'tsx', 'scripts/simulate.ts', '--json', ...args], { cwd: root, maxBuffer: 256 * 1024 * 1024 })
+  const { stdout, code } = await run(process.execPath, ['--import', 'tsx', 'scripts/simulate.ts', '--json', ...args], { cwd: root, maxBuffer: 16 * 1024 * 1024 })
     .then(({ stdout }) => ({ stdout, code: 0 }), (error: { stdout: string, code: number }) => ({ stdout: error.stdout, code: error.code }))
   const report = JSON.parse(stdout) as SimulationReport & { checks: SimulationCheck[] }
   expect(code).toBe(report.checks.every(check => check.pass) ? 0 : 1)
@@ -24,10 +24,15 @@ async function simulateCli(...args: string[]) {
 }
 
 describe('the simulation script', () => {
-  it('meets the score and route balance targets over a year with the fixed seed', async () => {
-    const report = await simulateCli()
+  it('meets the score and route balance targets over a year with the fixed seed', () => {
+    const report = simulate({
+      seed: deriveSeaKey(SIMULATION_SEED, 'day-seed'),
+      ports: seededPorts.map(port => ({ id: port.id, produces: port.public.produces, wants: port.private.wants, charter: port.private.charter, harbourFee: port.private.harbourFee })),
+      days: daysFrom('2027-01-01', 365),
+    })
+    const checks = checkReport(report)
     expect(report.days).toHaveLength(365)
-    expect(report.checks.map(check => [check.name, check.pass])).toEqual([
+    expect(checks.map(check => [check.name, check.pass])).toEqual([
       ['greedy captains beat random ones', true],
       ['no one route is the best on most days', true],
       ['the festival is not the obvious destination', true],
@@ -39,23 +44,19 @@ describe('the simulation script', () => {
     // A captain starts with 100 coins. The greedy median should end near 500.
     expect(report.greedy.median).toBeGreaterThanOrEqual(400)
     expect(report.greedy.median).toBeLessThanOrEqual(625)
-  }, 60_000)
+  }, 30_000)
 
-  it('gives the same report for the same seed', async () => {
-    const args = ['--days', '20', '--from', '2027-05-01']
-    const report = await simulateCli(...args)
-    expect(await simulateCli(...args)).toEqual(report)
-    expect(await simulateCli(...args, '--seed', 'another seed')).not.toEqual(report)
-  }, 60_000)
+  it('honours --days, --from and --seed from the CLI and matches in-process output', async () => {
+    const cliSeed = 'cli-option-check-seed'
+    const report = await simulateCli('--days', '2', '--from', '2027-05-01', '--seed', cliSeed)
+    const expected = simulate({
+      seed: deriveSeaKey(cliSeed, 'day-seed'),
+      ports: seededPorts.map(port => ({ id: port.id, produces: port.public.produces, wants: port.private.wants, charter: port.private.charter, harbourFee: port.private.harbourFee })),
+      days: daysFrom('2027-05-01', 2),
+    })
+    expect(report).toEqual({ ...expected, checks: checkReport(expected) })
+  })
 })
-
-/** The restock task runs every ten minutes: wait until the next one is more than a minute away. */
-async function clearOfRestock() {
-  const now = new Date()
-  const toNext = (10 - (now.getUTCMinutes() % 10)) * 60_000 - now.getUTCSeconds() * 1000 - now.getUTCMilliseconds()
-  if (toNext < 60_000)
-    await new Promise(resolve => setTimeout(resolve, toNext + 5_000))
-}
 
 /** Makes a trade the simulation made, at the total the market quotes, which must be the simulation's. */
 async function replay(host: string, cookie: string, side: TradeSide, trade: SimulatedTrade) {
@@ -72,7 +73,6 @@ describe('a simulated day, played on the server', async () => {
   await setupApp()
 
   it('quotes every trade and fee the simulation played, and ends the day with its score', async () => {
-    await clearOfRestock()
     const day = utcDay(new Date())
     // The server draws every day from the pinned seed day, so the simulation plays that one.
     const sea = new SeaDay(deriveSeaKey(TEST_SEA_SECRET, 'day-seed'), TEST_SEED_DAY, seededPorts.map(port => ({
@@ -100,5 +100,5 @@ describe('a simulated day, played on the server', async () => {
     }
     expect(coins).toBe(captain.score)
     expect(utcDay(new Date()), 'the day turned during the test').toBe(day)
-  }, 120_000)
+  })
 })

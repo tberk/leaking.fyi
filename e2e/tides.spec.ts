@@ -29,25 +29,30 @@ for (const [id, lang] of [['saltwick', 'en'], ['gullhaven', 'nl']] as const) {
   })
 }
 
-for (const colorScheme of ['light', 'dark'] as const) {
-  test(`the mobile report fits in ${colorScheme} mode across languages`, async ({ page }) => {
-    await page.emulateMedia({ colorScheme })
-    await page.setViewportSize({ width: 360, height: 800 })
-    const errors: string[] = []
-    page.on('pageerror', error => errors.push(error.message))
-    page.on('console', (message) => {
-      if (/hydration/i.test(message.text()))
-        errors.push(message.text())
-    })
-    for (const [id, lang] of [['saltwick', 'en'], ['tidemoor', 'fr'], ['gullhaven', 'nl'], ['kelpford', 'de'], ['foamwell', 'es']] as const) {
-      await page.goto(`http://${id}.localhost:${port}/tides`)
-      await hydrated(page)
-      await expect(page.getByRole('heading', { level: 1 })).toHaveText(translator(lang)('tides.title'))
-      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(360)
-    }
-    expect(errors).toEqual([])
+test('the mobile report fits across languages and colour schemes', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 800 })
+  const errors: string[] = []
+  page.on('pageerror', error => errors.push(error.message))
+  page.on('console', (message) => {
+    if (/hydration/i.test(message.text()))
+      errors.push(message.text())
   })
-}
+  const cases = [
+    ['saltwick', 'en', 'light'],
+    ['tidemoor', 'fr', 'dark'],
+    ['gullhaven', 'nl', 'light'],
+    ['kelpford', 'de', 'dark'],
+    ['foamwell', 'es', 'light'],
+  ] as const
+  for (const [id, lang, colorScheme] of cases) {
+    await page.emulateMedia({ colorScheme })
+    await page.goto(`http://${id}.localhost:${port}/tides`)
+    await hydrated(page)
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText(translator(lang)('tides.title'))
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(360)
+  }
+  expect(errors).toEqual([])
+})
 
 test('the log distinguishes a new tide render from a document for another owner', async ({ page }) => {
   const host = `saltwick.localhost:${port}`

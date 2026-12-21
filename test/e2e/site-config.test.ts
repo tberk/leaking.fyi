@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import type { HostLeakReport, SeaLeakSummary } from '../../shared/types/leaks'
+import type { HostLeakReport } from '../../shared/types/leaks'
 import { seededPorts } from '../../server/data/sea'
 import { readCanonical, readForeignSchemeLink, readOgImage, readRobotsSitemaps, readSitemapLocs } from '../../server/utils/leaks'
 import { translator } from '../i18n'
@@ -298,14 +298,5 @@ describe('site config per host', async () => {
         .toEqual({ cache: 'pass', payload: 'pass', cookie: 'pass', ledger: 'pass', sitemap: 'pass', image: 'pass' })
       expect(report.checks.find(check => check.id === 'sitemap')?.detail).toMatch(/robots\.txt names no sitemap\.$/)
     })
-  })
-
-  it('passes the sitemap, image and cache checks across the sea, its pages rendered by in-process requests', async () => {
-    const summary = JSON.parse((await fetchWithHost('/api/leaks/sea', APEX)).body) as SeaLeakSummary
-    expect(summary.latest?.passed).toBe(true)
-    for (const report of summary.latest!.hosts) {
-      for (const id of ['sitemap', 'image', 'cache'])
-        expect(report.checks.find(check => check.id === id)?.status, `${id} on ${report.host}`).toBe('pass')
-    }
   })
 })

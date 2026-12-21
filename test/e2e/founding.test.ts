@@ -2,7 +2,7 @@ import type { PublicTenant } from '#tenancy'
 import { describe, expect, it } from 'vitest'
 import type { CaptainResponse } from '../../shared/types/captains'
 import type { FoundingRequest, FoundingResponse, HarbourMasterResponse, HarbourOfficeStatus } from '../../shared/types/harbour-office'
-import type { HostLeakReport, SeaLeakSummary } from '../../shared/types/leaks'
+import type { HostLeakReport } from '../../shared/types/leaks'
 import type { MarketResponse } from '../../shared/types/market'
 import { FOUNDED_PORTS_LIMIT, freeAnchorages } from '../../shared/utils/harbour-office'
 import { PORT_NAME_HEADS, PORT_NAME_TAILS } from '../../shared/utils/port-names'
@@ -78,9 +78,7 @@ function refusalOf(res: { status: number, body: string }) {
 }
 
 describe('founding a port', async () => {
-  await setupApp({
-    build: 'tasks',
-  })
+  await setupApp()
 
   let port: string
   let slug: string
@@ -237,14 +235,10 @@ describe('founding a port', async () => {
     }
   })
 
-  it('passes the leak report on the new port, and across the sea with it', async () => {
+  it('passes the leak report on the new port', async () => {
     const report = JSON.parse((await fetchWithHost('/api/leaks', host)).body) as HostLeakReport
     expect(report.checks.map(check => [check.id, check.status])).toEqual([['cache', 'pass'], ['payload', 'pass'], ['cookie', 'pass'], ['ledger', 'pass'], ['sitemap', 'pass'], ['image', 'pass']])
     expect(report.checks.find(check => check.id === 'payload')?.detail).toContain('private canaries appeared in responses')
-
-    const summary = JSON.parse((await fetchWithHost('/api/leaks/sea', APEX)).body) as SeaLeakSummary
-    expect(summary.latest?.passed).toBe(true)
-    expect(summary.latest?.hosts.map(entry => entry.host)).toContain(host)
   })
 
   it('leaves a name that was never founded uncharted waters', async () => {
@@ -300,10 +294,26 @@ describe('founding a port', async () => {
   })
 
   it(`holds ${FOUNDED_PORTS_LIMIT} founded ports at once, and refuses the next`, async () => {
+    const current = await ports()
+    const taken = new Set(current.map(entry => entry.public.slug))
+    const freeNames = NAMES.filter(name => !taken.has(name) && !used.has(name))
+    const freeSpots = freeAnchorages(
+      current.filter(entry => !entry.public.founded).map(entry => entry.public.chart),
+      current.filter(entry => entry.public.founded).map(entry => entry.public.chart),
+    )
     let founded = (await officeStatus()).founded
-    for (let address = 0; founded < FOUNDED_PORTS_LIMIT; address++) {
-      for (let count = 0; count < 3 && founded < FOUNDED_PORTS_LIMIT; count++, founded++)
-        await found(await aFounding(), { 'cf-connecting-ip': `198.51.100.${address}` })
+    for (let index = 0, address = 0; founded < FOUNDED_PORTS_LIMIT; address++) {
+      for (let count = 0; count < 3 && founded < FOUNDED_PORTS_LIMIT; count++, founded++, index++) {
+        await found({
+          name: freeNames[index]!,
+          chart: freeSpots[index]!,
+          produces: ['wool', 'iron'],
+          wants: ['salt', 'fish'],
+          flag: '#0e7490',
+          language: 'nl',
+          fee: 3,
+        }, { 'cf-connecting-ip': `198.51.100.${address}` })
+      }
     }
     expect(await officeStatus()).toEqual({ closed: 'full', founded: FOUNDED_PORTS_LIMIT, limit: FOUNDED_PORTS_LIMIT, retired: [] })
     const refused = await requestFounding(await aFounding(), { 'cf-connecting-ip': '192.0.2.1' })

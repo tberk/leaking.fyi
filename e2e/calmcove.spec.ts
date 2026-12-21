@@ -1,4 +1,4 @@
-import { expect, test, openShipsLog, runLiveChecks } from './fixtures'
+import { expect, test } from './fixtures'
 import { port } from '../playwright.config'
 
 const apex = `http://localhost:${port}`
@@ -45,18 +45,6 @@ test('sails to Calmcove and back with a host-only session', async ({ page, conte
   await page.getByRole('button', { name: 'Sail to Saltwick' }).click()
   await expect(page).toHaveURL(`${saltwick}/`)
   await expect(page.getByTestId('captain-whereabouts')).toHaveText('Docked at Saltwick')
-})
-
-test('shows in the ship\'s log that the static directory found Calmcove, and that nothing leaks there', async ({ page }) => {
-  await page.goto(`${bay}`)
-  await openShipsLog(page)
-  await expect(page.getByTestId('resolution-host')).toHaveText('calmcove.localhost')
-  await expect(page.getByTestId('resolution-matched-by')).toHaveText('The static directory')
-
-  const report = await runLiveChecks(page)
-  for (const check of ['cache', 'payload', 'cookie', 'ledger', 'sitemap', 'image'])
-    await expect(report.locator(`[data-check="${check}"]`)).toHaveAttribute('data-status', 'pass')
-  await expect(report.locator('[data-check="cookie"]')).toContainText('host-only')
 })
 
 test('moves old document links to Calmcove and expires its path cookie', async ({ page, context }) => {
