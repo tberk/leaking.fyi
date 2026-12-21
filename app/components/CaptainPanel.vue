@@ -142,7 +142,32 @@ const cargo = computed(() => Object.entries(captain.value?.hold ?? {})
         </div>
       </template>
 
-      <dl class="grid grid-cols-2 gap-6 sm:grid-cols-3">
+      <div
+        v-if="whereabouts?.kind === 'here'"
+        class="mb-5 flex flex-wrap gap-2"
+      >
+        <UButton
+          class="min-h-11 justify-center max-sm:grow"
+          to="/market"
+          external
+          icon="i-lucide-store"
+          :label="$t('captain.openMarket')"
+          :disabled="!!sailingTo"
+          data-testid="captain-market"
+        />
+        <UButton
+          v-if="voyagesLeft(captain)"
+          class="min-h-11 justify-center max-sm:grow"
+          to="#captain-ship"
+          external
+          variant="outline"
+          icon="i-lucide-sailboat"
+          :label="$t('captain.sail')"
+          :disabled="!!sailingTo"
+        />
+      </div>
+
+      <dl class="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-6">
         <div>
           <dt class="text-sm text-muted">
             {{ $t('common.coins') }}
@@ -199,32 +224,25 @@ const cargo = computed(() => Object.entries(captain.value?.hold ?? {})
             </ul>
             <template v-else>
               {{ $t('captain.holdEmpty') }}
+              <template v-if="whereabouts?.kind === 'here' && voyagesLeft(captain) === captain.voyagesPerDay">
+                {{ $t('captain.firstTrade') }}
+              </template>
             </template>
           </dd>
         </div>
       </dl>
 
-      <UButton
-        v-if="whereabouts?.kind === 'here'"
-        class="mt-5"
-        to="/market"
-        external
-        icon="i-lucide-store"
-        :label="$t('captain.openMarket')"
-        :disabled="!!sailingTo"
-        data-testid="captain-market"
-      />
-
       <section
-        class="mt-8"
+        class="mt-5 border-t border-default pt-5"
         aria-labelledby="captain-ship"
         data-testid="captain-ship"
       >
         <h3
           id="captain-ship"
-          class="font-semibold text-highlighted"
+          tabindex="-1"
+          class="scroll-mt-4 font-display text-xl font-semibold text-highlighted"
         >
-          {{ $t('captain.ship') }}
+          {{ whereabouts?.kind === 'here' && voyagesLeft(captain) ? $t('captain.destinations') : $t('captain.ship') }}
         </h3>
         <SailingDestinations
           v-if="whereabouts?.kind === 'here'"
@@ -379,13 +397,13 @@ const cargo = computed(() => Object.entries(captain.value?.hold ?? {})
           color="neutral"
           variant="outline"
           size="sm"
-          class="min-h-9 sm:px-4 sm:py-3 sm:text-base"
+          class="min-h-11 sm:px-4 sm:py-3 sm:text-base"
           :disabled="busy"
           @click="reroll"
         />
         <UButton
           icon="i-lucide-anchor"
-          class="min-h-9 justify-center max-sm:grow sm:px-6 sm:py-3 sm:text-base"
+          class="min-h-11 justify-center max-sm:grow sm:px-6 sm:py-3 sm:text-base"
           :ui="{ leadingIcon: 'hidden sm:block' }"
           :label="$t('captain.signOn.button')"
           :aria-label="$t('captain.signOn.action', { captain: name })"

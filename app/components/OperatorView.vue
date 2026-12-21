@@ -78,7 +78,7 @@ useSeoMeta({
   description: OPERATOR_SITE.description,
   robots: 'noindex',
 })
-defineOgImage('Sea')
+defineOgImage('Sea', { revision: useAppConfig().socialRevision })
 </script>
 
 <template>

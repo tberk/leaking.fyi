@@ -6,9 +6,9 @@ const tenancy = useTenancy()
 </script>
 
 <template>
-  <OperatorView v-if="isOperatorHost(tenancy)" />
-  <SeaChart v-else-if="tenancy?.state === 'apex'" />
-  <PortQuay
+  <LazyOperatorView v-if="isOperatorHost(tenancy)" />
+  <LazySeaChart v-else-if="tenancy?.state === 'apex'" />
+  <LazyPortQuay
     v-else-if="tenant"
     :port="tenant"
   />

@@ -6,7 +6,9 @@
 
 One Nuxt app serves every port in this trading game. Each port is a tenant with its own market, language and ledger.
 
-Choose **Play at Saltwick** to start with 100 coins. You have 12 voyages each day to grow your balance. Pick a port on the illustrated map or switch to **List** to compare goods and addresses. On small screens, use **Enlarge map** to read the chart and pan between ports.
+Choose **Play at Saltwick** and sign on to start with 100 coins. Open the market, buy cargo and choose **Sail** to see where you can take it. You have 12 voyages each day to grow your balance.
+
+Pick a port on the illustrated map or switch to **List** to compare goods and addresses. On small screens, use **Enlarge map** to read the chart and pan between ports.
 
 ## Run locally
 
@@ -77,6 +79,8 @@ The [Tide Report](app/pages/tides.vue) requires a tenant, so [the apex returns 4
 The [homepage](app/components/SeaChart.vue) pairs an [animated seascape](app/components/SeaHero.vue) with the [interactive chart](app/components/SeaMap.vue). The chart, founding form and ship positions share the same coordinates. Port names and links come from the directory. The pause button stops the gulls, glints and passing boat. The site also respects reduced motion preferences.
 
 The [illustrations](public/art) were created with ImageGen and packaged as WebP files. The chart and quays share one illustration per seeded port. Player-founded ports use their own flag on a shared waterfront. Fontsource bundles Fraunces and DM Sans locally.
+
+The [build](nuxt.config.ts) fingerprints the [social image template](app/components/OgImage/Sea.takumi.vue) and [schooner illustration](public/art/schooner.webp). Changing either gives each site a new signed image URL. When the homepage artwork changes, refresh the [README cover](docs/images/cover.png) from the homepage’s `og:image` as well.
 
 ## Source guide
 

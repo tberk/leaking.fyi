@@ -1,3 +1,5 @@
+import { createHash } from 'node:crypto'
+import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import type { HostLeakReport } from '../../shared/types/leaks'
 import { seededPorts } from '../../server/data/sea'
@@ -184,6 +186,20 @@ describe('site config per host', async () => {
   })
 
   describe('the social image', () => {
+    it('signs the current template and illustration revision into the shared image path', async () => {
+      const revision = createHash('sha256')
+        .update(readFileSync(new URL('../../app/components/OgImage/Sea.takumi.vue', import.meta.url)))
+        .update(readFileSync(new URL('../../public/art/schooner.webp', import.meta.url)))
+        .digest('hex').slice(0, 12)
+      const { path } = await imageOf(APEX)
+      for (const host of [APEX, WWW, OPERATOR, ...seededHosts]) {
+        const { url } = await imageOf(host)
+        expect(url.pathname, host).toContain(`revision_${revision}`)
+      }
+      expect((await imageOf(APEX)).path).toBe(path)
+      expect((await fetchWithHost(path.replace(revision, 'changed'), APEX)).status).toBe(403)
+    })
+
     it('names each host\'s site, and the apex\'s on www', async () => {
       for (const [host, site] of [[APEX, APEX], [WWW, APEX], [OPERATOR, OPERATOR], ...seededHosts.map(item => [item, item])] as const) {
         const { url } = await imageOf(host)

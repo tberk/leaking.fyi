@@ -39,6 +39,17 @@ const { ports, directoryStatus, sailingTo, sail } = useSailing(showDestinations,
 })
 const disabled = computed(() => !ready.value || !!busy.value || !!sailingTo.value)
 
+// The Sail button stays in reach while browsing goods. Bring the destinations
+// back into view even when the captain opens them from the last card.
+const trading = useTemplateRef('trading')
+async function toggleDestinations() {
+  showDestinations.value = !showDestinations.value
+  if (showDestinations.value) {
+    await nextTick()
+    trading.value?.scrollIntoView({ block: 'start' })
+  }
+}
+
 const eventHere = computed(() => props.market.event?.port === props.market.port ? props.market.event : null)
 
 onMounted(() => {
@@ -121,13 +132,13 @@ async function trade(quote: TradeRequest | null) {
     data-market-board
     data-testid="market-board"
   >
-    <dl class="grid grid-cols-2 gap-4 sm:grid-cols-4">
-      <div class="rounded-lg bg-muted p-4">
-        <dt class="text-sm text-muted">
+    <dl class="grid grid-cols-2 gap-2 sm:grid-cols-4 sm:gap-4">
+      <div class="rounded-lg bg-muted px-2.5 py-1.5 sm:p-4">
+        <dt class="text-sm/4 text-muted sm:leading-5">
           {{ $t('market.coins', { captain: captain.name }) }}
         </dt>
         <dd
-          class="mt-1 flex items-center gap-2 text-2xl font-semibold text-highlighted tabular-nums"
+          class="flex items-center gap-2 text-xl font-semibold text-highlighted tabular-nums sm:mt-1 sm:text-2xl"
           data-testid="market-coins"
         >
           <UIcon
@@ -138,33 +149,33 @@ async function trade(quote: TradeRequest | null) {
           {{ captain.coins }}
         </dd>
       </div>
-      <div class="rounded-lg bg-muted p-4">
-        <dt class="text-sm text-muted">
+      <div class="rounded-lg bg-muted px-2.5 py-1.5 sm:p-4">
+        <dt class="text-sm/4 text-muted sm:leading-5">
           {{ $t('common.hold') }}
         </dt>
         <dd
-          class="mt-1 text-2xl font-semibold text-highlighted tabular-nums"
+          class="text-xl font-semibold text-highlighted tabular-nums sm:mt-1 sm:text-2xl"
           data-testid="market-hold"
         >
           {{ unitsAboard(captain.hold) }} <span class="text-base font-normal text-muted">{{ $t('common.ofTotal', { total: captain.holdSize }) }}</span>
         </dd>
       </div>
-      <div class="rounded-lg bg-muted p-4">
-        <dt class="text-sm text-muted">
+      <div class="rounded-lg bg-muted px-2.5 py-1.5 sm:p-4">
+        <dt class="text-sm/4 text-muted sm:leading-5">
           {{ $t('market.fee') }}
         </dt>
         <dd
-          class="mt-1 text-2xl font-semibold text-highlighted tabular-nums"
+          class="text-xl font-semibold text-highlighted tabular-nums sm:mt-1 sm:text-2xl"
           data-testid="market-fee"
         >
           {{ market.fee }} <span class="text-base font-normal text-muted">{{ $t('market.feeUnit', market.fee) }}</span>
         </dd>
       </div>
-      <div class="rounded-lg bg-muted p-4">
-        <dt class="text-sm text-muted">
+      <div class="rounded-lg bg-muted px-2.5 py-1.5 sm:p-4">
+        <dt class="text-sm/4 text-muted sm:leading-5">
           {{ $t('common.voyagesLeft') }}
         </dt>
-        <dd class="mt-1 text-2xl font-semibold text-highlighted tabular-nums">
+        <dd class="text-xl font-semibold text-highlighted tabular-nums sm:mt-1 sm:text-2xl">
           {{ remaining }} <span class="text-base font-normal text-muted">{{ $t('common.ofTotal', { total: captain.voyagesPerDay }) }}</span>
         </dd>
       </div>
@@ -180,39 +191,49 @@ async function trade(quote: TradeRequest | null) {
       :description="$t(`events.${eventHere.kind}.here`)"
     />
 
-    <TavernRumour
-      class="mt-4"
-      :rumour="market.rumour"
-      :blockaded="!!market.rumour && isBlockaded(market.rumour.port, market.event)"
-    />
-
-    <div
-      class="mt-6 grid min-h-14 justify-items-start gap-3 sm:grid-cols-[1fr_auto] sm:items-center"
-      aria-live="polite"
+    <section
+      ref="trading"
+      class="mt-1 sm:mt-2"
+      aria-labelledby="market-goods"
     >
-      <UAlert
-        v-if="failure"
-        color="error"
-        variant="subtle"
-        icon="i-lucide-circle-x"
-        :title="failure"
-        data-testid="market-failure"
-      />
-      <UAlert
-        v-else-if="success"
-        color="success"
-        variant="subtle"
-        icon="i-lucide-circle-check"
-        :title="success"
-        data-testid="market-success"
-      />
-      <p
-        v-else
-        class="text-sm text-muted"
-      >
-        {{ $t('market.howPricesMove') }}
-      </p>
-      <div class="flex flex-wrap gap-2">
+      <div class="sticky top-0 z-10 mb-2 flex flex-wrap items-center justify-between gap-2 border-b border-default bg-default py-2 sm:mb-3 sm:gap-4 sm:py-3">
+        <div class="w-full sm:w-auto sm:flex-1">
+          <h2
+            id="market-goods"
+            class="font-semibold text-highlighted max-sm:sr-only"
+          >
+            {{ $t('market.goods') }}
+          </h2>
+          <div
+            role="status"
+            class="text-sm sm:mt-1"
+          >
+            <p
+              v-if="failure"
+              class="font-medium text-error"
+              data-testid="market-failure"
+            >
+              {{ failure }}
+            </p>
+            <p
+              v-else-if="success"
+              class="flex items-start gap-1.5 font-medium text-success"
+              data-testid="market-success"
+            >
+              <UIcon
+                name="i-lucide-circle-check"
+                class="mt-0.5 size-4 shrink-0"
+              />
+              {{ success }}
+            </p>
+            <p
+              v-else
+              class="text-muted"
+            >
+              {{ $t('market.quantityHint') }}
+            </p>
+          </div>
+        </div>
         <UButton
           to="/"
           external
@@ -220,57 +241,48 @@ async function trade(quote: TradeRequest | null) {
           :label="$t('common.backToQuay')"
           color="neutral"
           variant="outline"
+          class="min-h-11"
         />
         <UButton
           v-if="remaining"
-          icon="i-lucide-sailboat"
+          class="min-h-11 px-3 sm:px-5"
+          :icon="showDestinations ? 'i-lucide-chevron-up' : 'i-lucide-sailboat'"
           :label="$t('captain.sail')"
           :disabled="disabled"
           :aria-expanded="showDestinations"
           :aria-controls="showDestinations ? 'market-destinations' : undefined"
-          @click="showDestinations = !showDestinations"
+          @click="toggleDestinations"
         />
       </div>
-    </div>
 
-    <div
-      v-if="showDestinations"
-      id="market-destinations"
-      class="mt-3 rounded-lg border border-default p-4"
-    >
-      <SailingDestinations
-        :loading="directoryStatus === 'pending'"
-        :ports="ports"
-        :captain="captain"
-        :event="market.event"
-        :disabled="disabled"
-        :sailing-to="sailingTo"
-        @sail="sail"
-      />
-    </div>
-
-    <section
-      class="mt-4"
-      aria-labelledby="market-goods"
-    >
-      <h2
-        id="market-goods"
-        class="sr-only"
+      <div
+        v-if="showDestinations"
+        id="market-destinations"
+        class="mb-4 rounded-xl bg-muted p-3 sm:p-4"
       >
-        {{ $t('market.goods') }}
-      </h2>
+        <SailingDestinations
+          :loading="directoryStatus === 'pending'"
+          :ports="ports"
+          :captain="captain"
+          :event="market.event"
+          :disabled="disabled"
+          :sailing-to="sailingTo"
+          @sail="sail"
+        />
+      </div>
+
       <ul class="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
         <li
           v-for="{ good, max, invalid, buy, sell } in cards"
           :key="good.good"
-          class="paper-panel flex flex-col gap-4 p-4"
+          class="paper-panel flex flex-col gap-3 p-3 sm:gap-4 sm:p-4"
           :data-good="good.good"
         >
           <div class="flex flex-wrap items-center justify-between gap-3">
             <h3 class="flex items-center gap-3 font-display text-xl font-semibold text-highlighted">
               <TradeGood
                 :good="good.good"
-                class="size-12"
+                class="size-10 sm:size-12"
               />
               {{ $t(`goods.${good.good}`) }}
             </h3>
@@ -329,7 +341,7 @@ async function trade(quote: TradeRequest | null) {
             </div>
           </dl>
 
-          <div class="mt-auto flex flex-wrap items-center gap-2">
+          <div class="mt-auto grid grid-cols-2 gap-2">
             <UInputNumber
               v-model="units[good.good]"
               :min="1"
@@ -337,14 +349,18 @@ async function trade(quote: TradeRequest | null) {
               :disabled="disabled"
               allow-invalid
               :aria-invalid="invalid"
+              :locale="port.public.language"
               :format-options="unitFormat"
-              size="sm"
-              class="w-28"
+              class="col-span-2"
+              :ui="{ base: 'min-h-11 text-base', increment: 'end-0', decrement: 'start-0' }"
+              :increment="{ class: 'size-11 justify-center' }"
+              :decrement="{ class: 'size-11 justify-center' }"
               :aria-label="$t('market.units', { good: $t(`goodsInText.${good.good}`) })"
               @input="editUnits(good.good, $event)"
             />
             <UButton
-              size="sm"
+              class="min-h-11 justify-center px-2"
+              :ui="{ label: 'whitespace-normal' }"
               :label="buy ? $t('market.buyFor', { total: buy.total }) : $t('market.buy')"
               :disabled="disabled || !buy"
               :loading="busy === `${good.good}:buy`"
@@ -352,7 +368,8 @@ async function trade(quote: TradeRequest | null) {
               @click="trade(buy)"
             />
             <UButton
-              size="sm"
+              class="min-h-11 justify-center px-2"
+              :ui="{ label: 'whitespace-normal' }"
               color="neutral"
               variant="outline"
               :label="sell ? $t('market.sellFor', { total: sell.total }) : $t('market.sell')"
@@ -364,7 +381,16 @@ async function trade(quote: TradeRequest | null) {
           </div>
         </li>
       </ul>
+      <p class="mt-4 text-sm text-muted">
+        {{ $t('market.howPricesMove') }}
+      </p>
     </section>
+
+    <TavernRumour
+      class="mt-4"
+      :rumour="market.rumour"
+      :blockaded="!!market.rumour && isBlockaded(market.rumour.port, market.event)"
+    />
 
     <section
       class="mt-10 max-w-2xl"
@@ -394,3 +420,8 @@ async function trade(quote: TradeRequest | null) {
     </section>
   </div>
 </template>
+
+<style scoped>
+/* Allow room for the sticky trade result when tabbing back through the goods. */
+section :deep(:is(button, input, [role="combobox"])) { scroll-margin-top: 9rem; }
+</style>

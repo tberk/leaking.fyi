@@ -19,9 +19,7 @@ useSeoMeta({
 </script>
 
 <template>
-  <UApp>
-    <SiteFrame>
-      <NuxtPage />
-    </SiteFrame>
-  </UApp>
+  <SiteFrame>
+    <NuxtPage />
+  </SiteFrame>
 </template>

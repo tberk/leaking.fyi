@@ -243,6 +243,35 @@ test('hides the old board during a refresh and reports a failed read', async ({ 
   await expect(page.getByText('private error detail')).toHaveCount(0)
 })
 
+test.describe('first voyage on a phone', () => {
+  test.use({ viewport: { width: 320, height: 640 }, hasTouch: true, isMobile: true })
+
+  test('keeps the first actions and trade controls usable in every port language', async ({ page }) => {
+    for (const [id, language] of [['saltwick', 'en'], ['gullhaven', 'nl'], ['kelpford', 'de'], ['tidemoor', 'fr'], ['foamwell', 'es']] as const) {
+      const t = translator(language)
+      await signOn(page, quay(id), t)
+      const market = page.getByTestId('captain-market')
+      await expect(market).toBeInViewport({ ratio: 1 })
+      await expect(page.getByRole('link', { name: t('captain.sail'), exact: true })).toBeInViewport({ ratio: 1 })
+      await market.tap()
+      await hydrated(page)
+      const salt = page.locator('[data-good="salt"]')
+      const units = salt.getByRole('spinbutton')
+      await units.fill('')
+      const fraction = language === 'en' ? '1.5' : '1,5'
+      await units.pressSequentially(fraction)
+      await expect(units).toHaveValue(fraction)
+      await expect(salt.locator('[data-trade="buy"]')).toBeDisabled()
+      await units.fill('1')
+      for (const button of await salt.getByRole('button').all())
+        expect((await button.boundingBox())!.height).toBeGreaterThanOrEqual(44)
+      await page.getByRole('link', { name: t('tavern.title') }).tap()
+      await expect(page.getByTestId('tavern').getByRole('heading')).toBeFocused()
+      expect(await page.evaluate(() => document.documentElement.scrollWidth), id).toBe(320)
+    }
+  })
+})
+
 test('sails with cargo directly from the market and loads destinations on demand', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 640 })
   const name = await signOn(page, saltwick)
@@ -254,19 +283,30 @@ test('sails with cargo directly from the market and loads destinations on demand
   })
 
   await page.getByTestId('captain-market').click()
-  await page.locator('[data-good="salt"] [data-trade="buy"]').click()
-  await expect(page.getByTestId('market-success')).toContainText('Bought 1 salt')
+  const buy = page.locator('[data-good="salt"] [data-trade="buy"]')
+  await expect(buy).toBeEnabled()
+  await expect(buy).toBeInViewport({ ratio: 1 })
+  await buy.click()
+  // Browsing to the last card must not strand the receipt or the sailing controls.
+  await page.locator('[data-good="iron"]').scrollIntoViewIfNeeded()
+  const receipt = page.getByTestId('market-success')
+  await expect(receipt).toContainText('Bought 1 salt')
+  await expect(receipt).toBeInViewport({ ratio: 1 })
   const sail = page.getByRole('button', { name: 'Sail', exact: true })
+  await expect(sail).toBeInViewport({ ratio: 1 })
   await expect(sail).toHaveAttribute('aria-expanded', 'false')
   expect(reads).toBe(0)
   await sail.press('Enter')
   await expect(sail).toHaveAttribute('aria-expanded', 'true')
+  const gullhaven = page.getByRole('button', { name: 'Sail to Gullhaven' })
+  await expect(gullhaven).toBeInViewport({ ratio: 1 })
+  await expect(gullhaven).toContainText('Timber · Wool')
   await expect(page.getByRole('button', { name: 'Foamwell is blockaded' })).toBeDisabled()
   await expect(page.getByRole('button', { name: 'Sail to Saltwick' })).toHaveCount(0)
   expect(reads).toBe(1)
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320)
 
-  await page.getByRole('button', { name: 'Sail to Gullhaven' }).click()
+  await gullhaven.click()
   await expect(page).toHaveURL(`${quay('gullhaven')}/`)
   await expect(page.getByTestId('captain-name')).toHaveText(name)
   await expect(page.getByTestId('captain-hold')).toHaveText(/^1 /)

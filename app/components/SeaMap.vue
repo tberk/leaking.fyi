@@ -470,4 +470,12 @@ a:is(:hover, :focus-visible) .name { fill: white; }
   .goods { font-size: 20px; transform: translateY(6px); }
   .capital { font-size: 19px; transform: translate(-24px, 0); }
 }
+
+/* Use the extra space between islands on the linked chart. The harbour
+   office reserves this space for the anchorage picker. */
+@media (width < 480px) {
+  a .nameplate { transform: scale(1.7, 1.55) translateY(-4px); }
+  a .name { font-size: 31px; transform: translateY(10px); }
+  a .goods { font-size: 23px; transform: translateY(17px); }
+}
 </style>
