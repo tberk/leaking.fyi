@@ -1,8 +1,8 @@
+import { isIP } from 'node:net'
 import type { H3Event } from 'h3'
 
 /**
- * Rate limits, kept in memory: the sea runs as one instance, and a restart
- * that forgets them costs nothing, as there are no prizes to protect.
+ * The sea runs in one process. Its quotas reset on restart.
  */
 
 export interface RateLimiter {
@@ -21,8 +21,8 @@ export interface RateLimiter {
  * passed are swept out once per window, so a flood of keys does not grow the
  * map for longer than that.
  */
-export function createRateLimiter(options: { limit: number, windowMs: number }): RateLimiter {
-  const { limit, windowMs } = options
+export function createRateLimiter(options: { limit: number, windowMs: number, maxKeys?: number }): RateLimiter {
+  const { limit, windowMs, maxKeys = 10_000 } = options
   const hits = new Map<string, number[]>()
   let nextSweep = 0
 
@@ -38,6 +38,9 @@ export function createRateLimiter(options: { limit: number, windowMs: number }):
     take(key, now = Date.now()) {
       if (now >= nextSweep)
         sweep(now)
+      // Keep existing quotas even under pressure from many distinct clients.
+      if (hits.size >= maxKeys && !hits.has(key))
+        return { allowed: false, retryAfter: Math.max(1, Math.ceil((nextSweep - now) / 1000)) }
       const times = (hits.get(key) ?? []).filter(time => time > now - windowMs)
       if (times.length >= limit) {
         hits.set(key, times)
@@ -76,15 +79,32 @@ const trades = createRateLimiter(TRADE_LIMIT)
 const foundings = createRateLimiter(FOUNDING_LIMIT)
 const dashboardChanges = createRateLimiter(DASHBOARD_LIMIT)
 
-/**
- * The visitor's address, as Cloudflare names it in `CF-Connecting-IP`, or
- * `null` for a request that did not come through Cloudflare: one the server
- * makes to itself, such as the leak report's, or one made to the origin
- * directly. The origin can be reached without Cloudflare, where the header can
- * be forged as easily as left out; that is accepted, as there are no prizes.
- */
-export function clientAddress(event: H3Event): string | null {
-  return getRequestHeader(event, 'cf-connecting-ip')?.trim() || null
+const liveChecks = createRateLimiter({ limit: 6, windowMs: 60_000 })
+const allLiveChecks = createRateLimiter({ limit: 30, windowMs: 60_000 })
+let activeChecks = 0
+
+/** Use one quota per IPv4 address or IPv6 /64, including alternate spellings. */
+export function addressKey(address: string): string | null {
+  if (address.includes('%'))
+    return null
+  switch (isIP(address)) {
+    case 4: return address
+    case 6: {
+      // The URL parser expands embedded IPv4 and normalizes compressed zeros.
+      const canonical = new URL(`http://[${address}]`).hostname.slice(1, -1)
+      const [left, right] = canonical.split('::')
+      const head = left ? left.split(':') : []
+      const tail = right ? right.split(':') : []
+      const parts = [...head, ...Array(8 - head.length - tail.length).fill('0'), ...tail]
+      return parts.slice(0, 4).join(':')
+    }
+    default: return null
+  }
+}
+
+/** Production ingress admits only Cloudflare. Missing or invalid IPs share one quota. */
+function clientAddress(event: H3Event): string {
+  return addressKey(getRequestHeader(event, 'cf-connecting-ip')?.trim() ?? '') ?? 'unknown'
 }
 
 function refuse(event: H3Event, retryAfter: number, statusText: string): never {
@@ -92,16 +112,11 @@ function refuse(event: H3Event, retryAfter: number, statusText: string): never {
   throw createError({ status: 429, statusText })
 }
 
-/**
- * Counts a sign-on against the visitor's address, or answers 429. Requests
- * without an address are not counted: the leak report signs a captain on and
- * off on every run, in-process.
- */
+/** Only the in-process probe can sign on without spending a visitor's quota. */
 export function limitSignOns(event: H3Event): void {
-  const address = clientAddress(event)
-  if (address === null)
+  if (probeSignOn.getStore() || useAppConfig().seaRoot === 'localhost')
     return
-  const result = signOns.take(address)
+  const result = signOns.take(clientAddress(event))
   if (!result.allowed)
     refuse(event, result.retryAfter, 'Too many sign-ons from this address')
 }
@@ -124,14 +139,12 @@ export function limitTrades(event: H3Event, captain: string): void {
  * Counts a founding against the visitor's address, and answers whether the
  * limit allows it; when it does not, the answer says when to try again. The
  * harbour office calls it once the founding is sure to go ahead, so a
- * founding refused for another reason is not counted. Requests without an
- * address are not counted, as for sign-ons.
+ * founding refused for another reason is not counted.
  */
 export function takeFounding(event: H3Event): boolean {
-  const address = clientAddress(event)
-  if (address === null)
+  if (useAppConfig().seaRoot === 'localhost')
     return true
-  const result = foundings.take(address)
+  const result = foundings.take(clientAddress(event))
   if (!result.allowed)
     setResponseHeader(event, 'retry-after', result.retryAfter)
   return result.allowed
@@ -142,4 +155,24 @@ export function limitDashboardChanges(event: H3Event, port: string): void {
   const result = dashboardChanges.take(port)
   if (!result.allowed)
     refuse(event, result.retryAfter, 'Too many changes to this port')
+}
+
+/** Bound public fan-out across all ports. Stored reads and scheduled jobs stay independent. */
+export async function runLiveChecks<T>(event: H3Event, run: () => Promise<T>): Promise<T> {
+  const personal = liveChecks.take(clientAddress(event))
+  if (!personal.allowed)
+    refuse(event, personal.retryAfter, 'Too many live checks')
+  if (activeChecks >= 2)
+    refuse(event, 5, 'Live checks are busy')
+  const shared = allLiveChecks.take('sea')
+  if (!shared.allowed)
+    refuse(event, shared.retryAfter, 'Too many live checks')
+
+  activeChecks++
+  try {
+    return await run()
+  }
+  finally {
+    activeChecks--
+  }
 }

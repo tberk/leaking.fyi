@@ -5,7 +5,7 @@ import { readTideDocument, TIDE_SWR_SECONDS } from '../../shared/utils/tides'
 import type { LeakCheck } from '../../shared/types/leaks'
 import { FARISLE_DOMAIN } from '../../shared/utils/hosts'
 import type { ReadPath } from './common'
-import { errorDetail } from './common'
+import { errorDetail, ProbeFailure } from './common'
 import { decodeXml, readCanonical } from './site'
 
 const ABSOLUTE_HREF_RE = /href="(https?:\/\/[^"]*)"/g
@@ -77,18 +77,18 @@ async function checkTides(path: string, probe: CacheProbe) {
     const res = await fetch(path)
     const body = res.body
     if (res.status !== 200)
-      throw new Error(`${path} answered ${res.status}`)
+      throw new ProbeFailure(`${path} answered ${res.status}`)
     const mark = readTideMark(path, body)
     const age = now().getTime() - Date.parse(mark?.at ?? '')
     if (typeof mark?.id !== 'string' || !mark.id || typeof mark.at !== 'string' || !Number.isFinite(age) || age < 0)
-      throw new Error(`${path} carries no valid render mark`)
+      throw new ProbeFailure(`${path} carries no valid render mark`)
     if (mark.port !== port || mark.host !== host)
-      throw new Error(`${path} belongs to ${mark.port} on ${mark.host}, expected ${port} on ${host}`)
+      throw new ProbeFailure(`${path} belongs to ${mark.port} on ${mark.host}, expected ${port} on ${host}`)
     const policy = res.headers.get('cache-control')?.split(',').map(directive => directive.trim())
     if (!policy?.includes(`s-maxage=${TIDE_SWR_SECONDS}`) || !policy.includes('stale-while-revalidate') || res.headers.has('set-cookie'))
-      throw new Error(`${path} lacks the public ${TIDE_SWR_SECONDS}s SWR policy or sets a cookie`)
+      throw new ProbeFailure(`${path} lacks the public ${TIDE_SWR_SECONDS}s SWR policy or sets a cookie`)
     if (path === '/tides' && readForeignSchemeLink(body, rootDomain))
-      throw new Error('/tides links to the sea with a different scheme')
+      throw new ProbeFailure('/tides links to the sea with a different scheme')
 
     if (age >= TIDE_SWR_SECONDS * 1000) {
       stale = mark.id
@@ -97,17 +97,17 @@ async function checkTides(path: string, probe: CacheProbe) {
       continue
     }
     if (mark.id === stale)
-      throw new Error(`${path} reused an expired render ID`)
+      throw new ProbeFailure(`${path} reused an expired render ID`)
     if (fresh) {
       if (fresh.id === mark.id && fresh.at === mark.at)
         return { stale, id: mark.id }
       if (now().getTime() - Date.parse(fresh.at) < TIDE_SWR_SECONDS * 1000)
-        throw new Error(`${path} changed within the fresh window`)
+        throw new ProbeFailure(`${path} changed within the fresh window`)
       stale = fresh.id
     }
     fresh = mark
   }
-  throw new Error(`${path} did not settle on a fresh render after expiry`)
+  throw new ProbeFailure(`${path} did not settle on a fresh render after expiry`)
 }
 
 /** The chart, quays and operator page must always be fresh and belong to this host. */

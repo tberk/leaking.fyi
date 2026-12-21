@@ -42,6 +42,10 @@ pnpm test:e2e
 
 `pnpm build` checks the production build. `pnpm test:e2e` builds the localhost version and starts it on port 3100. Set `PLAYWRIGHT_PORT` to use another port.
 
+### Dependency updates
+
+Run `pnpm audit` after updating dependencies. Review the build-tool overrides in [pnpm-workspace.yaml](pnpm-workspace.yaml) when updating their parent packages. Keep [workflow actions](.github/workflows/ci.yml) pinned to the full commit from the upstream repository and update the version comment alongside each pin.
+
 ### Economy changes
 
 `pnpm test` already checks [a year of scores and trade routes](test/e2e/simulation.test.ts). If you change the [economy](server/utils/economy.ts), also run `pnpm simulate` locally to see the full report. Summarize how greedy and random captains performed in your PR.

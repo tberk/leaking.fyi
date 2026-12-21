@@ -446,8 +446,9 @@ describe('checkHost', () => {
       ['sitemap', 'fail'],
       ['image', 'fail'],
     ])
-    expect(report.checks[0]!.detail).toBe('The check could not run: connection refused.')
-    expect(report.checks[3]!.detail).toBe('The check could not run: connection refused.')
+    expect(JSON.stringify(report)).not.toContain('connection refused')
+    expect(report.checks[0]!.detail).toBe('The check could not run.')
+    expect(report.checks[3]!.detail).toBe('The check could not run.')
   })
 })
 

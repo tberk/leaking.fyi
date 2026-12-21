@@ -103,7 +103,7 @@ For [your first voyage](docs/gameplay.md#your-first-voyage), buy salt at Saltwic
 
 Each build has one root. Use `pnpm build:local` for `localhost` and `pnpm build` for `leaking.fyi`. Both write to `.output`.
 
-Run one server process behind an [HTTPS proxy](docs/proxy.md). See the [deployment guide](docs/deployment.md) for runtime settings, [upgrades](docs/deployment.md#routine-upgrades) and [rollback](docs/deployment.md#pause-or-roll-back).
+Run one server process behind an [HTTPS proxy](docs/proxy.md). Keep direct access closed so [request limits](docs/proxy.md#request-limits) use the visitor address supplied by Cloudflare. See the [deployment guide](docs/deployment.md) for runtime settings, [upgrades](docs/deployment.md#routine-upgrades) and [rollback](docs/deployment.md#pause-or-roll-back).
 
 ## License
 

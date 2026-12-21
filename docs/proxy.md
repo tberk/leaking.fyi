@@ -26,6 +26,18 @@ http:
 
 With the file provider, reference it as `leaking-origin@file`. Leave `trustForwardedHost` off. [Site Config reads forwarding headers](https://nuxt-tenancy.tberk.com/guide/proxies) before application middleware runs.
 
+## Request limits
+
+Admit only [Cloudflare source networks](https://www.cloudflare.com/ips/) before trusting [`CF-Connecting-IP`](https://developers.cloudflare.com/fundamentals/reference/http-headers/#cf-connecting-ip). Keep the app port off the public network. Apply the same controls on every HTTPS router, including the custom domain.
+
+- Use [Traefik rate limiting](https://doc.traefik.io/traefik/reference/routing-configuration/http/middlewares/ratelimit/) keyed by `CF-Connecting-IP`. Start at 12 requests per second with a burst of 100 for page assets. Allow up to 40 concurrent requests per address. Check for 429 responses on shared networks.
+- Cap [request buffering](https://doc.traefik.io/traefik/reference/routing-configuration/http/middlewares/buffering/) at 8,192 bytes and disable response buffering. The game has no uploads. Send writes with a known length. The [server](../server/middleware/request-size.ts) rejects oversized writes with 413 and transfer-encoded writes with 411.
+- Set `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY` and `Referrer-Policy: no-referrer`. The game needs no framing, plugins or external base URL. Use `Content-Security-Policy: frame-ancestors 'none'; object-src 'none'; base-uri 'self'`.
+
+The [app quotas](../server/utils/rate-limits.ts) span hosts in one process. Production allows 10 sign-ons and three successful foundings per hour per IPv4 address or IPv6 /64. Missing and malformed addresses share one quota. The localhost build skips those two limits. Captain, ticket and dashboard limits still apply. Quotas reset at restart.
+
+**Run live checks** allows six requests per client per minute, 30 per minute overall and two simultaneous runs. A refusal returns 429 with `Retry-After`. Reading stored results and running scheduled checks use separate paths. Test exhaustion only on a disposable instance.
+
 ## How Nuxt uses the request
 
 The [tenancy settings](../nuxt.config.ts) enable `trustForwardedProto` because the proxy overwrites the header. Nuxt Tenancy passes that scheme to `tenantFetch` and separates cached Tide Reports by scheme, host and owner. An internal HTTP render cannot warm the HTTPS entry.
