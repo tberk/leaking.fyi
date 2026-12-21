@@ -8,8 +8,9 @@
  *   pnpm simulate --json             the whole report as JSON
  *
  * The seed is a stand-in for `NUXT_SEA_SECRET`: the day's key is derived from
- * it as the server derives it, so the same seed gives the same days. It exits
- * with 1 when a check of the report fails, so CI keeps the numbers tuned.
+ * it as the server derives it, so the same seed gives the same days.
+ * Run this after economy changes to see the full report. The script exits
+ * with status 1 if any check fails.
  */
 import { parseArgs } from 'node:util'
 import { seededPorts } from '../server/data/sea'

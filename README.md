@@ -4,9 +4,24 @@
 
 One Nuxt app serves every port in this trading game. Each port is a tenant with its own market, language and ledger.
 
+## Run locally
+
+Use Node.js 24.x (minimum 24.15.0) and the pnpm version pinned in [package.json](package.json). Run these commands from the repository root.
+
+```sh
+pnpm install --frozen-lockfile
+pnpm dev
+```
+
+Open the [sea chart](http://localhost:3000) or [local tour](http://localhost:3000/how-it-works). If Nuxt picks another port, replace `3000` in both links with the port printed by `pnpm dev`.
+
+Development supplies a secret and runs migrations on `.data/ports.db` at startup. You can skip pnpm’s approval request for optional `skills` and decline Nuxt’s telemetry prompt.
+
 ## Serve two tenants from one page
 
-In a fresh Nuxt 4 starter, run `npm install nuxt-tenancy@0.7` and replace these two files. Each string in `tenants` registers both a subdomain and a tenant ID.
+**Optional example.** Use a fresh Nuxt 4 starter in a separate directory. The game already includes Nuxt Tenancy.
+
+In the starter, run `npm install nuxt-tenancy@0.7` and replace these two files. Each string in `tenants` registers both a subdomain and a tenant ID.
 
 `nuxt.config.ts`
 
@@ -32,7 +47,7 @@ const tenant = useTenant()
 </template>
 ```
 
-Run `npm run dev`. Use the port Nuxt prints if it differs from 3000.
+Run `npm run dev` in the starter. Use the port it prints in the URLs below. If the game is already running on 3000, the starter may use 3001.
 
 | Open | Expected result |
 | --- | --- |
@@ -53,19 +68,6 @@ The [Tide Report](app/pages/tides.vue) requires a tenant, so [the apex returns 4
 
 [Nuxt Tenancy](https://nuxt-tenancy.tberk.com) resolves hosts, enforces route scopes and separates tenant storage and cache entries. The game provisions ports, queries SQLite, authenticates captains and checks where each ship is docked before allowing a trade.
 
-## Run locally
-
-Use Node.js 24.x (minimum 24.15.0) and the pnpm version pinned in [package.json](package.json).
-
-```sh
-pnpm install --frozen-lockfile
-pnpm dev
-```
-
-You can skip pnpm’s approval request for optional `skills` and decline Nuxt’s telemetry prompt on first startup.
-
-Open the [local tour](http://localhost:3000/how-it-works) or [sea chart](http://localhost:3000). Development supplies a secret and runs migrations on `.data/ports.db` at startup.
-
 ## Source guide
 
 | Start here | What to follow |
@@ -79,7 +81,7 @@ Open the [local tour](http://localhost:3000/how-it-works) or [sea chart](http://
 | [Market services](server/utils/market.ts) | `requireTenant(event)` scopes the ledger, stock and cached daily prices. |
 | [Restock task](server/tasks/market/restock.ts) | `runWithTenant()` gives a scheduled job the same storage and prices outside a request. |
 
-Trace a request through the [architecture](docs/architecture.md), inspect the [six isolation checks](docs/isolation.md) or see [Contributing](CONTRIBUTING.md) for tests and migrations.
+Trace a request through the [architecture](docs/architecture.md), inspect the [six isolation checks](docs/isolation.md) or see [Contributing](CONTRIBUTING.md#checks) to run the CI checks locally.
 
 <a name="your-first-voyage"></a><a name="read-the-tide"></a><a name="found-a-port"></a>
 For [your first voyage](docs/gameplay.md#your-first-voyage), buy salt at Saltwick and choose **Sail** in the market. You can also [read the tide](docs/gameplay.md#read-the-tide) or [found a port](docs/gameplay.md#found-a-port) with the suggested settings.

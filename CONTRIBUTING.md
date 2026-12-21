@@ -6,20 +6,33 @@ Follow the [local setup](README.md#run-locally). Keep changes focused and add te
 
 For a quick check without building the app, run `pnpm test test/unit/hosts.test.ts`.
 
-Run these checks locally to match [CI](.github/workflows/ci.yml). The migration check fails if generation leaves changed or untracked files.
+[GitHub Actions](.github/workflows/ci.yml) runs on pushes to `main` and pull requests targeting `main`. The `lint` job checks lint, types, migrations and the production build. The `test` job runs Vitest, and `browser` builds the localhost app and runs Playwright in Chromium. Use the commands below to reproduce the checks locally.
+
+### Lint, types and tests
 
 ```sh
 pnpm lint
 pnpm typecheck
-pnpm db:generate
-git status --porcelain server/database/migrations
-test -z "$(git status --porcelain server/database/migrations)"
 pnpm test
 ```
 
-The full Vitest suite builds both deployment roots. Run a single integration suite with `pnpm test test/e2e/market.test.ts`.
+The full Vitest suite builds both deployment roots. To run one [server integration suite](test/e2e/), use `pnpm test test/e2e/market.test.ts`.
 
-The browser tests use Chromium’s headless shell. On Linux, use `pnpm exec playwright install --with-deps --only-shell chromium` for the install step to include system dependencies. This may require administrator privileges.
+### Migrations
+
+If you edit the [schema](server/database/schema.ts), run `pnpm db:generate`, review the [generated migrations](server/database/migrations) and commit them with the schema.
+
+Run the following check with a clean migrations directory. Git reports staged files too, so run it **after committing** any intended migrations. Regenerating should leave `git status` empty.
+
+```sh
+pnpm db:generate
+git status --porcelain server/database/migrations
+test -z "$(git status --porcelain server/database/migrations)"
+```
+
+### Production build and browser tests
+
+The [browser tests](e2e/) use Chromium’s headless shell. On Linux, use `pnpm exec playwright install --with-deps --only-shell chromium` for the install step to include system dependencies. This may require administrator privileges.
 
 ```sh
 pnpm build
@@ -29,8 +42,9 @@ pnpm test:e2e
 
 `pnpm build` checks the production build. `pnpm test:e2e` builds the localhost version and starts it on port 3100. Set `PLAYWRIGHT_PORT` to use another port.
 
-- After editing the [schema](server/database/schema.ts), run `pnpm db:generate` and commit the [migrations](server/database/migrations) with it.
-- After changing the [economy](server/utils/economy.ts), run `pnpm simulate` to compare greedy and random captains over a year.
+### Economy changes
+
+`pnpm test` already checks [a year of scores and trade routes](test/e2e/simulation.test.ts). If you change the [economy](server/utils/economy.ts), also run `pnpm simulate` locally to see the full report. Summarize how greedy and random captains performed in your PR.
 
 ## Commits and pull requests
 
