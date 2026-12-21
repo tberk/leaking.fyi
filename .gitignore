@@ -40,6 +40,10 @@ dist
 credentials.json
 secrets
 
+# Local agent instructions
+AGENTS.override.md
+CLAUDE.local.md
+
 # Data the server writes at runtime, such as leak report runs
 /data
 
