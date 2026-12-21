@@ -89,3 +89,54 @@ for (const [width, targets] of [[320, ports], [1280, ['saltwick', 'kelpford']]] 
     }
   })
 }
+
+test('offers the same ports in both views and keeps the list usable on a phone', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 640 })
+  await page.goto(apex)
+  await hydrated(page)
+  const map = page.getByRole('group', { name: 'The sea chart' })
+  const destinations = await map.locator('[data-port-link]').evaluateAll(links =>
+    links.map(link => link.getAttribute('href')))
+  await page.getByRole('button', { name: 'Enlarge map' }).click()
+  expect((await map.boundingBox())!.width).toBeGreaterThan(640)
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320)
+  await map.getByRole('link', { name: /^Farisle/ }).click({ trial: true })
+  await page.getByRole('button', { name: 'Fit map to screen' }).click()
+  await expect(map).toBeInViewport({ ratio: 1 })
+
+  const list = page.getByRole('button', { name: 'List', exact: true })
+  await list.click()
+  await expect(list).toHaveAttribute('aria-pressed', 'true')
+  await expect(map).toBeHidden()
+  for (const id of ports) {
+    const href = `http://${id}.localhost:${port}/`
+    expect(destinations).toContain(href)
+    const card = page.locator(`li a[href="${href}"]`)
+    await expect(card).toBeVisible()
+    await card.scrollIntoViewIfNeeded()
+    await expect.poll(() => card.locator('img').evaluateAll(images =>
+      images.filter(image => image.naturalWidth > 0).length)).toBe(3)
+  }
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320)
+  await page.getByRole('button', { name: 'Map', exact: true }).click()
+  await expect(map).toBeVisible()
+})
+
+test('pauses and resumes ambient motion and follows reduced motion preferences', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'no-preference' })
+  await page.goto(apex)
+  await hydrated(page)
+  const animations = () => page.locator('main').evaluate(main =>
+    main.getAnimations({ subtree: true })
+      .filter(animation => animation.effect?.getTiming().iterations === Infinity)
+      .map(animation => animation.playState))
+  expect((await animations()).length).toBeGreaterThan(1)
+  await page.getByRole('button', { name: 'Pause animations' }).click()
+  await expect.poll(animations).toEqual(expect.arrayContaining(['paused']))
+  expect(await animations()).not.toContain('running')
+  await page.getByRole('button', { name: 'Resume animations' }).click()
+  await expect.poll(animations).toContain('running')
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await expect(page.getByRole('button', { name: 'Pause animations' })).toBeHidden()
+  await expect.poll(animations).toEqual([])
+})

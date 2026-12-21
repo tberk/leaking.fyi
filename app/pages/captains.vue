@@ -11,15 +11,17 @@ const { data: tables, error } = await useFetch('/api/captains')
 </script>
 
 <template>
-  <UContainer class="py-12 sm:py-16">
-    <h1 class="text-3xl font-bold text-highlighted sm:text-4xl">
-      Captains
-    </h1>
-    <p class="mt-4 max-w-2xl text-lg text-muted">
-      Every captain starts the day with 100 coins and an empty hold, and the day's score is the coins at its end.
-      Days turn at midnight UTC. A captain is on the table once they sail or trade, and of two with as many coins,
-      the one who got there first ranks higher.
-    </p>
+  <UContainer class="sea-width py-12 sm:py-16">
+    <ChapterIntro illustration="captains">
+      <h1 class="text-3xl font-bold text-highlighted sm:text-4xl">
+        Captains
+      </h1>
+      <p class="mt-4 max-w-2xl text-lg text-muted">
+        Every captain starts the day with 100 coins and an empty hold, and the day's score is the coins at its end.
+        Days turn at midnight UTC. A captain is on the table once they sail or trade, and of two with as many coins,
+        the one who got there first ranks higher.
+      </p>
+    </ChapterIntro>
 
     <UAlert
       v-if="error || !tables"

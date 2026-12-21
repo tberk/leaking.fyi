@@ -71,6 +71,7 @@ const rows = computed(() => {
   >
     <UButton
       lang="en"
+      class="log-button"
       icon="i-lucide-book-open"
       label="Ship's log"
       color="neutral"

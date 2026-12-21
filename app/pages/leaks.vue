@@ -22,21 +22,23 @@ function formatTime(iso: string): string {
 </script>
 
 <template>
-  <UContainer class="py-12 sm:py-16">
-    <h1 class="text-3xl font-bold text-highlighted sm:text-4xl">
-      Leaks
-    </h1>
-    <p class="mt-4 max-w-2xl text-lg text-muted">
-      Every ten minutes, the server checks each host from inside the app. Open a result to see what the
-      server observed. An unavailable route can fail a check even when no private data was found.
-    </p>
+  <UContainer class="sea-width py-12 sm:py-16">
+    <ChapterIntro illustration="leaks">
+      <h1 class="text-3xl font-bold text-highlighted sm:text-4xl">
+        Leaks
+      </h1>
+      <p class="mt-4 max-w-2xl text-lg text-muted">
+        Every ten minutes, the server checks each host from inside the app. Open a result to see what the
+        server observed. An unavailable route can fail a check even when no private data was found.
+      </p>
 
-    <p class="mt-3 max-w-2xl text-muted">
-      Each port has a private marker called a canary. The server searches responses for these markers
-      and tests a temporary session on other hosts, including up to three randomly selected founded ports.
-      The cache check compares render IDs on repeated reads of the Tide Report page and payload.
-      Both have a {{ TIDE_SWR_SECONDS }}-second cache lifetime.
-    </p>
+      <p class="mt-3 max-w-2xl text-muted">
+        Each port has a private marker called a canary. The server searches responses for these markers
+        and tests a temporary session on other hosts, including up to three randomly selected founded ports.
+        The cache check compares render IDs on repeated reads of the Tide Report page and payload.
+        Both have a {{ TIDE_SWR_SECONDS }}-second cache lifetime.
+      </p>
+    </ChapterIntro>
 
     <UAlert
       v-if="error || !summary?.latest"
@@ -60,7 +62,7 @@ function formatTime(iso: string): string {
 
       <!-- Relative, so the scroll box also clips the cells' absolutely
            positioned screen-reader labels, which would otherwise widen the page. -->
-      <div class="relative mt-8 overflow-x-auto">
+      <div class="paper-panel relative mt-8 overflow-x-auto p-4 sm:p-6">
         <table class="w-full min-w-xl text-left text-sm">
           <thead class="border-b border-default text-muted">
             <tr>

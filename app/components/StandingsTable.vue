@@ -15,10 +15,11 @@ const more = computed(() => props.table.captains - props.table.entries.length)
 
 <template>
   <section
+    class="paper-panel p-4 sm:p-6"
     :aria-labelledby="headingId"
     :data-day="table.day"
   >
-    <div class="flex items-baseline justify-between gap-4">
+    <div class="flex flex-wrap items-baseline justify-between gap-4">
       <h2
         :id="headingId"
         class="text-lg font-semibold text-highlighted"
@@ -51,7 +52,7 @@ const more = computed(() => props.table.captains - props.table.entries.length)
           </th>
           <th
             scope="col"
-            class="w-20 py-2 pr-2 text-right font-medium"
+            class="w-16 py-2 pr-2 text-right font-medium"
           >
             Coins
           </th>

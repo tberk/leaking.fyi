@@ -94,7 +94,7 @@ export default defineNuxtConfig({
   // Leave the origin to Nuxt Tenancy. Ports use their primary address,
   // www points at the apex in server/middleware/site-config.ts.
   site: SEA_SITE,
-  // The game uses system fonts only.
+  // Fontsource bundles the two typefaces locally.
   ui: { fonts: false },
   appConfig: { seaRoot },
 

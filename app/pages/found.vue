@@ -125,13 +125,15 @@ async function found() {
 </script>
 
 <template>
-  <UContainer class="py-6 sm:py-12">
-    <h1 class="text-3xl font-bold text-highlighted sm:text-4xl">
-      The harbour office
-    </h1>
-    <p class="mt-2 max-w-2xl text-muted">
-      Found a port with its own address, market and ledger. You’ll be its harbour master.
-    </p>
+  <UContainer class="sea-width py-6 sm:py-12">
+    <ChapterIntro illustration="charter">
+      <h1 class="text-3xl font-bold text-highlighted sm:text-4xl">
+        The harbour office
+      </h1>
+      <p class="mt-2 max-w-2xl text-muted">
+        Found a port with its own address, market and ledger. You’ll be its harbour master.
+      </p>
+    </ChapterIntro>
 
     <UAlert
       v-if="office?.closed"
@@ -150,7 +152,7 @@ async function found() {
       data-testid="harbour-office"
       @submit.prevent="found"
     >
-      <div class="min-w-0 space-y-5">
+      <div class="paper-panel min-w-0 space-y-5 p-4 sm:p-6">
         <section aria-labelledby="found-name">
           <div class="flex flex-wrap items-center justify-between gap-3">
             <div class="min-w-0">

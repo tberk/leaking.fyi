@@ -69,9 +69,12 @@ function labelBelow(point: ChartPoint) {
     Math.abs(point.x - x) < 145 && point.y - y >= 35 && point.y - y <= 95)
 }
 
-// Keep long names inside the chart at the outermost anchorages.
-function labelOffset(x: number) {
-  return Math.max(96, Math.min(904, x)) - x
+// Nudge a name away from a neighbouring island, without pushing it off the chart.
+function labelOffset(point: ChartPoint) {
+  const neighbour = landmarks.value.find(({ x, y }) =>
+    Math.abs(point.x - x) < 125 && Math.abs(point.y - y) < 60)
+  const offset = neighbour ? Math.sign(point.x - neighbour.x) * 40 : 0
+  return Math.max(96, Math.min(904, point.x + offset)) - point.x
 }
 
 const byId = computed(() => new Map(props.ports.map(port => [port.id, port])))
@@ -89,8 +92,13 @@ const shipMark = computed(() => {
   const docked = ship.port ? byId.value.get(ship.port) : undefined
   if (docked) {
     const { x, y } = docked.public.chart
-    // A ship needs 58 units to the side and a further 26 for its badge.
-    return { x: x + (x > 916 ? -58 : 58), y, route: null, label: t('map.shipDocked', { port: docked.public.name }) }
+    // Keep the 26-unit badge above the wide nameplates and inside the chart.
+    return {
+      x: x + (x > 916 ? -58 : 58),
+      y: docked.public.founded ? y : y - 22,
+      route: null,
+      label: t('map.shipDocked', { port: docked.public.name }),
+    }
   }
   const from = ship.voyage && byId.value.get(ship.voyage.from)
   const to = ship.voyage && byId.value.get(ship.voyage.to)
@@ -109,34 +117,37 @@ const shipMark = computed(() => {
   <svg
     ref="svg"
     viewBox="0 0 1000 600"
-    class="w-full rounded-lg border border-default"
+    class="sea-map w-full"
     :class="anchorages && 'cursor-crosshair'"
     role="group"
     :aria-labelledby="titleId"
     @click="onClick"
   >
     <title :id="titleId">{{ title }}</title>
-    <rect
-      width="1000"
-      height="600"
-      class="fill-sky-50 dark:fill-sky-950"
-    />
     <g
       aria-hidden="true"
-      class="fill-none stroke-sky-200 dark:stroke-sky-900"
+      fill="none"
     >
-      <path d="M100 0V600M200 0V600M300 0V600M400 0V600M500 0V600M600 0V600M700 0V600M800 0V600M900 0V600M0 100H1000M0 200H1000M0 300H1000M0 400H1000M0 500H1000" />
-      <!-- Shoals along the margins leave the anchorage grid clear. -->
       <path
-        d="M0 155Q29 128 25 86T78 41Q111 42 134 21T208 0H0ZM0 504Q36 511 44 547T131 578L211 600H0ZM1000 223Q955 253 967 299T951 387Q938 420 1000 447Z"
-        class="fill-sky-100 dark:fill-sky-900"
+        d="M100 0V600M200 0V600M300 0V600M400 0V600M500 0V600M600 0V600M700 0V600M800 0V600M900 0V600M0 100H1000M0 200H1000M0 300H1000M0 400H1000M0 500H1000"
+        stroke="#16767c"
+        opacity=".16"
       />
-      <path d="M0 169Q41 133 35 89T80 52Q121 51 142 30T242 0M0 491Q44 500 54 544T128 567Q165 565 249 600M1000 209Q944 244 955 298T940 383Q925 428 1000 460" />
       <path
-        d="M94 288q7 6 14 0t14 0t14 0m-34 9q7 6 14 0t14 0M358 498q7 6 14 0t14 0t14 0m-34 9q7 6 14 0t14 0M786 216q7 6 14 0t14 0t14 0m-34 9q7 6 14 0t14 0M596 58q7 6 14 0t14 0t14 0"
-        stroke-width="2.5"
+        v-if="linked"
+        d="M240 190Q287 74 430 110Q567 56 690 140Q788 50 900 80Q977 200 830 330Q738 379 600 290Q593 389 520 430Q332 553 150 440Q94 278 240 190Q335 300 480 300M690 140Q733 236 600 290M430 110Q367 211 480 300M150 440Q295 447 480 300M520 430Q713 513 830 330"
+        stroke="#176274"
+        stroke-width="1.8"
         stroke-linecap="round"
+        stroke-dasharray="4 7"
+        opacity=".6"
       />
+      <g
+        v-if="linked"
+        class="merchant"
+      >
+        <FishingBoat transform="scale(.68) translate(-89 -109)" />
+      </g>
     </g>
     <!-- Opaque sRGB facets avoid discoloured edges on the scaled chart. -->
     <g
@@ -186,7 +197,7 @@ const shipMark = computed(() => {
 
     <g
       v-if="anchorages?.length"
-      class="fill-sky-400/60 dark:fill-sky-600/70"
+      class="fill-[#12637b]/75"
       aria-hidden="true"
       data-testid="sea-map-anchorages"
     >
@@ -205,27 +216,17 @@ const shipMark = computed(() => {
       :aria-label="$t('map.capital', { capital: SEA_ROOT_DOMAIN })"
       data-testid="sea-map-capital"
     >
-      <rect
-        x="-9"
-        y="-9"
-        width="18"
-        height="18"
-        rx="2"
-        transform="rotate(45)"
-        class="fill-neutral-700 dark:fill-neutral-300"
-      />
-      <rect
-        x="-4"
-        y="-4"
-        width="8"
-        height="8"
-        transform="rotate(45)"
-        class="fill-sky-50 dark:fill-sky-950"
+      <image
+        href="/art/capital.webp"
+        x="-45"
+        y="-43"
+        width="90"
+        height="59"
       />
       <text
-        y="34"
+        y="31"
         text-anchor="middle"
-        class="fill-neutral-700 text-[15px] font-medium dark:fill-neutral-300"
+        class="capital"
       >{{ SEA_ROOT_DOMAIN }}</text>
     </g>
 
@@ -281,10 +282,12 @@ const shipMark = computed(() => {
           :fill="port.public.flag"
         />
         <text
-          :x="labelOffset(port.public.chart.x)"
+          :x="labelOffset(port.public.chart)"
           :y="labelBelow(port.public.chart) ? 29 : -16"
           text-anchor="middle"
-          class="fill-neutral-900 text-[16px] font-semibold transition-opacity dark:fill-neutral-100"
+          class="fill-neutral-900 stroke-sky-50 text-[16px] font-semibold transition-opacity"
+          stroke-width="3"
+          paint-order="stroke"
           :class="!isNamed(port) && 'opacity-0 group-hover:opacity-100 group-focus:opacity-100'"
         >{{ port.public.name }}</text>
       </g>
@@ -292,40 +295,52 @@ const shipMark = computed(() => {
         v-else
         :transform="`translate(${port.public.chart.x} ${port.public.chart.y})`"
       >
-        <circle
-          r="29"
-          :fill="port.public.flag"
-          opacity="0.15"
-          class="transition-opacity group-hover:opacity-30"
-        />
-        <circle
+        <ellipse
           v-if="port.id === here"
-          r="27"
+          rx="58"
+          ry="27"
           fill="none"
           :stroke="port.public.flag"
           stroke-width="3"
         />
-        <path
-          d="M-9-18V13M-18 15Q-13 11-8 15T2 15T12 15"
-          class="fill-none stroke-sky-900 dark:stroke-sky-100"
-          stroke-width="3"
-          stroke-linecap="round"
+        <image
+          :href="`/art/${port.id}.webp`"
+          x="-58"
+          y="-58"
+          width="116"
+          height="76"
+          class="landmark"
         />
-        <path
-          d="M-8-17C1-22 7-11 19-16L14-7L19 0C8 5 1-6-8-1Z"
-          :fill="port.public.flag"
-          class="stroke-white dark:stroke-sky-100"
-          stroke-width="1.5"
+        <g transform="translate(-41 -25)">
+          <path
+            d="M0 12V-17"
+            stroke="#163348"
+            stroke-width="2"
+          />
+          <path
+            d="M1-17Q9-19 22-14L17-9L21-4Q8-8 1-5Z"
+            :fill="port.public.flag"
+            stroke="#fff9e8"
+            stroke-width="1.2"
+          />
+        </g>
+        <rect
+          x="-55"
+          y="10"
+          width="110"
+          height="25"
+          rx="5"
+          class="nameplate"
         />
         <text
-          y="-36"
+          y="28"
           text-anchor="middle"
-          class="fill-neutral-900 text-[30px] font-semibold sm:text-[22px] dark:fill-neutral-100"
+          class="name"
         >{{ port.public.name }}</text>
         <text
-          y="50"
+          y="52"
           text-anchor="middle"
-          class="fill-neutral-600 text-[20px] sm:text-[16px] dark:fill-neutral-300"
+          class="goods"
         >{{ port.public.produces.map(good => $t(`goods.${good}`)).join(' · ') }}</text>
       </g>
     </component>
@@ -360,10 +375,10 @@ const shipMark = computed(() => {
         :fill="planned.flag"
       />
       <text
-        :x="labelOffset(planned.chart.x)"
+        :x="labelOffset(planned.chart)"
         :y="labelBelow(planned.chart) ? 42 : -26"
         text-anchor="middle"
-        class="fill-neutral-900 stroke-sky-50 text-[22px] font-bold dark:fill-neutral-100 dark:stroke-sky-950"
+        class="fill-neutral-900 stroke-sky-50 text-[22px] font-bold"
         stroke-width="5"
         paint-order="stroke"
       >{{ planned.name }}</text>
@@ -397,3 +412,62 @@ const shipMark = computed(() => {
     </g>
   </svg>
 </template>
+
+<style scoped>
+.sea-map {
+  background:
+    linear-gradient(160deg, transparent 10%, #50aaff59 90%),
+    #ace6de url("/art/waters.webp") center / cover;
+  border: 1px solid #6aa9ab;
+  border-radius: 1rem;
+  color: var(--navy);
+}
+
+.nameplate {
+  fill: #fff9e9;
+  stroke: #234855;
+  stroke-width: 1;
+  transition: fill 200ms;
+}
+
+.name, .capital {
+  font: 680 17px var(--font-display);
+  letter-spacing: -0.5px;
+  fill: var(--navy);
+}
+
+.goods, .capital {
+  fill: #123849;
+  paint-order: stroke;
+  stroke: #b6e4e6;
+  stroke-width: 4px;
+  stroke-linejoin: round;
+}
+
+.goods { font-size: 14px; font-weight: 650; }
+.landmark { transition: transform 230ms ease-out; }
+a:is(:hover, :focus-visible) .landmark { transform: translateY(-4px); }
+a:is(:hover, :focus-visible) .nameplate { fill: var(--navy); }
+a:is(:hover, :focus-visible) .name { fill: white; }
+
+.merchant {
+  offset-path: path("M240 190Q287 74 430 110Q567 56 690 140Q788 50 900 80");
+  offset-rotate: 0deg;
+  offset-anchor: 0 0;
+  offset-distance: 14%;
+  animation: sail 48s -7s linear infinite;
+  animation-play-state: var(--motion, running);
+}
+
+@keyframes sail {
+  from { offset-distance: 0%; }
+  to { offset-distance: 100%; }
+}
+
+@media (width < 640px) {
+  .nameplate { transform: scale(1.44, 1.28) translateY(-3px); }
+  .name { font-size: 26px; }
+  .goods { font-size: 20px; transform: translateY(6px); }
+  .capital { font-size: 19px; transform: translate(-24px, 0); }
+}
+</style>
