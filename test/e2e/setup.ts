@@ -17,12 +17,22 @@ export const TEST_SEA_SECRET = 'test-secret-of-the-sea-for-end-to-end-tests'
 export const TEST_SEED_DAY = '2026-01-01'
 
 /** The longest a suite's tests take, the simulated day's included. */
-const SUITE_BUDGET_MS = 3 * 60 * 1000
+const SUITE_BUDGET_MS = 60 * 1000
 
 const rootDir = fileURLToPath(new URL('../..', import.meta.url))
+const sharedTestBuild: NuxtConfig = {
+  // Server integration tests never execute client bundles; skip minification.
+  vite: { build: { minify: false } },
+  hooks: {
+    // Disable cron timers in test servers while keeping manual runTask() active.
+    'nitro:config'(config) {
+      config.scheduledTasks = {}
+    },
+  },
+}
 const builds = {
-  standard: {},
-  tasks: {
+  standard: {
+    ...sharedTestBuild,
     // Simulate an otherwise valid founding whose host the directory reserves.
     tenancy: { reservedSubdomains: ['wrenworth'] },
     nitro: {
@@ -30,10 +40,11 @@ const builds = {
         { route: '/__test/tasks/:name', handler: fileURLToPath(new URL('fixtures/run-task.ts', import.meta.url)) },
         { route: '/__test/lookup/:action', handler: fileURLToPath(new URL('fixtures/hold-lookup.ts', import.meta.url)) },
         { route: '/__test/probe/:action', handler: fileURLToPath(new URL('fixtures/hold-probe.ts', import.meta.url)) },
+        { route: '/__test/expire-tides', handler: fileURLToPath(new URL('fixtures/expire-tides.ts', import.meta.url)) },
       ],
     },
   },
-  local: {},
+  local: sharedTestBuild,
 } satisfies Record<string, NuxtConfig>
 
 type AppOptions = {

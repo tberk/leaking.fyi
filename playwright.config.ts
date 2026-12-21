@@ -20,6 +20,7 @@ export default defineConfig({
   testDir: 'e2e',
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 2 : 0,
+  workers: process.env.CI ? 2 : undefined,
   reporter: process.env.CI ? 'github' : 'list',
   use: {
     trace: 'on-first-retry',
@@ -38,6 +39,7 @@ export default defineConfig({
       // A database and leak runs that live as long as the server, so nothing
       // kept in `data/` by an earlier server is read, and a secret for tests only.
       NUXT_DATABASE_PATH: ':memory:',
+      NUXT_JOBS_ENABLE_FILE: 'disabled',
       NUXT_LEAK_RUNS_DIR: ':memory:',
       NUXT_SEA_SECRET: seaSecret,
       NUXT_SEA_EVENT: seaEvent,

@@ -25,7 +25,6 @@ describe('abandoned ports', async () => {
   const path = join(dir, 'leaking.db')
   await setupApp({
     runtimeConfig: { database: { path } },
-    build: 'tasks',
   })
 
   afterAll(() => rmSync(dir, { recursive: true, force: true }))

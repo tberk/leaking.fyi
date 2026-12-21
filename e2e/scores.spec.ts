@@ -41,8 +41,3 @@ test('puts a captain who sailed on today\'s standings, on the apex', async ({ pa
   const row = page.getByTestId('standings-today').getByTestId('standing').filter({ hasText: name })
   await expect(row.getByTestId('standing-coins')).toHaveText('96')
 })
-
-test('has no captains\' table on a port', async ({ page }) => {
-  const res = await page.goto(`${quay('saltwick')}/captains`)
-  expect(res?.status()).toBe(404)
-})

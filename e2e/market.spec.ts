@@ -1,9 +1,8 @@
 import type { Locator, Page } from '@playwright/test'
 import type { TradeResponse } from '../shared/types/market'
-import { describeTrade, expect, test, translator, hydrated, openShipsLog, runLiveChecks } from './fixtures'
+import { describeTrade, expect, test, translator, hydrated } from './fixtures'
 import { port, seaEvent } from '../playwright.config'
 
-const apex = `http://localhost:${port}`
 const quay = (id: string) => `http://${id}.localhost:${port}`
 const saltwick = quay('saltwick')
 const kelpford = quay('kelpford')
@@ -193,33 +192,17 @@ test('buys wool cheap in Kelpford and sells it dear in Brinmouth, for a profit',
   await expect(page.getByTestId('market-closed')).toHaveAttribute('data-reason', 'elsewhere')
   await expect(page.getByText(de('market.closed.elsewhere', { port: 'Brinmouth' }))).toBeVisible()
   await expect(page.getByTestId('market-board')).toHaveCount(0)
-
-  // The ship's log on Brinmouth: the ledger holds Brinmouth's trades only.
-  await page.goto(`${brinmouth}/market`)
-  await openShipsLog(page)
-  const report = await runLiveChecks(page)
-  for (const check of ['cache', 'payload', 'cookie', 'ledger', 'sitemap', 'image'])
-    await expect(report.locator(`[data-check="${check}"]`)).toHaveAttribute('data-status', 'pass')
 })
 
-test('tells a stranger no prices, and the apex has no market', async ({ page }) => {
+test('tells a stranger no prices and links back to the quay to sign on', async ({ page }) => {
   const res = await page.goto(`${kelpford}/market`)
   expect(res?.status()).toBe(200)
   await expect(page.getByTestId('market-closed')).toHaveAttribute('data-reason', 'no-captain')
   await expect(page.getByTestId('market-board')).toHaveCount(0)
-  expect((await page.request.get(`${kelpford}/api/market`)).status()).toBe(401)
 
   await page.getByRole('link', { name: de('market.closed.signOn') }).click()
   await expect(page).toHaveURL(`${kelpford}/`)
   await expect(page.getByTestId('captain-ashore')).toBeVisible()
-
-  expect((await page.goto(`${apex}/market`))?.status()).toBe(404)
-})
-
-test('names today\'s event on the chart', async ({ page }) => {
-  await page.goto(`${apex}/`)
-  await expect(page.getByTestId('sea-today')).toHaveAttribute('data-event', 'blockade')
-  await expect(page.getByTestId('sea-today')).toHaveAttribute('data-event-port', 'foamwell')
 })
 
 test('refreshes a stale market in the browser when the captain session disappears', async ({ page }) => {

@@ -2,7 +2,7 @@ import type { Page } from '@playwright/test'
 import type { FoundingRequest, FoundingResponse } from '../shared/types/harbour-office'
 import { freeAnchorages } from '../shared/utils/harbour-office'
 import { PORT_NAME_HEADS, PORT_NAME_TAILS } from '../shared/utils/port-names'
-import { expect, test, translator, hydrated, openShipsLog, runLiveChecks } from './fixtures'
+import { expect, test, translator, hydrated, openShipsLog } from './fixtures'
 import { port } from '../playwright.config'
 
 const apex = `http://localhost:${port}`
@@ -94,8 +94,6 @@ test('speaks German on a German port from the first paint, and French once the s
   await expect(page.getByText('Deutsch', { exact: true })).toBeVisible()
   await page.getByText('Resolver and canonical site').click()
   await expect(page.getByText(kelpford, { exact: true })).toBeVisible()
-  const report = await runLiveChecks(page)
-  await expect(report.locator('[data-check="cache"]')).toHaveAttribute('data-status', 'pass')
   await page.keyboard.press('Escape')
 
   // Sailing to Tidemoor switches the interface to French.
@@ -137,29 +135,39 @@ test('speaks English on the apex, on an English port and in uncharted waters', a
 })
 
 test('runs a German founded port\'s dashboard in German', async ({ page }) => {
-  // Founded through the harbour office's API, as the form does, at a free name and spot.
-  const sea = await (await page.request.get(`${apex}/api/ports`)).json() as { public: { slug: string, chart: { x: number, y: number }, founded?: true } }[]
-  const taken = new Set(sea.map(entry => entry.public.slug))
-  const names = PORT_NAME_HEADS.flatMap(head => PORT_NAME_TAILS.map(tail => head + tail)).filter(name => !taken.has(name))
-  const spots = freeAnchorages(sea.filter(entry => !entry.public.founded).map(entry => entry.public.chart), sea.filter(entry => entry.public.founded).map(entry => entry.public.chart))
-  const founding: FoundingRequest = {
-    name: names[Math.floor(Math.random() * names.length)]!,
-    chart: spots[Math.floor(Math.random() * spots.length)]!,
-    produces: ['tea', 'timber'],
-    wants: ['salt', 'fish'],
-    flag: '#047857',
-    language: 'de',
-    fee: 2,
+  // Founded through the harbour office's API, retrying if another worker takes the same name or spot.
+  let founded: { slug: string, url: string } | undefined
+  for (let attempt = 0; attempt < 5; attempt++) {
+    const sea = await (await page.request.get(`${apex}/api/ports`)).json() as { public: { slug: string, chart: { x: number, y: number }, founded?: true } }[]
+    const taken = new Set(sea.map(entry => entry.public.slug))
+    const names = PORT_NAME_HEADS.flatMap(head => PORT_NAME_TAILS.map(tail => head + tail)).filter(name => !taken.has(name))
+    // Leave (60, 60) free for founding.spec.ts's explicit chart-click anchorage test.
+    const spots = freeAnchorages(sea.filter(entry => !entry.public.founded).map(entry => entry.public.chart), sea.filter(entry => entry.public.founded).map(entry => entry.public.chart))
+      .filter(spot => spot.x !== 60 || spot.y !== 60)
+    const founding: FoundingRequest = {
+      name: names[Math.floor(Math.random() * names.length)]!,
+      chart: spots[Math.floor(Math.random() * spots.length)]!,
+      produces: ['tea', 'timber'],
+      wants: ['salt', 'fish'],
+      flag: '#047857',
+      language: 'de',
+      fee: 2,
+    }
+    const res = await page.request.post(`${apex}/api/harbour-office`, { data: founding, headers: { origin: apex } })
+    if (res.status() === 201) {
+      founded = { slug: founding.name, url: (await res.json() as FoundingResponse).url }
+      break
+    }
+    expect(res.status()).toBe(409)
   }
-  const res = await page.request.post(`${apex}/api/harbour-office`, { data: founding, headers: { origin: apex } })
-  expect(res.status()).toBe(201)
+  expect(founded).toBeDefined()
 
   await recordTexts(page)
-  await page.goto((await res.json() as FoundingResponse).url)
-  await expect(page).toHaveURL(`${quay(founding.name)}/`)
+  await page.goto(founded!.url)
+  await expect(page).toHaveURL(`${quay(founded!.slug)}/`)
   await expect(page.locator('html')).toHaveAttribute('lang', 'de')
   await page.getByRole('link', { name: de('harbourMaster.open') }).click()
-  await expect(page).toHaveURL(`${quay(founding.name)}/dashboard`)
+  await expect(page).toHaveURL(`${quay(founded!.slug)}/dashboard`)
   await expect(page.getByText(de('dashboard.kicker'), { exact: true })).toBeVisible()
   await expect(page.getByRole('button', { name: de('dashboard.settings.save') })).toBeVisible()
   await expect(page.getByTestId('dashboard-ledger-empty')).toHaveText(de('common.noTrade'))

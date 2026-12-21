@@ -15,6 +15,9 @@ concurrency:
 permissions:
   contents: read
 
+env:
+  NUXT_TELEMETRY_DISABLED: '1'
+
 jobs:
   lint:
     runs-on: ubuntu-latest
@@ -43,6 +46,9 @@ jobs:
           pnpm db:generate
           git status --porcelain server/database/migrations
           test -z "$(git status --porcelain server/database/migrations)"
+
+      - name: Build
+        run: pnpm build
 
   test:
     runs-on: ubuntu-latest
@@ -78,9 +84,6 @@ jobs:
 
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
-
-      - name: Build
-        run: pnpm build
 
       - name: Install Chromium
         run: pnpm exec playwright install --with-deps --only-shell chromium

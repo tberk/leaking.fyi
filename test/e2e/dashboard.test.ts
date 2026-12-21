@@ -41,9 +41,7 @@ async function marketAt(host: string, cookie: string): Promise<MarketResponse> {
 }
 
 describe('the harbour master\'s dashboard', async () => {
-  await setupApp({
-    build: 'tasks',
-  })
+  await setupApp()
 
   let port: string
   let slug: string

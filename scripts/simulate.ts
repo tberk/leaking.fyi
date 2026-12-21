@@ -15,10 +15,9 @@ import { parseArgs } from 'node:util'
 import { seededPorts } from '../server/data/sea'
 import { deriveSeaKey } from '../server/utils/sea-secret'
 import type { SimulationReport, Spread } from './simulation'
-import { checkReport, daysFrom, routeName, simulate } from './simulation'
+import { checkReport, daysFrom, routeName, simulate, SIMULATION_SEED } from './simulation'
 
-/** The seed CI runs with. Any other is as good; this one is fixed so runs compare. */
-export const SIMULATION_SEED = 'leaking.fyi simulation seed, not a secret'
+export { SIMULATION_SEED }
 
 const { values } = parseArgs({
   options: {

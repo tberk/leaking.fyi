@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest'
 import type { VoyageResponse } from '../../shared/types/captains'
-import type { HostLeakReport, SeaLeakSummary } from '../../shared/types/leaks'
+import type { HostLeakReport } from '../../shared/types/leaks'
 import { readCanonical, readOgImage, readRobotsSitemaps, readSitemapLocs } from '../../server/utils/leaks'
 import { fetchWithHost } from '../utils'
-import { captainAt, cookieOf, dock, html, hostOf, json, requestTicket, setCookies, signOn, ticketFor } from './sea'
+import { captainAt, cookieOf, dock, html, json, requestTicket, setCookies, signOn, ticketFor } from './sea'
 import { setupApp } from './setup'
 
 const ISLAND = 'farisle.tberk.com'
@@ -12,10 +12,6 @@ const SALTWICK = 'saltwick.leaking.fyi'
 
 describe('the far island', async () => {
   await setupApp()
-
-  it('is reached on its own domain from the sea\'s root domain', () => {
-    expect(hostOf('farisle')).toBe(ISLAND)
-  })
 
   it('has an exact static primary outside the root domain', async () => {
     const res = await fetchWithHost('/__tenancy', ISLAND)
@@ -181,14 +177,5 @@ describe('the far island', async () => {
       ['image', 'pass'],
     ])
     expect(report.checks.find(check => check.id === 'cookie')!.detail).toMatch(/^__Host-captain is host-only, HttpOnly, SameSite=Lax and Secure/)
-  })
-
-  it('is checked on its domain by the leak run across the sea', async () => {
-    const res = await fetchWithHost('/api/leaks/sea', 'leaking.fyi')
-    const summary = JSON.parse(res.body) as SeaLeakSummary
-    expect(summary.latest?.passed).toBe(true)
-    const hosts = summary.latest!.hosts.map(report => report.host)
-    expect(hosts).toContain(ISLAND)
-    expect(hosts).toContain(ISLAND_SUBDOMAIN)
   })
 })

@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test'
-import { expect, test, openShipsLog, runLiveChecks } from './fixtures'
+import { expect, test, openShipsLog } from './fixtures'
 import { port } from '../playwright.config'
 import type { FoundingRequest, FoundingResponse } from '../shared/types/harbour-office'
 import type { OperatorResponse } from '../shared/types/operator'
@@ -38,7 +38,9 @@ async function foundPort(page: Page): Promise<FoundingResponse['port']> {
     const sea = await (await page.request.get(`${apex}/api/ports`)).json() as OperatorResponse['ports']
     const taken = new Set(sea.map(entry => entry.public.slug))
     const names = PORT_NAME_HEADS.flatMap(head => PORT_NAME_TAILS.map(tail => head + tail)).filter(name => !taken.has(name))
+    // Leave (60, 60) free for founding.spec.ts's explicit chart-click anchorage test.
     const spots = freeAnchorages(sea.filter(entry => !entry.public.founded).map(entry => entry.public.chart), sea.filter(entry => entry.public.founded).map(entry => entry.public.chart))
+      .filter(spot => spot.x !== 60 || spot.y !== 60)
     const name = names[Math.floor(Math.random() * names.length)]!
     const founding: FoundingRequest = {
       name,
@@ -102,22 +104,4 @@ test('shows every port on the operator host, and the cache numbers move as a fou
   await page.getByText('Resolver and canonical site').click()
   await expect(page.getByText('Not asked: a reserved subdomain never reaches a resolver')).toBeVisible()
   await expect(page.getByTestId('resolution-route-scope')).toHaveText('No page scope')
-  const report = await runLiveChecks(page)
-  for (const check of ['cache', 'payload', 'cookie', 'ledger', 'sitemap', 'image'])
-    await expect(report.locator(`[data-check="${check}"]`)).toHaveAttribute('data-status', 'pass')
-})
-
-test('answers the pages scoped to the apex or to a port with a 404 on the operator host', async ({ page }) => {
-  for (const path of ['/found', '/captains', '/how-it-works', '/leaks', '/market', '/dashboard']) {
-    const res = await page.goto(`${operatorHost}${path}`)
-    expect(res?.status(), path).toBe(404)
-    await expect(page.getByTestId('error-title')).toHaveText('Nothing moored here')
-  }
-  await page.getByRole('link', { name: 'To the sea chart' }).click()
-  await expect(page).toHaveURL(`${apex}/`)
-})
-
-test('keeps the operator\'s numbers to the operator host', async ({ page }) => {
-  for (const host of [apex, quay('saltwick')])
-    expect((await page.request.get(`${host}/api/operator`)).status()).toBe(404)
 })

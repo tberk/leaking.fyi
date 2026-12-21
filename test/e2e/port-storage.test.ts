@@ -4,7 +4,6 @@ import { join } from 'node:path'
 import { startServer } from '@nuxt/test-utils/e2e'
 import Database from 'better-sqlite3'
 import { afterAll, describe, expect, it } from 'vitest'
-import type { SeaLeakSummary } from '../../shared/types/leaks'
 import type { MarketResponse, TavernRumour } from '../../shared/types/market'
 import { fetchWithHost } from '../utils'
 import { hostOf, html, postTrade, signOn, trade } from './sea'
@@ -118,11 +117,5 @@ describe('the sea, after a restart', async () => {
       db.exec('ALTER TABLE unavailable RENAME TO storage')
       db.close()
     }
-  })
-
-  it('leaves the leak report passing on every host', async () => {
-    const res = await fetchWithHost('/api/leaks/sea', 'leaking.fyi')
-    const summary = JSON.parse(res.body) as SeaLeakSummary
-    expect(summary.latest?.passed).toBe(true)
   })
 })

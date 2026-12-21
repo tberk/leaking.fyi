@@ -1,4 +1,3 @@
-import { setTimeout } from 'node:timers/promises'
 import { describe, expect, it } from 'vitest'
 import { seededPorts } from '../../server/data/sea'
 import { readCanonical, readTideMark, TIDE_PATHS } from '../../server/utils/leaks'
@@ -115,13 +114,18 @@ describe('Tide Report', async () => {
   it('follows a real expiry through background revalidation and a new warm hit', async () => {
     const host = hostOf('saltwick')
     const start = await read(host, 'saltwick')
-    await setTimeout(60_100)
+    const startIds = start.map(entry => entry.id)
+    const expired = await fetchWithHost(`/__test/expire-tides?ids=${startIds.join(',')}`, APEX)
+    expect(expired.status).toBe(200)
+    expect(JSON.parse(expired.body)).toEqual({ expired: 2, ids: expect.arrayContaining(startIds) })
     const detail = await cacheCheck(host)
+    expect(detail).toContain(`Page revalidated ${start[0]!.id}, then hit `)
+    expect(detail).toContain(`Payload revalidated ${start[1]!.id}, then hit `)
     const next = await read(host, 'saltwick')
     for (const [index, entry] of next.entries()) {
       expect(entry.id).not.toBe(start[index]!.id)
       expect(detail).toContain(entry.id)
     }
     expect(await read(host, 'saltwick')).toEqual(next)
-  }, 75_000)
+  })
 })

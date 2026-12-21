@@ -16,7 +16,7 @@ import { setupApp } from './setup'
 describe('a new owner at the same hostname', async () => {
   const dir = mkdtempSync(join(tmpdir(), 'leaking-fyi-identity-'))
   const path = join(dir, 'ports.db')
-  await setupApp({ build: 'tasks', runtimeConfig: { database: { path } } })
+  await setupApp({ runtimeConfig: { database: { path } } })
   afterAll(() => rmSync(dir, { recursive: true, force: true }))
 
   const slug = 'mistholm'

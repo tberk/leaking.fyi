@@ -79,12 +79,24 @@ describe('a day of the sea', () => {
     expect(sea.fee('gullhaven')).toBe(2 * ports.find(port => port.id === 'gullhaven')!.harbourFee)
   })
 
-  it('copies itself back to normal stock', () => {
+  it('copies itself back to normal stock with independent stock and frozen shared markets', () => {
     const sea = new SeaDay(seed, day, ports)
+    const normal = normalStock(sea.markets.get('kelpford')!)
     sea.trade('kelpford', 'fish', 'buy', 10)
     const fresh = sea.fresh()
     expect(fresh.event).toEqual(sea.event)
-    expect(fresh.stock.get('kelpford')).toEqual(normalStock(sea.markets.get('kelpford')!))
+    expect(fresh.stock.get('kelpford')).toEqual(normal)
+
+    fresh.trade('kelpford', 'fish', 'buy', 3)
+    expect(fresh.stock.get('kelpford')!.fish).toBe(normal.fish - 3)
+    expect(sea.stock.get('kelpford')!.fish).toBe(normal.fish - 10)
+
+    const market = fresh.markets.get('kelpford')!
+    expect(Object.isFrozen(market)).toBe(true)
+    expect(Object.isFrozen(market.fish)).toBe(true)
+    expect(() => {
+      (market.fish as { price: number }).price = 999
+    }).toThrow(TypeError)
   })
 })
 

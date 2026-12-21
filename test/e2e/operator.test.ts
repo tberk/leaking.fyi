@@ -11,22 +11,6 @@ import { setupApp } from './setup'
 const APEX = 'leaking.fyi'
 const OPERATOR = 'harbourmaster.leaking.fyi'
 
-const TEN_MINUTES_MS = 10 * 60 * 1000
-/** Long enough for a test that waits out the scheduled tasks (up to 45 s) and then makes its requests. */
-const SCHEDULED_TASKS_TEST_TIMEOUT_MS = 90_000
-
-/**
- * Waits until the scheduled tasks, which run every ten minutes and request
- * hosts of the sea themselves, are clear of the next few seconds, so the
- * counts this suite compares are moved by its own requests alone.
- */
-async function clearOfScheduledTasks(): Promise<void> {
-  const sinceTick = Date.now() % TEN_MINUTES_MS
-  const wait = sinceTick > TEN_MINUTES_MS - 15_000 ? TEN_MINUTES_MS - sinceTick + 30_000 : sinceTick < 30_000 ? 30_000 - sinceTick : 0
-  if (wait)
-    await new Promise(resolve => setTimeout(resolve, wait))
-}
-
 async function operator(): Promise<OperatorResponse> {
   const res = await fetchWithHost('/api/operator', OPERATOR)
   expect(res.status).toBe(200)
@@ -116,19 +100,20 @@ describe('the operator host', async () => {
   })
 
   it('is served the routes with no scope', async () => {
-    for (const path of ['/api/ports', '/api/today', '/api/leaks'])
+    for (const path of ['/api/ports', '/api/today'])
       expect((await fetchWithHost(path, OPERATOR)).status, path).toBe(200)
   })
 
   it('passes the leak report', async () => {
-    const report = JSON.parse((await fetchWithHost('/api/leaks', OPERATOR)).body) as HostLeakReport
+    const res = await fetchWithHost('/api/leaks', OPERATOR)
+    expect(res.status).toBe(200)
+    const report = JSON.parse(res.body) as HostLeakReport
     expect(report.host).toBe(OPERATOR)
     expect(report.port).toBeNull()
     expect(report.checks.map(check => [check.id, check.status])).toEqual([['cache', 'pass'], ['payload', 'pass'], ['cookie', 'pass'], ['ledger', 'pass'], ['sitemap', 'pass'], ['image', 'pass']])
   })
 
   it('is never asked of the resolver, and neither is the root domain', async () => {
-    await clearOfScheduledTasks()
     let before = await stats()
     for (const path of ['/', '/api/ports', '/__tenancy', '/found'])
       await fetchWithHost(path, OPERATOR, html)
@@ -155,10 +140,9 @@ describe('the operator host', async () => {
     const apex = moved(before, await stats())
     expect(apex.lookups).toBe(0)
     expect(apex.calls).toBe(0)
-  }, SCHEDULED_TASKS_TEST_TIMEOUT_MS)
+  })
 
   it('counts a founded port into the cache, and its requests as hits', async () => {
-    await clearOfScheduledTasks()
     const name = 'mistholm'
     const host = hostOf(name)
 
@@ -183,5 +167,5 @@ describe('the operator host', async () => {
     expect(after.lookups - founded.lookups).toBeGreaterThanOrEqual(4)
     expect(after.hits - founded.hits).toBeGreaterThanOrEqual(3)
     expect(after.hitRate).toBe(after.hits / after.lookups)
-  }, SCHEDULED_TASKS_TEST_TIMEOUT_MS)
+  })
 })
