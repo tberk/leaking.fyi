@@ -48,20 +48,34 @@ const selectedName = computed(() => foundedDestinations.value.find(port => port.
           {{ $t('captain.failures.sail.noVoyages') }}
         </template>
       </p>
-      <ul class="mt-3 flex flex-wrap gap-2">
+      <ul class="mt-3 grid grid-cols-[repeat(auto-fit,minmax(min(100%,10rem),1fr))] gap-2">
         <li
           v-for="destination in destinations"
           :key="destination.id"
         >
           <UButton
-            :icon="destination.blockaded ? 'i-lucide-ban' : 'i-lucide-sailboat'"
-            :label="destination.blockaded ? $t('captain.blockaded', { port: destination.public.name }) : $t('captain.sailTo', { port: destination.public.name })"
+            class="h-full w-full justify-start gap-2.5 rounded-xl p-3 text-left"
             :color="destination.blockaded ? 'neutral' : 'primary'"
-            :variant="destination.blockaded ? 'outline' : 'solid'"
+            variant="outline"
             :disabled="disabled || !remaining || destination.blockaded"
             :loading="sailingTo === destination.id"
             @click="emit('sail', destination.id)"
-          />
+          >
+            <UIcon
+              v-if="sailingTo !== destination.id"
+              :name="destination.blockaded ? 'i-lucide-ban' : 'i-lucide-sailboat'"
+              class="size-5 shrink-0"
+            />
+            <span>
+              <span class="block font-semibold">
+                {{ destination.blockaded ? $t('captain.blockaded', { port: destination.public.name }) : $t('captain.sailTo', { port: destination.public.name }) }}
+              </span>
+              <span class="block text-xs text-muted">
+                <span class="sr-only">{{ $t('common.producedHere') }}</span>
+                {{ destination.public.produces.map(good => $t(`goods.${good}`)).join(' · ') }}
+              </span>
+            </span>
+          </UButton>
         </li>
       </ul>
       <div
@@ -74,11 +88,12 @@ const selectedName = computed(() => foundedDestinations.value.find(port => port.
           :items="foundedDestinations"
           :placeholder="$t('captain.foundedPort')"
           :aria-label="$t('captain.foundedPortLabel')"
-          class="w-48 max-w-full"
+          class="min-h-11 w-48 max-w-full"
           :disabled="disabled || !remaining"
         />
         <UButton
           v-if="selectedName"
+          class="min-h-11"
           icon="i-lucide-sailboat"
           :label="$t('captain.sailTo', { port: selectedName })"
           :disabled="disabled || !remaining"

@@ -14,7 +14,7 @@ useSeoMeta({
 })
 // Even with the same flag, a new owner gets a fresh signed image URL.
 const flag = useState<string>('port-flag')
-defineOgImage('Sea', { flag: flag.value, portId: props.port.id })
+defineOgImage('Sea', { revision: useAppConfig().socialRevision, flag: flag.value, portId: props.port.id })
 </script>
 
 <template>
@@ -24,7 +24,7 @@ defineOgImage('Sea', { flag: flag.value, portId: props.port.id })
       aria-hidden="true"
     />
     <UContainer class="sea-width grid grid-cols-1 gap-y-4 py-5 sm:gap-y-6 sm:py-12 lg:grid-cols-[3fr_2fr] lg:gap-x-12">
-      <div class="flex flex-col items-start gap-2 self-center sm:flex-row sm:items-center sm:justify-between lg:block">
+      <div class="flex flex-wrap items-center justify-between gap-2 self-center lg:block">
         <div>
           <p class="flex items-center gap-2 text-xs font-bold tracking-widest text-muted uppercase">
             <UIcon
@@ -44,7 +44,7 @@ defineOgImage('Sea', { flag: flag.value, portId: props.port.id })
           </p>
         </div>
         <UButton
-          class="lg:mt-4"
+          class="min-h-10 lg:mt-4"
           to="/tides"
           external
           icon="i-lucide-waves"

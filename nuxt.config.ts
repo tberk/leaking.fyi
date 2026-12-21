@@ -1,3 +1,5 @@
+import { createHash } from 'node:crypto'
+import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { readMigrationFiles } from 'drizzle-orm/migrator'
 import { seededPorts } from './server/data/sea'
@@ -8,6 +10,12 @@ import { SEA_SITE } from './shared/utils/site'
 
 const local = process.env.NODE_ENV === 'development' || process.env.SEA_LOCAL === '1'
 const seaRoot = local ? 'localhost' : SEA_ROOT_DOMAIN
+
+// Immutable social previews need a fresh signed path when their artwork changes.
+const socialRevision = createHash('sha256')
+  .update(readFileSync(new URL('./app/components/OgImage/Sea.takumi.vue', import.meta.url)))
+  .update(readFileSync(new URL('./public/art/schooner.webp', import.meta.url)))
+  .digest('hex').slice(0, 12)
 
 const noStore = { 'cache-control': 'no-store' }
 const ticketHeaders = { ...noStore, 'referrer-policy': 'no-referrer' }
@@ -96,7 +104,21 @@ export default defineNuxtConfig({
   site: SEA_SITE,
   // Fontsource bundles the two typefaces locally.
   ui: { fonts: false },
-  appConfig: { seaRoot },
+  appConfig: { seaRoot, socialRevision },
+
+  // Nuxt 4.7 still passes the legacy CSS option to Vite 8 on both builds.
+  vite: {
+    plugins: [{
+      name: 'nuxt-css-sourcemaps',
+      config(config) {
+        if (config.css?.devSourcemap === undefined)
+          return
+        const css = config.css.devSourcemap
+        delete config.css.devSourcemap
+        return { dev: { sourcemap: { css } } }
+      },
+    }],
+  },
 
   runtimeConfig: {
     database: { path: 'data/ports.db', requirePrepared: false },

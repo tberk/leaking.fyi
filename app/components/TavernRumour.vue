@@ -24,6 +24,7 @@ const { t } = useI18n()
     <div class="flex flex-wrap items-center justify-between gap-2">
       <h2
         id="market-tavern"
+        tabindex="-1"
         class="flex items-center gap-2 font-semibold text-highlighted"
       >
         <UIcon

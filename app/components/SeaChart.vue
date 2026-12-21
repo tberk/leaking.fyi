@@ -15,7 +15,7 @@ useSeoMeta({
   title: 'leaking.fyi',
   description: 'Trade goods between ports in a single Nuxt app. With Nuxt Tenancy, each port is a tenant with its own market and language.',
 })
-defineOgImage('Sea')
+defineOgImage('Sea', { revision: useAppConfig().socialRevision })
 </script>
 
 <template>
@@ -67,14 +67,15 @@ defineOgImage('Sea')
             linked
           />
         </div>
-        <figcaption class="mt-3 flex items-start justify-between gap-3 text-sm text-muted">
-          The chart shows what each port produces. Sign on at a port to see its prices.
+        <figcaption class="mt-3 flex items-center justify-between gap-3 text-sm text-muted">
+          <span class="sm:hidden">{{ enlarged ? 'Swipe to explore the chart.' : 'Tap a port to visit its quay.' }}</span>
+          <span class="hidden sm:inline">The chart shows what each port produces. Sign on at a port to see its prices.</span>
           <UButton
-            class="shrink-0 sm:hidden"
+            class="min-h-11 shrink-0 sm:hidden"
             :icon="enlarged ? 'i-lucide-zoom-out' : 'i-lucide-zoom-in'"
+            :label="enlarged ? 'Fit map' : 'Enlarge map'"
             :aria-label="enlarged ? 'Fit map to screen' : 'Enlarge map'"
             variant="outline"
-            size="lg"
             @click="enlarged = !enlarged"
           />
         </figcaption>

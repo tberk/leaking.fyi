@@ -4,10 +4,10 @@
  * the apex. Nuxt Tenancy sets the site name and URL. The image hook in
  * server/plugins/port-images.ts checks the flag against the current owner.
  *
- * A port's flag and durable ID are part of the image URL cached by the
- * server, browsers and Cloudflare. Only the flag determines the colour.
+ * The artwork revision, port flag and durable ID are part of the signed URL
+ * cached by browsers and Cloudflare. Only the flag determines the colour.
  */
-const { flag = '' } = defineProps<{ flag?: string, portId?: string }>()
+const { flag = '' } = defineProps<{ revision: string, flag?: string, portId?: string }>()
 
 const site = useSiteConfig()
 const host = computed(() => new URL(site.url).host)

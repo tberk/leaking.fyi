@@ -18,41 +18,39 @@ useSeoMeta({
 </script>
 
 <template>
-  <UApp>
-    <SiteFrame>
-      <UContainer class="py-24">
-        <p class="font-mono text-sm text-muted">
-          {{ error.status }}
-        </p>
-        <h1
-          class="mt-2 text-3xl font-bold text-highlighted sm:text-4xl"
-          data-testid="error-title"
-        >
-          {{ uncharted ? $t('error.uncharted.title') : notFound ? $t('error.notFound.title') : $t('error.failed.title') }}
-        </h1>
-        <p class="mt-4 max-w-xl text-lg text-muted">
-          <template v-if="uncharted">
-            {{ $t('error.uncharted.text', { host: tenancy?.host }) }}
-          </template>
-          <template v-else-if="notFound">
-            {{ $t('error.notFound.text') }}
-          </template>
-          <template v-else>
-            {{ $t('error.failed.text') }}
-          </template>
-        </p>
-        <p
-          v-if="chartUrl"
-          class="mt-8"
-        >
-          <UButton
-            :to="chartUrl"
-            external
-            icon="i-lucide-map"
-            :label="$t('common.toChart')"
-          />
-        </p>
-      </UContainer>
-    </SiteFrame>
-  </UApp>
+  <SiteFrame>
+    <UContainer class="py-24">
+      <p class="font-mono text-sm text-muted">
+        {{ error.status }}
+      </p>
+      <h1
+        class="mt-2 text-3xl font-bold text-highlighted sm:text-4xl"
+        data-testid="error-title"
+      >
+        {{ uncharted ? $t('error.uncharted.title') : notFound ? $t('error.notFound.title') : $t('error.failed.title') }}
+      </h1>
+      <p class="mt-4 max-w-xl text-lg text-muted">
+        <template v-if="uncharted">
+          {{ $t('error.uncharted.text', { host: tenancy?.host }) }}
+        </template>
+        <template v-else-if="notFound">
+          {{ $t('error.notFound.text') }}
+        </template>
+        <template v-else>
+          {{ $t('error.failed.text') }}
+        </template>
+      </p>
+      <p
+        v-if="chartUrl"
+        class="mt-8"
+      >
+        <UButton
+          :to="chartUrl"
+          external
+          icon="i-lucide-map"
+          :label="$t('common.toChart')"
+        />
+      </p>
+    </UContainer>
+  </SiteFrame>
 </template>

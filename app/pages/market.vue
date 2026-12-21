@@ -60,13 +60,26 @@ useSeoMeta({
       class="h-2 bg-(--flag)"
       aria-hidden="true"
     />
-    <UContainer class="py-12 sm:py-16">
-      <p class="text-sm font-medium tracking-wide text-muted uppercase">
-        {{ $t('market.kicker') }}
-      </p>
-      <h1 class="mt-2 text-3xl font-bold text-highlighted sm:text-4xl">
-        {{ port.public.name }}
-      </h1>
+    <UContainer class="py-4 sm:py-10">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <p class="text-xs font-bold tracking-widest text-muted uppercase">
+            {{ $t('market.kicker') }}
+          </p>
+          <h1 class="mt-1 text-3xl font-bold text-highlighted sm:text-4xl">
+            {{ port.public.name }}
+          </h1>
+        </div>
+        <UButton
+          v-if="view?.open"
+          to="#market-tavern"
+          external
+          icon="i-lucide-beer"
+          :label="$t('tavern.title')"
+          variant="subtle"
+          class="min-h-11"
+        />
+      </div>
 
       <UAlert
         v-if="error"
@@ -81,7 +94,7 @@ useSeoMeta({
       <MarketBoard
         v-else-if="view?.open"
         v-show="!pending"
-        class="mt-10"
+        class="mt-3 sm:mt-6"
         :market="view.market"
         :port="port"
         @traded="(market) => view = marketForPage(market)"
