@@ -8,7 +8,7 @@ const saltwick = `http://saltwick.localhost:${port}`
 
 test('charts the seeded ports, introduces Nuxt Tenancy and starts a game at Saltwick', async ({ page }) => {
   await page.goto(`${apex}/`)
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Every ship leaks. No port does.')
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('One sea. Many markets.')
   await expect(page).toHaveTitle('leaking.fyi')
   const chart = page.getByRole('group', { name: 'The sea chart' })
   for (const name of ['Saltwick', 'Gullhaven', 'Tidemoor', 'Brinmouth', 'Kelpford', 'Foamwell'])

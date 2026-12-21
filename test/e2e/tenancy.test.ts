@@ -13,7 +13,6 @@ describe('tenancy', async () => {
     it('serves the sea chart on the root domain', async () => {
       const res = await fetchWithHost('/', 'leaking.fyi')
       expect(res.status).toBe(200)
-      expect(res.body).toContain('Every ship leaks. No port does.')
       for (const port of seededPorts)
         expect(res.body).toContain(`data-port-link="${port.id}"`)
     })
@@ -21,7 +20,7 @@ describe('tenancy', async () => {
     it('serves the sea chart on www', async () => {
       const res = await fetchWithHost('/', 'www.leaking.fyi')
       expect(res.status).toBe(200)
-      expect(res.body).toContain('Every ship leaks. No port does.')
+      expect(res.body).toContain('data-port-link="saltwick"')
     })
 
     it.each(seededPorts.map(port => [port.id, port.public.name]))('serves the quay of %s on its subdomain', async (id, name) => {

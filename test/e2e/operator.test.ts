@@ -65,7 +65,7 @@ describe('the operator host', async () => {
     expect(res.status).toBe(200)
     expect(res.body).toContain('Harbour authority')
     expect(res.body).toContain('Loading operator statistics')
-    expect(res.body).not.toContain('Every ship leaks. No port does.')
+    expect(res.body).not.toContain('data-port-link="saltwick"')
     expect(res.body).toContain(`data-rendered-host="${OPERATOR}"`)
   })
 

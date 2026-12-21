@@ -19,7 +19,7 @@ defineOgImage('Sea')
     <div class="grid gap-6 lg:grid-cols-[3fr_2fr] lg:gap-12">
       <div>
         <h1 class="text-3xl font-bold text-balance text-highlighted sm:text-4xl">
-          Every ship leaks. No port does.
+          One sea. Many markets.
         </h1>
         <p class="mt-4 max-w-xl text-lg text-muted">
           Buy low in one port and sell high in another.

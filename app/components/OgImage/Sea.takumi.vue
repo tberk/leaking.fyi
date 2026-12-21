@@ -29,10 +29,10 @@ const background = computed(() => /^#[0-9a-f]{6}$/i.test(flag) ? flag : '#0c4a6e
         class="m-0 font-bold leading-none"
         :class="isSea ? 'text-[120px]' : 'text-[148px]'"
       >
-        {{ isSea ? 'Every ship leaks.' : site.name }}
+        {{ isSea ? 'One sea.' : site.name }}
       </h1>
       <p class="m-0 mt-6 text-[44px] opacity-90">
-        {{ isSea ? 'No port does.' : host }}
+        {{ isSea ? 'Many markets.' : host }}
       </p>
     </div>
     <p class="m-0 text-[30px] opacity-80">
