@@ -83,17 +83,13 @@ The [Tide Report](app/pages/tides.vue) requires a tenant, so [the apex returns 4
 
 Trace a request through the [architecture](docs/architecture.md), inspect the [six isolation checks](docs/isolation.md) or see [Contributing](CONTRIBUTING.md#checks) to run the CI checks locally.
 
-<a name="your-first-voyage"></a><a name="read-the-tide"></a><a name="found-a-port"></a>
 For [your first voyage](docs/gameplay.md#your-first-voyage), buy salt at Saltwick and choose **Sail** in the market. You can also [read the tide](docs/gameplay.md#read-the-tide) or [found a port](docs/gameplay.md#found-a-port) with the suggested settings.
 
 ## Configuration
 
 Each build has one root. Use `pnpm build:local` for `localhost` and `pnpm build` for `leaking.fyi`. Both write to `.output`.
 
-Run one server process. Review the [production settings](docs/deployment.md#production-configuration) and [HTTPS proxy requirements](docs/proxy.md).
-
-<a name="starting-with-a-fresh-database"></a>
-The deployment guide covers [new installations](docs/deployment.md#starting-with-a-fresh-database), the [0.6 reset](docs/deployment.md#reset-from-06-to-07) and [recovery](docs/deployment.md#pause-or-roll-back).
+Run one server process behind an [HTTPS proxy](docs/proxy.md). See the [deployment guide](docs/deployment.md) for runtime settings, [upgrades](docs/deployment.md#routine-upgrades) and [rollback](docs/deployment.md#pause-or-roll-back).
 
 ## License
 

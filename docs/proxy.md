@@ -1,4 +1,4 @@
-# HTTPS ingress for Nuxt Tenancy 0.7
+# HTTPS ingress for Nuxt Tenancy
 
 The app resolves the original `Host` and trusts only the forwarded protocol. Apply the same policy on the apex, wildcard and custom domain. The origin must be reachable only through the trusted proxy.
 
