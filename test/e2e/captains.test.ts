@@ -33,8 +33,9 @@ function cookieOf(res: HostResponse): string {
   return cookie!.split(';')[0]!
 }
 
+let visitor = 0
 function signOn(host: string, name: string, headers: Record<string, string> = {}) {
-  return fetchWithHost('/api/captain', host, { ...json, ...headers }, { method: 'POST', body: JSON.stringify({ name }) })
+  return fetchWithHost('/api/captain', host, { ...json, 'cf-connecting-ip': `192.0.2.${++visitor}`, ...headers }, { method: 'POST', body: JSON.stringify({ name }) })
 }
 
 async function captainAt(host: string, cookie?: string) {
@@ -129,6 +130,18 @@ describe('captains', async () => {
       expect(setCookies(res)).toEqual([])
       expect(res.body).not.toContain('Haddock')
       expect(res.body).not.toContain('<img')
+    })
+
+    it('refuses oversized or unbounded writes before reading JSON', async () => {
+      const body = JSON.stringify({ name: 'Salty Gull', padding: 'x'.repeat(8192) })
+      const large = await fetchWithHost('/api/captain', saltwick, json, { method: 'POST', body })
+      expect(large.status).toBe(413)
+      expect(large.headers['set-cookie']).toBeUndefined()
+      const stream = await fetchWithHost('/api/captain', gullhaven, { ...json, 'transfer-encoding': 'chunked' }, {
+        method: 'POST', body: JSON.stringify({ name: 'Salty Gull' }),
+      })
+      expect(stream.status).toBe(411)
+      expect(stream.headers['set-cookie']).toBeUndefined()
     })
 
     it('refuses a body that is no JSON', async () => {

@@ -58,6 +58,18 @@ describe('reading the ship’s log', async () => {
     }
   })
 
+  it('limits live work across hosts without blocking stored reports or other clients', async () => {
+    const headers = { 'cf-connecting-ip': '2001:db8:42::1' }
+    for (let i = 0; i < 6; i++)
+      expect((await fetchWithHost('/api/leaks', APEX, headers)).status).toBe(200)
+    const limited = await fetchWithHost('/api/leaks', host, { 'cf-connecting-ip': '2001:db8:42::2' })
+    expect(limited.status).toBe(429)
+    expect(Number(limited.headers['retry-after'])).toBeGreaterThan(0)
+    expect(limited.headers['cache-control']).toMatch(/no-store|no-cache/)
+    expect((await fetchWithHost('/api/leaks/latest', host, headers)).status).toBe(200)
+    expect((await fetchWithHost('/api/leaks', host, { 'cf-connecting-ip': '192.0.2.1' })).status).toBe(200)
+  })
+
   it('selects one scheduled report by host and owner and withholds obsolete diagnostics', async () => {
     writeFileSync(marker, '')
     const task = await fetchWithHost('/__test/tasks/leaks:check', APEX)

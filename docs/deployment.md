@@ -19,6 +19,16 @@ The [HTTPS proxy](proxy.md) must preserve `Host`, remove **every** `X-Forwarded-
 
 For tests, leave prepared mode off and set either storage path to `:memory:`. Use `NUXT_SEA_SEED_DAY=YYYY-MM-DD` to repeat prices, events and rumours. Set `NUXT_SEA_EVENT` to `none` or pin a festival, storm or blockade with a value like `blockade:foamwell`.
 
+## Container restrictions
+
+Run as the image’s `node` user with one CPU, 512 MiB of memory and no swap. Keep the data volume writable by UID 1000. The game can run with these additional Docker options in Coolify.
+
+```sh
+--cap-drop=ALL --security-opt=no-new-privileges:true --pids-limit=128 --read-only --tmpfs=/tmp:rw,noexec,nosuid,nodev,size=32m
+```
+
+Check the effective settings on the new container after deployment. Verify a signed PNG and a stored report as well as health. Keep automatic and pull request deployments disabled. Use a disposable volume and independent secrets for testing changes from contributors.
+
 ## Starting with a fresh database
 
 Supply `NUXT_SEA_SECRET` and mount the volume. With the default settings, the server creates and migrates the database on startup. The eight seeded ports come from [configuration](../server/data/sea.ts).

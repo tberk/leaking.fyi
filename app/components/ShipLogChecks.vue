@@ -6,7 +6,7 @@ const latest = ref<HostLeakResult>()
 const live = ref<HostLeakReport>()
 const running = ref(false)
 const readFailed = ref(false)
-const liveFailed = ref(false)
+const liveError = ref('')
 
 // The document can outlive a founding. Never attach a new owner's results to it.
 const result = computed(() => live.value ?? (latest.value?.status === 'current' ? latest.value.report : null))
@@ -32,12 +32,14 @@ async function runLive() {
   if (running.value)
     return
   running.value = true
-  liveFailed.value = false
+  liveError.value = ''
   try {
     live.value = await $fetch('/api/leaks', { retry: 0 })
   }
-  catch {
-    liveFailed.value = true
+  catch (error) {
+    liveError.value = error instanceof Error && 'statusCode' in error && error.statusCode === 429
+      ? 'Live checks are busy. Try again in a minute.'
+      : 'Live checks could not run.'
   }
   finally {
     running.value = false
@@ -131,10 +133,10 @@ function timestamp(iso: string) {
         Reading the last check…
       </p>
       <p
-        v-if="liveFailed"
+        v-if="liveError"
         class="text-error"
       >
-        Live checks could not run.
+        {{ liveError }}
       </p>
     </div>
   </section>

@@ -5,3 +5,9 @@ allowBuilds:
 minimumReleaseAgeExclude:
   # The module this app showcases, taken as soon as it is released.
   - nuxt-tenancy@0.7.1
+  - tar@8.1.12
+# Remove these pins when the build tools accept patched releases directly.
+overrides:
+  '@esbuild-kit/core-utils>esbuild': 0.25.12
+  '@mapbox/node-pre-gyp>tar': 8.1.12
+  'readdir-glob>minimatch': 11.0.12

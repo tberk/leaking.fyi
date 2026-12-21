@@ -43,7 +43,7 @@ export async function foundPort(change: Partial<FoundingRequest> = {}) {
     ...change,
   }
   used.add(founding.name)
-  const res = await fetchWithHost('/api/harbour-office', APEX, json, { method: 'POST', body: JSON.stringify(founding) })
+  const res = await fetchWithHost('/api/harbour-office', APEX, { ...json, 'cf-connecting-ip': `192.0.2.${used.size}` }, { method: 'POST', body: JSON.stringify(founding) })
   expect(res.status).toBe(201)
   const answer = JSON.parse(res.body) as FoundingResponse
   const url = new URL(answer.url)

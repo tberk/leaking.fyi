@@ -82,6 +82,9 @@ export function formatList(items: string[], conjunction: 'and' | 'or' = 'or'): s
   return items.length < 2 ? items.join('') : `${items.slice(0, -1).join(', ')} ${conjunction} ${items.at(-1)}`
 }
 
+// Reports are public and persisted. Only publish diagnostics written for them.
+export class ProbeFailure extends Error {}
+
 export function errorDetail(error: unknown): string {
-  return `The check could not run: ${error instanceof Error ? error.message : String(error)}.`
+  return error instanceof ProbeFailure ? `The check could not run: ${error.message}.` : 'The check could not run.'
 }

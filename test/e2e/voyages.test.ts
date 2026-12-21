@@ -361,9 +361,15 @@ describe('voyages', async () => {
       expect(report.checks.find(check => check.id === 'cookie')?.status).toBe('pass')
     })
 
-    it('does not count requests without an address', async () => {
-      for (let i = 0; i < 12; i++)
-        await signOn()
+    it('shares a fallback quota for missing and invalid addresses', async () => {
+      const body = JSON.stringify({ name: 'Salty Gull' })
+      for (let i = 0; i < 10; i++) {
+        const res = await fetchWithHost('/api/captain', saltwick, json, { method: 'POST', body })
+        expect(res.status).toBe(201)
+      }
+      const denied = await fetchWithHost('/api/captain', gullhaven, { ...json, 'cf-connecting-ip': 'unknown' }, { method: 'POST', body })
+      expect(denied.status).toBe(429)
+      expect(setCookies(denied)).toEqual([])
     })
   })
 })

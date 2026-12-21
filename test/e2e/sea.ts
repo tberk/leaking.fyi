@@ -31,7 +31,7 @@ const NAMES = ['Salty Gull', 'Wily Otter', 'Mossy Walrus', 'Steady Tern', 'Gusty
 
 /** Signs a new captain on at `host`, and returns the cookie of that host. */
 export async function signOn(host = 'saltwick.leaking.fyi', headers: Record<string, string> = {}): Promise<string> {
-  const res = await fetchWithHost('/api/captain', host, { ...json, ...headers }, {
+  const res = await fetchWithHost('/api/captain', host, { ...json, 'cf-connecting-ip': `192.0.2.${names % 256}`, ...headers }, {
     method: 'POST',
     body: JSON.stringify({ name: NAMES[names++ % NAMES.length] }),
   })
