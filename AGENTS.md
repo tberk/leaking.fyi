@@ -1,6 +1,6 @@
 # leaking.fyi
 
-leaking.fyi is a trading game built with Nuxt Tenancy. Each port is a tenant with its own market, language and ledger.
+leaking.fyi is an example app for Nuxt Tenancy. Each port in the trading game is a tenant with its own market and ledger. The eight built-in ports use English. Visitors can choose a language when founding a port.
 
 - [nuxt.config.ts](nuxt.config.ts) registers seeded ports and route scopes. [server/tenancy.ts](server/tenancy.ts) resolves player-founded ports from SQLite.
 - [app/pages/index.vue](app/pages/index.vue) selects the sea chart, port quay or operator view based on the host.

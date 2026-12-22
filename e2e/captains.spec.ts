@@ -1,18 +1,8 @@
-import type { Page } from '@playwright/test'
-import { expect, test } from './fixtures'
+import { expect, test, signOn } from './fixtures'
 import { port } from '../playwright.config'
 
 const saltwick = `http://saltwick.localhost:${port}`
 const gullhaven = `http://gullhaven.localhost:${port}`
-
-async function signOn(page: Page): Promise<string> {
-  const offer = page.getByTestId('captain-offer')
-  await expect(offer).toHaveText(/^[A-Z][a-z]+ [A-Z][a-z]+$/)
-  const name = (await offer.textContent())!.trim()
-  await page.getByRole('button', { name: `Sign on as ${name}` }).click()
-  await expect(page.getByTestId('captain-name')).toHaveText(name)
-  return name
-}
 
 test('signs on at a port, and shows the captain there and on no other host', async ({ page, context }) => {
   await page.goto(`${saltwick}/`)

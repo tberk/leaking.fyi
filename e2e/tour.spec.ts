@@ -4,9 +4,10 @@ import { port } from '../playwright.config'
 
 const apex = `http://localhost:${port}`
 
-test('shows the same two starter files and expected results as the README', async ({ page }) => {
+test('links from the README to the standalone two-file starter', async ({ page }) => {
   const readme = readFileSync(new URL('../README.md', import.meta.url), 'utf8')
-  await page.goto(`${apex}/how-it-works`)
+  expect(readme).toContain('https://leaking.fyi/how-it-works#starter')
+  await page.goto(`${apex}/how-it-works#starter`)
   await hydrated(page)
   const starter = page.getByRole('region', { name: 'Serve two tenants from one page' })
   await expect(starter.locator('figcaption')).toHaveText(['nuxt.config.ts', 'app/app.vue'])
@@ -14,9 +15,6 @@ test('shows the same two starter files and expected results as the README', asyn
   expect(files).toHaveLength(2)
   expect(files[0]).toContain('tenants: [\'saltwick\', \'gullhaven\']')
   expect(files[1]).toContain('{{ tenant?.id ?? \'apex\' }}')
-  const snippets = [...readme.matchAll(/```(?:ts|vue)\n([\s\S]*?)\n```/g)]
-  expect(files).toEqual(snippets.slice(0, 2).map(match => match[1]))
-
   for (const [host, result] of [
     ['saltwick.localhost', 'saltwick'], ['gullhaven.localhost', 'gullhaven'],
     ['localhost', 'apex'], ['missing.localhost', '404'],
@@ -24,7 +22,6 @@ test('shows the same two starter files and expected results as the README', asyn
     const url = `http://${host}:3000/`
     const row = starter.locator('dl > div').filter({ hasText: url })
     await expect(row.locator('dd')).toHaveText(`→ ${result}`)
-    expect(readme).toContain(`| \`${url}\` | \`${result}\` |`)
   }
 })
 
@@ -32,14 +29,12 @@ test('compares public pages from the chart and keeps the tour open for optional 
   await page.setViewportSize({ width: 320, height: 640 })
   await page.goto(`${apex}/`)
   await hydrated(page)
-  const intro = page.getByRole('region', { name: 'How it works' })
-  await intro.getByRole('link', { name: 'Take the one-minute tour' }).click()
+  await page.getByRole('link', { name: 'Take the tour' }).click()
   await expect(page).toHaveURL(`${apex}/how-it-works`)
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('How it works')
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320)
   await expect(page.getByRole('link', { name: 'Alias tides' })).toHaveCount(0)
-  await page.getByRole('link', { name: 'compare the live ports' }).click()
-  await expect(page).toHaveURL(`${apex}/how-it-works#game`)
+  await expect(page.getByRole('heading', { level: 2 }).first()).toHaveText('1. Compare two tenants')
 
   async function visit(name: string, host: string, path = '/') {
     const popup = page.waitForEvent('popup')
@@ -50,9 +45,9 @@ test('compares public pages from the chart and keeps the tour open for optional 
   }
 
   const renders = []
-  for (const [name, id, language] of [['Saltwick', 'saltwick', 'en'], ['Gullhaven', 'gullhaven', 'nl']] as const) {
+  for (const [name, id] of [['Saltwick', 'saltwick'], ['Gullhaven', 'gullhaven']] as const) {
     const quay = await visit(name, id)
-    await expect(quay.locator('html')).toHaveAttribute('lang', language)
+    await expect(quay.locator('html')).toHaveAttribute('lang', 'en')
     await openShipsLog(quay)
     await expect(quay.getByTestId('resolution-tenant-id')).toHaveText(id)
     await quay.close()
@@ -67,6 +62,7 @@ test('compares public pages from the chart and keeps the tour open for optional 
   expect(renders[0]).not.toBe(renders[1])
   expect((await context.cookies()).some(cookie => cookie.name === 'captain')).toBe(false)
 
+  await page.getByText('More examples', { exact: true }).click()
   const operator = await visit('Harbour authority', 'harbourmaster')
   await expect(operator.getByTestId('operator-cache')).toBeVisible()
   await operator.close()

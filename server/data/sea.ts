@@ -1,9 +1,10 @@
 import type { TenantPrivateData, TenantPublicData } from '#tenancy'
+import { SEA_LANGUAGE } from '../../shared/utils/languages'
 import { portSite } from '../../shared/utils/site'
 
 interface SeededPort {
   id: string
-  public: Omit<TenantPublicData, 'slug'>
+  public: Omit<TenantPublicData, 'slug' | 'language'>
   private: TenantPrivateData
 }
 
@@ -15,7 +16,6 @@ const seeds: SeededPort[] = [
       flag: '#c2410c',
       chart: { x: 240, y: 190 },
       produces: ['salt', 'fish'],
-      language: 'en',
     },
     private: {
       harbourFee: 4,
@@ -31,7 +31,6 @@ const seeds: SeededPort[] = [
       flag: '#0f766e',
       chart: { x: 690, y: 140 },
       produces: ['timber', 'wool'],
-      language: 'nl',
     },
     private: {
       harbourFee: 6,
@@ -47,7 +46,6 @@ const seeds: SeededPort[] = [
       flag: '#7c3aed',
       chart: { x: 520, y: 430 },
       produces: ['tea', 'iron'],
-      language: 'fr',
     },
     private: {
       harbourFee: 5,
@@ -63,7 +61,6 @@ const seeds: SeededPort[] = [
       flag: '#be123c',
       chart: { x: 150, y: 440 },
       produces: ['salt', 'iron'],
-      language: 'en',
     },
     private: {
       harbourFee: 5,
@@ -79,7 +76,6 @@ const seeds: SeededPort[] = [
       flag: '#1d4ed8',
       chart: { x: 430, y: 110 },
       produces: ['fish', 'wool'],
-      language: 'de',
     },
     private: {
       harbourFee: 4,
@@ -95,7 +91,6 @@ const seeds: SeededPort[] = [
       flag: '#4d7c0f',
       chart: { x: 830, y: 330 },
       produces: ['timber', 'tea'],
-      language: 'es',
     },
     private: {
       harbourFee: 7,
@@ -111,7 +106,6 @@ const seeds: SeededPort[] = [
       flag: '#a21caf',
       chart: { x: 900, y: 80 },
       produces: ['tea', 'wool'],
-      language: 'en',
     },
     private: {
       harbourFee: 8,
@@ -127,7 +121,6 @@ const seeds: SeededPort[] = [
       flag: '#a16207',
       chart: { x: 600, y: 290 },
       produces: ['salt', 'tea'],
-      language: 'en',
     },
     private: {
       harbourFee: 5,
@@ -138,9 +131,8 @@ const seeds: SeededPort[] = [
   },
 ]
 
-// Only seeded ports have permanent names that double as IDs.
-export const seededPorts = seeds.map(port => ({
-  ...port,
-  site: portSite(port.public),
-  public: { ...port.public, slug: port.id },
-}))
+// Keep the game in English across voyages. Founders can choose another locale.
+export const seededPorts = seeds.map((port) => {
+  const data = { ...port.public, slug: port.id, language: SEA_LANGUAGE }
+  return { ...port, public: data, site: portSite(data) }
+})

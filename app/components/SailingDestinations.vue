@@ -21,7 +21,7 @@ const destinations = computed(() => props.ports
 // seeded ports only, so none of them is blockaded.
 const foundedDestinations = computed(() => props.ports
   .filter(port => port.id !== props.captain.port && port.public.founded)
-  .map(port => ({ label: port.public.name, value: port.id })))
+  .map(port => ({ label: portLabel(port.public), value: port.id })))
 const foundedDestination = ref<string | undefined>()
 const selectedName = computed(() => foundedDestinations.value.find(port => port.value === foundedDestination.value)?.label)
 </script>

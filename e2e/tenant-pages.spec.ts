@@ -13,9 +13,9 @@ async function navigate(page: Page, path: string) {
   }, path)
 }
 
-for (const [name, language] of [['Saltwick', 'en'], ['Gullhaven', 'nl']] as const) {
+for (const name of ['Saltwick', 'Gullhaven']) {
   test(`client navigation at ${name} admits the port and leaves access checks to the APIs`, async ({ page }) => {
-    const t = translator(language)
+    const t = translator('en')
     await page.goto(`http://${name.toLowerCase()}.localhost:${port}/`)
     await navigate(page, '/market')
     await expect(page).toHaveTitle(`${t('market.title', { port: name })} · leaking.fyi`)

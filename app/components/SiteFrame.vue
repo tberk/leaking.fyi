@@ -6,9 +6,9 @@ const { locale } = useI18n()
 
 const navigation = [
   { to: '/', label: 'Sea chart', icon: 'i-lucide-map' },
-  { to: '/found', label: 'Found', icon: 'i-lucide-flag' },
+  { to: '/found', label: 'Found a port', icon: 'i-lucide-flag' },
   { to: '/captains', label: 'Captains', icon: 'i-lucide-trophy' },
-  { to: '/leaks', label: 'Leaks', icon: 'i-lucide-droplets' },
+  { to: '/leaks', label: 'Leak report', icon: 'i-lucide-droplets' },
 ]
 
 const route = useRoute()
@@ -78,7 +78,7 @@ const rendered = useState('rendered', () => ({
           >
             <UIcon
               :name="item.icon"
-              class="hidden size-4.5 sm:block"
+              class="hidden size-4.5 xl:block"
             />
             {{ item.label }}
           </NuxtLink>

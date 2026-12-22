@@ -7,7 +7,6 @@ import type { TodayResponse, TradeResponse, TradeSide } from '../../shared/types
 import { fetchWithHost } from '../utils'
 import { captainAt, hostOf, html, json, marketAt, openMarket, postTrade, quote, requestTicket, signOn, trade, voyage } from './sea'
 import { setupApp, TEST_SEA_SECRET, TEST_SEED_DAY } from './setup'
-import { translator } from '../i18n'
 
 const saltwick = hostOf('saltwick')
 const gullhaven = hostOf('gullhaven')
@@ -26,9 +25,8 @@ describe('the market', async () => {
       const res = await fetchWithHost('/api/today', host)
       expect(JSON.parse(res.body) as TodayResponse).toEqual({ day: today(), event: { kind: 'storm', port: 'gullhaven', name: 'Gullhaven' } })
     }
-    // Each in its own language: Tidemoor speaks French.
     expect((await fetchWithHost('/', 'leaking.fyi', html)).body).toContain('a storm over Gullhaven')
-    expect((await fetchWithHost('/', tidemoor, html)).body).toContain(translator('fr')('events.storm.inText', { port: 'Gullhaven' }))
+    expect((await fetchWithHost('/', tidemoor, html)).body).toContain('a storm over Gullhaven')
   })
 
   it('tells a stranger nothing: no prices, no stock, no fee, no ledger', async () => {
@@ -227,7 +225,7 @@ describe('a blockade', async () => {
   })
 
   it('names the blockade on the chart', async () => {
-    expect((await fetchWithHost('/', 'leaking.fyi', html)).body).toContain('a blockade of Tidemoor: no ship may sail there today')
+    expect((await fetchWithHost('/', 'leaking.fyi', html)).body).toContain('Tidemoor is closed to arrivals until midnight UTC')
   })
 })
 

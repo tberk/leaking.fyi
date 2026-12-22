@@ -35,18 +35,18 @@ const background = computed(() => /^#[0-9a-f]{6}$/i.test(flag) ? flag : '#102f44
           class="m-0 mt-6 font-bold leading-none"
           :class="!isSea && (site.name?.length ?? 0) > 10 ? 'text-[52px]' : 'text-[82px]'"
         >
-          {{ isSea ? 'One sea.' : site.name }}
+          {{ isSea ? 'One app.' : site.name }}
         </h1>
         <p
           class="m-0 mt-2 text-[#07626b]"
           :class="isSea ? 'text-[64px] font-bold' : 'text-[28px]'"
         >
-          {{ isSea ? 'Many markets.' : host }}
+          {{ isSea ? 'Many ports.' : host }}
         </p>
       </div>
     </div>
     <div class="flex h-[200px] items-center px-[56px] text-[38px] font-bold">
-      A trading game in which every port is a tenant.
+      A Nuxt Tenancy example. Each port is a tenant.
     </div>
   </div>
 </template>

@@ -81,7 +81,7 @@ const byId = computed(() => new Map(props.ports.map(port => [port.id, port])))
 
 function describe(port: PublicTenant): string {
   const [first, second] = port.public.produces.map(good => t(`goodsInText.${good}`))
-  return t('map.port', { port: port.public.name, first, second })
+  return t('map.port', { port: portLabel(port.public), first, second })
 }
 
 /** Where the ship is drawn, and the route it sails, if any. */
@@ -257,7 +257,7 @@ const shipMark = computed(() => {
         v-if="port.public.founded"
         :transform="`translate(${port.public.chart.x} ${port.public.chart.y})`"
       >
-        <title>{{ port.public.name }}</title>
+        <title>{{ portLabel(port.public) }}</title>
         <circle
           r="15"
           :fill="port.public.flag"

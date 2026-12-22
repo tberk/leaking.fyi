@@ -33,8 +33,12 @@ describe('a language per port', async () => {
   })
 
   it('keeps public Site Config and localized metadata aligned during concurrent renders', async () => {
-    await Promise.all(seededPorts.map(async ({ id, public: { name, language } }) => {
-      const host = hostOf(id)
+    const ports = seededPorts.map(({ id, public: { name, language } }) => ({ host: hostOf(id), name, language }))
+    for (const language of ['de', 'fr', 'es', 'nl'] as const) {
+      const { slug, host } = await foundPort({ language })
+      ports.push({ host, name: slug.charAt(0).toUpperCase() + slug.slice(1), language })
+    }
+    await Promise.all(ports.map(async ({ host, name, language }) => {
       const [bootstrap, page] = await Promise.all([
         fetchWithHost('/__tenancy', host),
         fetchWithHost('/tides', host, { ...html, 'accept-language': 'fr', 'cookie': 'i18n_redirected=es' }),
@@ -59,38 +63,29 @@ describe('a language per port', async () => {
   })
 
   it('uses the port language regardless of browser settings or cookies', async () => {
+    const { host } = await foundPort({ language: 'de' })
     for (const headers of [{ 'accept-language': 'fr-FR,fr;q=0.9' }, { cookie: 'i18n_redirected=nl' }, { 'accept-language': 'en' }]) {
-      const res = await fetchWithHost('/', hostOf('kelpford'), { ...html, ...headers })
+      const res = await fetchWithHost('/', host, { ...html, ...headers })
       expect(langOf(res.body)).toBe('de')
       expect(res.headers['cache-control']).toContain('no-store')
       expect(setCookies(res)).toEqual([])
     }
     const tidemoor = await fetchWithHost('/', hostOf('tidemoor'), { ...html, 'accept-language': 'de' })
-    expect(langOf(tidemoor.body)).toBe('fr')
+    expect(langOf(tidemoor.body)).toBe('en')
     expect(tidemoor.body).toContain(`data-rendered-host="${hostOf('tidemoor')}"`)
   })
 
-  it('renders a German port\'s market in German, and the French port\'s once the ship sails there', async () => {
+  it('keeps the market in English when sailing between built-in ports', async () => {
     const cookie = await signOn(hostOf('kelpford'))
-    const market = await fetchWithHost('/market', hostOf('kelpford'), { ...html, cookie })
-    expect(market.status).toBe(200)
-    expect(langOf(market.body)).toBe('de')
-    for (const key of ['market.kicker', 'tavern.title', 'market.howPricesMove', 'common.voyagesLeft', 'goods.iron'])
-      expect(says(market.body, 'de', key), key).toBe(true)
-    expect(says(market.body, 'de', 'market.title', { port: 'Kelpford' })).toBe(true)
-    expect(market.body).not.toContain('The market answers only')
-    expect(says(market.body, 'en', 'market.howPricesMove')).toBe(false)
-
     const atTidemoor = await voyage(cookie, 'kelpford', 'tidemoor')
-    const french = await fetchWithHost('/market', hostOf('tidemoor'), { ...html, cookie: atTidemoor })
-    expect(french.status).toBe(200)
-    expect(langOf(french.body)).toBe('fr')
-    expect(says(french.body, 'fr', 'market.howPricesMove')).toBe(true)
-    expect(says(french.body, 'de', 'market.howPricesMove')).toBe(false)
-
-    // Kelpford's market, now closed to the ship, says why in German.
+    const market = await fetchWithHost('/market', hostOf('tidemoor'), { ...html, cookie: atTidemoor })
+    expect(market.status).toBe(200)
+    expect(langOf(market.body)).toBe('en')
+    for (const key of ['market.kicker', 'tavern.title', 'market.howPricesMove', 'common.voyagesLeft', 'goods.iron'])
+      expect(says(market.body, 'en', key), key).toBe(true)
+    expect(says(market.body, 'en', 'market.title', { port: 'Tidemoor' })).toBe(true)
     const closed = await fetchWithHost('/market', hostOf('kelpford'), { ...html, cookie })
-    expect(says(closed.body, 'de', 'market.closed.elsewhere', { port: 'Tidemoor' })).toBe(true)
+    expect(says(closed.body, 'en', 'market.closed.elsewhere', { port: 'Tidemoor' })).toBe(true)
   })
 
   it('renders a founded port\'s pages in the language picked at the harbour office', async () => {
@@ -115,12 +110,14 @@ describe('a language per port', async () => {
   })
 
   it('turns a ticket away, and answers a missing page, in the port\'s language', async () => {
-    const turned = await fetchWithHost('/turned-away?reason=used', hostOf('foamwell'), html)
+    const spanish = await foundPort({ language: 'es' })
+    const turned = await fetchWithHost('/turned-away?reason=used', spanish.host, html)
     expect(turned.status).toBe(409)
     expect(langOf(turned.body)).toBe('es')
     expect(says(turned.body, 'es', 'turnedAway.docking.used')).toBe(true)
 
-    const missing = await fetchWithHost('/no-such-page', hostOf('gullhaven'), html)
+    const dutch = await foundPort({ language: 'nl' })
+    const missing = await fetchWithHost('/no-such-page', dutch.host, html)
     expect(missing.status).toBe(404)
     expect(langOf(missing.body)).toBe('nl')
     expect(says(missing.body, 'nl', 'error.notFound.title')).toBe(true)

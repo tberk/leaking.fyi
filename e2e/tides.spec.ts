@@ -1,11 +1,12 @@
+import { foundPort } from './found-port'
 import { port } from '../playwright.config'
 import { expect, hydrated, openShipsLog, test, translator } from './fixtures'
 
-for (const [id, lang] of [['saltwick', 'en'], ['gullhaven', 'nl']] as const) {
+for (const id of ['saltwick', 'gullhaven']) {
   test(`opening the log at ${id} compares only the current origin’s public tide document`, async ({ page }) => {
     const origin = `http://${id}.localhost:${port}`
     await page.goto(origin)
-    await page.getByRole('link', { name: translator(lang)('tides.title') }).click()
+    await page.getByRole('link', { name: translator('en')('tides.title') }).click()
     await expect(page).toHaveURL(`${origin}/tides`)
     const render = await page.locator('[data-tide-id]').getAttribute('data-tide-id')
     expect(render).toBeTruthy()
@@ -24,7 +25,7 @@ for (const [id, lang] of [['saltwick', 'en'], ['gullhaven', 'nl']] as const) {
     await expect(section).toContainText('The cache returned the same render.')
     expect(requests.sort()).toEqual([`${origin}/api/leaks/latest`, `${origin}/tides`])
     await page.keyboard.press('Escape')
-    await page.getByRole('link', { name: translator(lang)('common.backToQuay') }).click()
+    await page.getByRole('link', { name: translator('en')('common.backToQuay') }).click()
     await expect(page).toHaveURL(`${origin}/`)
   })
 }
@@ -37,14 +38,9 @@ test('the mobile report fits across languages and colour schemes', async ({ page
     if (/hydration/i.test(message.text()))
       errors.push(message.text())
   })
-  const cases = [
-    ['saltwick', 'en', 'light'],
-    ['tidemoor', 'fr', 'dark'],
-    ['gullhaven', 'nl', 'light'],
-    ['kelpford', 'de', 'dark'],
-    ['foamwell', 'es', 'light'],
-  ] as const
-  for (const [id, lang, colorScheme] of cases) {
+  for (const lang of ['en', 'fr', 'nl', 'de', 'es'] as const) {
+    const id = lang === 'en' ? 'saltwick' : (await foundPort(page, lang)).port.public.slug
+    const colorScheme = lang === 'de' || lang === 'fr' ? 'dark' : 'light'
     await page.emulateMedia({ colorScheme })
     await page.goto(`http://${id}.localhost:${port}/tides`)
     await hydrated(page)

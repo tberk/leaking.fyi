@@ -4,7 +4,7 @@ import { coinsAmount, describeTrade, rumourAge, rumourText } from '../../app/uti
 import { seededPorts } from '../../server/data/sea'
 import { FLAG_COLOURS } from '../../shared/utils/harbour-office'
 import { GOODS } from '../../shared/utils/goods'
-import { isPortLanguage, languageOf, PORT_LANGUAGES, SEA_LANGUAGE } from '../../shared/utils/languages'
+import { isPortLanguage, languageOf, portLabel, PORT_LANGUAGES, SEA_LANGUAGE } from '../../shared/utils/languages'
 import type { PortLanguage } from '../../shared/utils/languages'
 import { MESSAGES, translator } from '../i18n'
 
@@ -61,19 +61,17 @@ describe('the languages of the sea', () => {
       expect(t(`flags.${colour}`)).not.toBe(`flags.${colour}`)
   })
 
-  it('gives the seeded ports two English and one each of the other languages, and the far island and the bay English', () => {
-    const spoken = seededPorts.map(port => port.public.language).sort()
-    expect(spoken).toEqual(['de', 'en', 'en', 'en', 'en', 'es', 'fr', 'nl'])
-    expect(Object.fromEntries(seededPorts.map(port => [port.id, port.public.language]))).toEqual({
-      saltwick: 'en',
-      brinmouth: 'en',
-      kelpford: 'de',
-      tidemoor: 'fr',
-      foamwell: 'es',
-      gullhaven: 'nl',
-      farisle: 'en',
-      calmcove: 'en',
-    })
+  it('keeps every built-in port in English, including its site metadata', () => {
+    expect(seededPorts).toHaveLength(8)
+    for (const port of seededPorts) {
+      expect(port.public.language).toBe('en')
+      expect(port.site.defaultLocale).toBe('en')
+      expect(portLabel(port.public)).toBe(port.public.name)
+    }
+  })
+
+  it('names the other languages before a captain chooses a destination', () => {
+    expect(portLabel({ name: 'Alderbay', language: 'nl' })).toBe('Alderbay · Nederlands')
   })
 
   it('speaks a port\'s language on its host, and English on any host that is no port', () => {

@@ -2,7 +2,6 @@
 const { data: ports } = await useFetch('/api/ports', { default: () => [] })
 const { quayUrl } = usePortDirectory(ports)
 const saltwick = computed(() => quayUrl('saltwick'))
-const gullhaven = computed(() => quayUrl('gullhaven'))
 const seeded = computed(() => ports.value.filter(port => !port.public.founded))
 const island = computed(() => ports.value.find(port => port.id === 'farisle'))
 const founded = computed(() => ports.value.filter(port => port.public.founded))
@@ -13,7 +12,7 @@ const enlarged = ref(false)
 
 useSeoMeta({
   title: 'leaking.fyi',
-  description: 'Trade goods between ports in a single Nuxt app. With Nuxt Tenancy, each port is a tenant with its own market and language.',
+  description: SEA_SITE.description,
 })
 defineOgImage('Sea', { revision: useAppConfig().socialRevision })
 </script>
@@ -114,7 +113,7 @@ defineOgImage('Sea', { revision: useAppConfig().socialRevision })
           Founded ports
         </h2>
         <p class="mt-1 text-sm text-muted">
-          Founded by visitors at the harbour office, and found by the lookup resolver on their first request.
+          Visitors choose the language when they create a port.
         </p>
         <ul class="mt-3 flex flex-wrap gap-2">
           <li
@@ -131,59 +130,10 @@ defineOgImage('Sea', { revision: useAppConfig().socialRevision })
                 :style="{ backgroundColor: port.public.flag }"
                 aria-hidden="true"
               />
-              {{ port.public.name }}
+              {{ portLabel(port.public) }}
             </a>
           </li>
         </ul>
-      </section>
-      <section
-        aria-labelledby="chart-tenancy"
-        class="mt-12 border-t border-default pt-8"
-      >
-        <ChapterIntro illustration="instruments">
-          <h2
-            id="chart-tenancy"
-            class="text-3xl font-bold text-highlighted"
-          >
-            How it works
-          </h2>
-          <p class="mt-2 text-muted">
-            One Nuxt app serves every port. Each port is a tenant.
-            <a
-              :href="docsUrl('/')"
-              class="font-medium whitespace-nowrap text-highlighted underline underline-offset-4"
-            >Nuxt Tenancy</a> matches the hostname to the port.
-          </p>
-          <p
-            v-if="saltwick && gullhaven"
-            class="mt-2 text-muted"
-          >
-            Visit
-            <a
-              :href="saltwick"
-              class="text-highlighted underline underline-offset-4"
-            >Saltwick</a> and
-            <a
-              :href="gullhaven"
-              class="text-highlighted underline underline-offset-4"
-            >Gullhaven</a>. Notice the flags and languages, then compare tenant IDs in the ship’s log.
-          </p>
-          <div class="mt-3 flex flex-wrap items-center gap-x-5 gap-y-1">
-            <UButton
-              to="/how-it-works"
-              label="Take the one-minute tour"
-              trailing-icon="i-lucide-arrow-right"
-              color="neutral"
-              variant="outline"
-            />
-            <UButton
-              to="/leaks"
-              label="Read the leak report"
-              variant="link"
-              class="px-0 text-sky-700 hover:text-sky-800 dark:text-primary dark:hover:text-sky-300"
-            />
-          </div>
-        </ChapterIntro>
       </section>
     </UContainer>
   </div>

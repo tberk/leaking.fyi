@@ -34,12 +34,23 @@ const paused = defineModel<boolean>('paused', { required: true })
     </div>
 
     <UContainer class="sea-width introduction">
-      <h1>One sea. <em>Many markets.</em></h1>
+      <a
+        :href="docsUrl('/')"
+        class="module-link"
+      >
+        Nuxt Tenancy example
+        <UIcon name="i-lucide-arrow-up-right" />
+      </a>
+      <h1>One app. <em>Many ports.</em></h1>
       <p>
-        Buy low in one port and sell high in another.<br>
-        Can you double your <strong>{{ STARTING_COINS }} coins</strong> in <strong>{{ VOYAGES_PER_DAY }} voyages</strong>?
+        Each port is a tenant with its own market.<br>
+        Buy cargo, sail to another port and sell it.
       </p>
       <div class="actions">
+        <NuxtLink to="/how-it-works">
+          <UIcon name="i-lucide-book-open" />
+          Take the tour
+        </NuxtLink>
         <a
           v-if="saltwick"
           :href="saltwick"
@@ -47,10 +58,6 @@ const paused = defineModel<boolean>('paused', { required: true })
           <UIcon name="i-lucide-sailboat" />
           Play at Saltwick
         </a>
-        <NuxtLink to="/found">
-          <UIcon name="i-lucide-flag" />
-          Found a port
-        </NuxtLink>
       </div>
     </UContainer>
 
@@ -88,6 +95,18 @@ const paused = defineModel<boolean>('paused', { required: true })
   min-height: 34vw;
 }
 
+.module-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3em;
+  margin-bottom: 0.9rem;
+  color: #075969;
+  font-weight: 750;
+  font-size: 0.9rem;
+}
+
+.module-link:hover { text-decoration: underline; }
+
 h1 {
   font-size: min(5.85vw, 5.65rem);
   line-height: 0.99;
@@ -110,8 +129,6 @@ p {
   line-height: 1.52;
   animation: arrive 700ms 80ms both;
 }
-
-strong { font-weight: 800; white-space: nowrap; }
 
 .actions {
   display: flex;
@@ -228,7 +245,7 @@ strong { font-weight: 800; white-space: nowrap; }
   h1 { font-size: min(12.6vw, 4.5rem); }
   p { font-size: clamp(0.88rem, 3.8vw, 1.1rem); margin-block: 1em 1.2em; text-wrap: balance; }
   .actions { justify-content: center; gap: 0.5rem; margin-bottom: 0.5rem; }
-  .actions a { font-size: clamp(0.8rem, 3.65vw, 1rem); padding: 0.85em 0.9em; gap: 0.4em; }
+  .actions a { font-size: clamp(0.8rem, 3.65vw, 1rem); padding: 0.85em 0.7em; gap: 0.35em; min-height: 44px; }
   .flight { width: 14%; left: 9%; top: 20%; }
   .motion-control { bottom: 0.65rem; }
 }
