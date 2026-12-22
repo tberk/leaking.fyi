@@ -4,7 +4,7 @@ import type { SeaLeakRun } from '#shared/types/leaks'
 definePageMeta({ tenancy: 'apex' })
 
 useSeoMeta({
-  title: 'Leaks',
+  title: 'Leak report',
   description: 'Six isolation checks for every host on leaking.fyi, updated every ten minutes.',
 })
 
@@ -25,11 +25,11 @@ function formatTime(iso: string): string {
   <UContainer class="sea-width py-12 sm:py-16">
     <ChapterIntro illustration="leaks">
       <h1 class="text-3xl font-bold text-highlighted sm:text-4xl">
-        Leaks
+        Leak report
       </h1>
       <p class="mt-4 max-w-2xl text-lg text-muted">
-        Every ten minutes, the server checks each host from inside the app. Open a result to see what the
-        server observed. An unavailable route can fail a check even when no private data was found.
+        Can one tenant see another tenant’s data? Every ten minutes, the server tests each host.
+        Open any result to see what it found. A failed check can also mean a route was unavailable.
       </p>
 
       <p class="mt-3 max-w-2xl text-muted">

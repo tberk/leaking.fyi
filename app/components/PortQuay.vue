@@ -31,7 +31,11 @@ defineOgImage('Sea', { revision: useAppConfig().socialRevision, flag: flag.value
               name="i-lucide-anchor"
               class="size-4 text-(--flag)"
             />
-            {{ $t('quay.kicker') }}
+            <span>{{ $t('quay.kicker') }}</span>
+            <span
+              v-if="!port.public.founded"
+              class="border-l border-accented pl-2 font-normal tracking-normal normal-case"
+            >Tenant ID <code>{{ port.id }}</code></span>
           </p>
           <h1 class="mt-2 text-3xl font-bold text-highlighted sm:text-4xl">
             {{ port.public.name }}

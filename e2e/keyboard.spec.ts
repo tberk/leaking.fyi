@@ -63,6 +63,9 @@ test('keeps the log and sign-on reachable by keyboard', async ({ page }) => {
   await expectVisibleFocus(sail)
   await sail.press('Enter')
   await expect(page.getByRole('heading', { name: t('captain.destinations') })).toBeFocused()
+  // Sign-on starts the directory request. The heading can receive focus while the list loads.
+  const destination = page.getByRole('button', { name: t('captain.sailTo', { port: 'Saltwick' }) })
+  await expect(destination).toBeEnabled()
   await page.keyboard.press('Tab')
-  await expectVisibleFocus(page.getByRole('button', { name: t('captain.sailTo', { port: 'Saltwick' }) }))
+  await expectVisibleFocus(destination)
 })

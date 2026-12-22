@@ -14,7 +14,7 @@ import type { PortLanguage } from './languages'
 export const SEA_SITE = {
   name: 'leaking.fyi',
   trailingSlash: false,
-  description: 'Explore Nuxt Tenancy in a trading game. One Nuxt app serves every port, each with its own market, ledger and cache.',
+  description: 'Try Nuxt Tenancy in a working example. Switch hosts, inspect the tenant data and see how one Nuxt app keeps each port’s cache separate.',
 } as const
 
 /** The site config of the operator host, which search engines are kept out of. */

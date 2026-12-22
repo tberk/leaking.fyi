@@ -7,7 +7,7 @@ const port = useRequiredTenant()
 const tenancy = useTenancy()
 const route = useRoute()
 const router = useRouter()
-const { chartUrl } = useSeaLinks()
+const { homeUrl, chartUrl } = useSeaLinks()
 const { t } = useI18n()
 
 useSeoMeta({
@@ -132,8 +132,8 @@ const coins = (count: number) => coinsAmount(t, count)
               :label="$t('common.toQuay')"
             />
             <UButton
-              v-if="chartUrl"
-              :to="`${chartUrl}found`"
+              v-if="homeUrl"
+              :to="`${homeUrl}found`"
               external
               icon="i-lucide-flag"
               :label="$t('dashboard.refused.found')"

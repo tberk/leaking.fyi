@@ -113,7 +113,7 @@ test('runs a founded port from its dashboard: fee and flag, fees and ledger, and
   await expect(master.getByTestId('dashboard-closed-ships')).toContainText('Ships lying here moved, each to the port it last sailed from')
   await expect(master.getByTestId('dashboard-closed-ships')).toContainText(': one ship to Saltwick.')
   await closed.getByRole('link', { name: 'To the sea chart' }).click()
-  await expect(master).toHaveURL(`${apex}/`)
+  await expect(master).toHaveURL(`${apex}/#chart`)
   expect(requests).toEqual([])
   await expect(master.locator('[data-chart-port]').first()).toBeVisible()
   await expect(master.locator(`[data-chart-port="${id}"]`)).toHaveCount(0)

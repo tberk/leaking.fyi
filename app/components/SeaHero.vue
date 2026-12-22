@@ -1,5 +1,4 @@
 <script setup lang="ts">
-defineProps<{ saltwick: string | null }>()
 const paused = defineModel<boolean>('paused', { required: true })
 </script>
 
@@ -34,30 +33,19 @@ const paused = defineModel<boolean>('paused', { required: true })
     </div>
 
     <UContainer class="sea-width introduction">
-      <a
-        :href="docsUrl('/')"
-        class="module-link"
-      >
-        Nuxt Tenancy example
-        <UIcon name="i-lucide-arrow-up-right" />
-      </a>
-      <h1>One app. <em>Many ports.</em></h1>
+      <h1>Nuxt Tenancy <em>in action.</em></h1>
       <p>
-        Each port is a tenant with its own market.<br>
-        Buy cargo, sail to another port and sell it.
+        In this example, one Nuxt app serves every port. Each port is a tenant with its own data and cache.
       </p>
       <div class="actions">
-        <NuxtLink to="/how-it-works">
-          <UIcon name="i-lucide-book-open" />
-          Take the tour
-        </NuxtLink>
-        <a
-          v-if="saltwick"
-          :href="saltwick"
-        >
-          <UIcon name="i-lucide-sailboat" />
-          Play at Saltwick
+        <a href="#compare">
+          <UIcon name="i-lucide-arrow-down" />
+          Try the example
         </a>
+        <NuxtLink to="/how-it-works#starter">
+          <UIcon name="i-lucide-code-xml" />
+          Starter code
+        </NuxtLink>
       </div>
     </UContainer>
 
@@ -90,25 +78,13 @@ const paused = defineModel<boolean>('paused', { required: true })
 }
 
 .introduction {
-  padding-top: clamp(2.6rem, 4vw, 5rem);
-  padding-bottom: max(7vw, 5rem);
+  padding-top: clamp(2.3rem, 3.8vw, 5rem);
+  padding-bottom: max(6vw, 4rem);
   min-height: 34vw;
 }
 
-.module-link {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.3em;
-  margin-bottom: 0.9rem;
-  color: #075969;
-  font-weight: 750;
-  font-size: 0.9rem;
-}
-
-.module-link:hover { text-decoration: underline; }
-
 h1 {
-  font-size: min(5.85vw, 5.65rem);
+  font-size: min(5.3vw, 5.05rem);
   line-height: 0.99;
   font-weight: 670;
   letter-spacing: -0.025em;
@@ -123,7 +99,8 @@ em {
 }
 
 p {
-  margin-block: 1.3em 1.45em;
+  max-width: min(36vw, 28rem);
+  margin-block: 1.1em 1.3em;
   font-size: clamp(1rem, 1.34vw, 1.28rem);
   font-weight: 480;
   line-height: 1.52;
@@ -176,7 +153,7 @@ p {
 .flight {
   position: absolute;
   width: 8%;
-  left: 40%;
+  left: 46%;
   top: 13%;
   animation: glide 12s ease-in-out infinite alternate;
 }
@@ -227,23 +204,25 @@ p {
 
 @media (760px <= width < 1040px) {
   .introduction { padding: 2.4rem 1.75rem 4.5rem; }
-  p { font-size: 1.55vw; }
+  p { font-size: max(0.875rem, 1.55vw); max-width: 39vw; }
   .actions { gap: 0.6rem; }
   .actions a { font-size: 1.7vw; padding: 0.85em 1.1em; }
 }
 
 @media (width < 760px) {
   .hero { display: flex; flex-direction: column-reverse; }
-  .panorama { position: relative; height: 55vw; }
+  .panorama { position: relative; height: min(46vw, 16rem); }
   .panorama img {
-    width: 165%;
+    width: 150%;
+    object-fit: cover;
+    object-position: right 75%;
     max-width: none;
     left: auto;
     mask-image: linear-gradient(transparent, black 12%);
   }
-  .introduction { padding: 2rem 0.9rem 0; text-align: center; }
-  h1 { font-size: min(12.6vw, 4.5rem); }
-  p { font-size: clamp(0.88rem, 3.8vw, 1.1rem); margin-block: 1em 1.2em; text-wrap: balance; }
+  .introduction { padding: 1.35rem 0.9rem 0; text-align: center; }
+  h1 { font-size: min(11.4vw, 4.5rem); }
+  p { font-size: clamp(0.88rem, 3.8vw, 1.1rem); max-width: 27rem; margin: 1em auto 1.2em; text-wrap: balance; }
   .actions { justify-content: center; gap: 0.5rem; margin-bottom: 0.5rem; }
   .actions a { font-size: clamp(0.8rem, 3.65vw, 1rem); padding: 0.85em 0.7em; gap: 0.35em; min-height: 44px; }
   .flight { width: 14%; left: 9%; top: 20%; }

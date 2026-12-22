@@ -4,8 +4,10 @@ export function useSeaLinks() {
   const requestUrl = useRequestURL()
   const tenancy = useTenancy()
   const rootDomain = computed(() => rootDomainOf(tenancy.value))
+  const homeUrl = computed(() => rootDomain.value ? `${originFor(requestUrl, rootDomain.value)}/` : null)
   return {
-    chartUrl: computed(() => rootDomain.value ? `${originFor(requestUrl, rootDomain.value)}/` : null),
+    homeUrl,
+    chartUrl: computed(() => homeUrl.value ? `${homeUrl.value}#chart` : null),
     // A preview of a proposed name. The office supplies the actual destination.
     proposedHost: (slug: string) => rootDomain.value ? `${slug}.${rootDomain.value}${requestUrl.port ? `:${requestUrl.port}` : ''}` : slug,
   }

@@ -8,14 +8,16 @@ const saltwick = `http://saltwick.localhost:${port}`
 
 test('charts the seeded ports, introduces Nuxt Tenancy and starts a game at Saltwick', async ({ page }) => {
   await page.goto(`${apex}/`)
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText('One app. Many ports.')
-  await expect(page).toHaveTitle('leaking.fyi')
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Nuxt Tenancy in action.')
+  await expect(page).toHaveTitle('Nuxt Tenancy in action · leaking.fyi')
   const chart = page.getByRole('group', { name: 'The sea chart' })
   for (const name of ['Saltwick', 'Gullhaven', 'Tidemoor', 'Brinmouth', 'Kelpford', 'Foamwell'])
     await expect(chart.getByRole('link', { name: new RegExp(`^${name}`) })).toBeVisible()
 
-  await expect(page.getByRole('link', { name: 'Nuxt Tenancy example' })).toHaveAttribute('href', 'https://nuxt-tenancy.tberk.com/')
+  await expect(page.getByRole('link', { name: 'Nuxt Tenancy docs' })).toHaveAttribute('href', 'https://nuxt-tenancy.tberk.com/')
   await expect(page.getByRole('link', { name: 'Take the tour' })).toHaveAttribute('href', '/how-it-works')
+  await page.getByRole('link', { name: 'Sea chart', exact: true }).click()
+  await expect(page.getByRole('heading', { name: 'Sea chart' })).toBeInViewport()
   await page.getByRole('link', { name: 'Play at Saltwick' }).click()
   await expect(page).toHaveURL(`${saltwick}/`)
   await expect(page.getByRole('button', { name: /^Sign on as / })).toBeVisible()
@@ -30,7 +32,7 @@ test('keeps navigation and the ship’s log within reach on a narrow phone', asy
   ]) {
     await page.goto(url)
     if (url === `${apex}/`) {
-      for (const name of ['Found a port', 'Captains', 'Leak report'])
+      for (const name of ['Guide', 'Code tour', 'Leak report', 'Sea chart'])
         await expect(header.getByRole('link', { name })).toBeInViewport({ ratio: 1 })
     }
     await expect(header.getByRole('button', { name: 'Ship\'s log' })).toBeInViewport({ ratio: 1 })
@@ -63,7 +65,7 @@ test('sails from the chart to a port on its own host', async ({ page }) => {
   await expect(page.locator('html')).toHaveAttribute('style', /--flag:\s*#c2410c/)
 
   await page.getByRole('link', { name: 'Back to the sea chart' }).click()
-  await expect(page).toHaveURL(`${apex}/`)
+  await expect(page).toHaveURL(`${apex}/#chart`)
 })
 
 test('links the tour to the leak report and shows its scope in the ship\'s log', async ({ page }) => {
@@ -102,7 +104,7 @@ test('shows uncharted waters on a subdomain that is no port', async ({ page }) =
   expect(res?.status()).toBe(404)
   await expect(page.getByTestId('error-title')).toHaveText('Uncharted waters')
   await page.getByRole('link', { name: 'To the sea chart' }).click()
-  await expect(page).toHaveURL(`${apex}/`)
+  await expect(page).toHaveURL(`${apex}/#chart`)
 })
 
 test('reopens the log with a fresh read of the stored result and runs a probe only on request', async ({ page }) => {
@@ -148,7 +150,7 @@ test('reopens the log with a fresh read of the stored result and runs a probe on
   await expect(cache.getByRole('link')).toBeHidden()
   await cache.locator('summary').click()
   await expect(cache.getByRole('link')).toBeVisible()
-  await log.getByText('Public tenant data').click()
+  await log.getByText('Public tenant data', { exact: true }).click()
   await expect(log.locator('pre')).toContainText('Saltwick')
 })
 
