@@ -73,3 +73,58 @@ test('compares public pages from the chart and keeps the tour open for optional 
   await expect(bay.getByRole('button', { name: /^Sign on as / })).toBeVisible()
   await bay.close()
 })
+
+test('previews the same public tenant data as each host without changing the guide’s tenant', async ({ page, context }) => {
+  await page.setViewportSize({ width: 320, height: 640 })
+  await page.goto(apex)
+  await hydrated(page)
+  await page.getByRole('link', { name: 'Try the example' }).click()
+  const guide = page.getByRole('region', { name: 'Change the hostname' })
+  for (const [label, id, goods] of [
+    ['Saltwick', 'saltwick', ['salt', 'fish']],
+    ['Gullhaven', 'gullhaven', ['timber', 'wool']],
+    ['Root domain', null, []],
+  ] as const) {
+    const button = guide.getByRole('button', { name: label })
+    await button.press('Enter')
+    await expect(button).toHaveAttribute('aria-pressed', 'true')
+    const host = id ? `${id}.localhost:${port}` : `localhost:${port}`
+    const link = guide.getByRole('link', { name: `${host}/` })
+    await expect(link).toHaveAttribute('href', `http://${host}/`)
+    const preview = guide.locator('dd')
+    await expect(preview.first()).toHaveText(id ? `'${id}'` : 'null')
+    for (const good of goods)
+      await expect(preview.last()).toContainText(`'${good}'`)
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320)
+
+    const popup = page.waitForEvent('popup')
+    await link.click()
+    const site = await popup
+    await openShipsLog(site)
+    await expect(site.getByTestId('resolution-tenant-id')).toHaveText(id ?? 'None')
+    if (id) {
+      await site.getByText('Public tenant data', { exact: true }).click()
+      for (const good of goods)
+        await expect(site.getByRole('dialog').locator('pre')).toContainText(`"${good}"`)
+    }
+    await site.close()
+  }
+  await expect(page).toHaveURL(`${apex}/#compare`)
+  expect((await context.cookies()).some(cookie => cookie.name === 'captain')).toBe(false)
+})
+
+test('links the guide to starter code and explains the expected tenant-only 404', async ({ page }) => {
+  await page.goto(apex)
+  await hydrated(page)
+  await page.getByRole('link', { name: 'Starter code' }).click()
+  await expect(page.getByRole('heading', { name: 'Serve two tenants from one page' })).toBeInViewport()
+  const example = page.getByRole('link', { name: 'Root domain (404)' })
+  await expect(page.getByText('404 Not Found', { exact: true })).toBeVisible()
+  const popup = page.waitForEvent('popup')
+  await example.click()
+  const denied = await popup
+  await expect(denied).toHaveURL(`${apex}/tides`)
+  await expect(denied.locator('body')).toHaveText('Not Found')
+  await denied.close()
+  await expect(page.getByRole('heading', { name: '2. Limit a route to tenants' })).toBeInViewport()
+})

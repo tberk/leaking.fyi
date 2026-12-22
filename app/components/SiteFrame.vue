@@ -1,14 +1,14 @@
 <script setup lang="ts">
 const tenant = useTenant()
 const tenancy = useTenancy()
-const { chartUrl } = useSeaLinks()
+const { homeUrl } = useSeaLinks()
 const { locale } = useI18n()
 
 const navigation = [
-  { to: '/', label: 'Sea chart', icon: 'i-lucide-map' },
-  { to: '/found', label: 'Found a port', icon: 'i-lucide-flag' },
-  { to: '/captains', label: 'Captains', icon: 'i-lucide-trophy' },
+  { to: '/', label: 'Guide', icon: 'i-lucide-book-open' },
+  { to: '/how-it-works', label: 'Code tour', icon: 'i-lucide-code-xml' },
   { to: '/leaks', label: 'Leak report', icon: 'i-lucide-droplets' },
+  { to: '/#chart', label: 'Sea chart', icon: 'i-lucide-map' },
 ]
 
 const route = useRoute()
@@ -43,8 +43,8 @@ const rendered = useState('rendered', () => ({
       <UContainer class="sea-width flex flex-wrap items-center justify-between gap-x-3">
         <div class="flex min-w-0 flex-1 items-center gap-3">
           <component
-            :is="chartUrl ? 'a' : 'span'"
-            :href="chartUrl"
+            :is="homeUrl ? 'a' : 'span'"
+            :href="homeUrl"
             class="wordmark"
           >
             <img
@@ -75,6 +75,7 @@ const rendered = useState('rendered', () => ({
             v-for="item in navigation"
             :key="item.to"
             :to="item.to"
+            :external="item.to === '/#chart'"
           >
             <UIcon
               :name="item.icon"

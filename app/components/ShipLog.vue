@@ -46,6 +46,16 @@ function describeLookup(value: Tenancy): string {
   return 'No port has this host'
 }
 
+const description = computed(() => {
+  if (tenant.value && route.name === 'tides')
+    return 'Compare the Render ID below with another port’s Tide Report. Each host has a separate cache entry.'
+  if (tenant.value)
+    return `Nuxt Tenancy matched this host to ${tenant.value.public.name}. Open Public tenant data below to see the fields available to Vue.`
+  if (tenancy.value?.state === 'apex')
+    return 'This is the root site. useTenant().value is null here. Open a port to see its tenant ID.'
+  return 'How Nuxt Tenancy resolved this host and which routes it can serve.'
+})
+
 const rows = computed(() => {
   const value = tenancy.value
   if (!value)
@@ -64,7 +74,7 @@ const rows = computed(() => {
   <USlideover
     v-model:open="open"
     title="Ship's log"
-    description="How this page reached you, and what keeps the ports apart."
+    :description="description"
     :content="logContent"
     :close="closeButton"
     :ui="{ content: 'max-w-xl', body: 'space-y-5' }"

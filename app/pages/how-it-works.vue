@@ -30,14 +30,14 @@ function portPage(id: string, path: '/tides' | '/market') {
       class="mb-6"
     >
       <p class="text-sm font-medium text-sky-700 dark:text-primary">
-        Nuxt Tenancy · One-minute tour
+        Nuxt Tenancy · Code tour
       </p>
       <h1 class="mt-2 text-3xl font-bold text-highlighted sm:text-4xl">
         How it works
       </h1>
       <p class="mt-3 max-w-2xl text-lg text-muted">
-        Each port in this example app is a tenant. Open the two ports below, then check the
-        <strong class="text-highlighted">Ship’s log</strong> in each tab. No sign-on needed.
+        Follow a request from the hostname to the cache. Each example opens in a new tab.
+        You can try all three without signing on.
       </p>
     </ChapterIntro>
 
@@ -60,26 +60,40 @@ const tenancy = useTenancy()`"
       guide="/guide/app#different-pages-for-the-apex"
       guide-title="Using the tenant in Vue"
     >
-      Both links open <code>/</code>. Nuxt Tenancy matches the hostname to a port in
-      <code>nuxt.config.ts</code>. Find <code>saltwick</code> and <code>gullhaven</code> in
-      the Tenant ID row. Compare the flags and goods under <strong>Public tenant data</strong>.
+      Both links open <code>/</code>. Compare <strong>Tenant ID</strong> in each <strong>Ship’s log</strong>.
+      Nuxt Tenancy matches the hostname to a port in <code>nuxt.config.ts</code>.
+      Vue reads that port’s name and goods from <code>tenant.public</code> in the template.
     </TourExample>
 
     <TourExample
-      title="2. Check the cache"
+      title="2. Limit a route to tenants"
       :links="[
         { label: 'Saltwick tides', href: portPage('saltwick', '/tides') },
-        { label: 'Gullhaven tides', href: portPage('gullhaven', '/tides') },
-        { label: 'Apex tides (404)', href: '/tides' },
+        { label: 'Root domain (404)', href: '/tides' },
       ]"
+      file="app/pages/tides.vue"
+      :code="`definePageMeta({ tenancy: 'tenant' })
+
+const port = useRequiredTenant()`"
+      guide="/guide/route-scoping"
+      guide-title="Route scopes"
+    >
+      Try <code>/tides</code> on two hosts. Saltwick shows a Tide Report. On the root domain,
+      expect <strong>404 Not Found</strong>. Nuxt Tenancy stops the request before Vue renders
+      because this route requires a tenant.
+    </TourExample>
+
+    <TourExample
+      title="3. Check the cache"
+      :links="[{ label: 'Gullhaven tides', href: portPage('gullhaven', '/tides') }]"
       file="nuxt.config.ts"
-      code="'/tides': { tenancy: 'tenant', swr: TIDE_SWR_SECONDS },"
+      :code="`'/tides': { tenancy: 'tenant', swr: ${TIDE_SWR_SECONDS} },`"
       guide="/guide/caching"
       guide-title="Caching by tenant and host"
     >
-      Open both Tide Reports. Each log shows a different <strong>Render ID</strong>. Reload within
-      {{ TIDE_SWR_SECONDS }} seconds and reopen the log. A cache hit repeats the ID.
-      The root domain returns 404 because <code>/tides</code> requires a tenant.
+      Keep Saltwick’s Tide Report open and load Gullhaven’s. Compare the <strong>Render ID</strong>
+      in each <strong>Ship’s log</strong>. Different IDs show that the two hosts received separate renders.
+      Reload within {{ TIDE_SWR_SECONDS }} seconds of the observation to see the same ID on a cache hit.
     </TourExample>
 
     <p class="mb-6 text-muted">

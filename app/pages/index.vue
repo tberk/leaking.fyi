@@ -1,5 +1,5 @@
 <script setup lang="ts">
-// The same path is the sea chart on the apex, the quay on a port, and the
+// The same path is the guide and chart on the apex, the quay on a port, and the
 // operator's view on the operator host, a reserved subdomain of the apex.
 const tenant = useTenant()
 const tenancy = useTenancy()

@@ -11,7 +11,7 @@ const listView = ref(false)
 const enlarged = ref(false)
 
 useSeoMeta({
-  title: 'leaking.fyi',
+  title: 'Nuxt Tenancy in action',
   description: SEA_SITE.description,
 })
 defineOgImage('Sea', { revision: useAppConfig().socialRevision })
@@ -19,11 +19,12 @@ defineOgImage('Sea', { revision: useAppConfig().socialRevision })
 
 <template>
   <div :class="{ 'motion-paused': paused }">
-    <SeaHero
-      v-model:paused="paused"
-      :saltwick="saltwick"
-    />
-    <UContainer class="sea-width pb-14">
+    <SeaHero v-model:paused="paused" />
+    <TenantExample :ports="seeded" />
+    <UContainer
+      id="chart"
+      class="sea-width pb-14"
+    >
       <div class="chart-toolbar">
         <h2 class="flex items-center gap-3 text-highlighted">
           <UIcon
@@ -57,6 +58,33 @@ defineOgImage('Sea', { revision: useAppConfig().socialRevision })
         </div>
       </div>
 
+      <div class="mb-5 flex flex-wrap items-center justify-between gap-4">
+        <p class="max-w-lg text-muted">
+          Want to try the game? Sign on at Saltwick, buy salt and sail to Gullhaven to sell it.
+          Each port sets its own prices.
+        </p>
+        <div class="flex flex-wrap gap-2">
+          <UButton
+            v-if="saltwick"
+            :to="saltwick"
+            external
+            icon="i-lucide-sailboat"
+            label="Play at Saltwick"
+          />
+          <UButton
+            to="/found"
+            variant="outline"
+            icon="i-lucide-flag"
+            label="Found a port"
+          />
+          <UButton
+            to="/captains"
+            variant="ghost"
+            icon="i-lucide-trophy"
+            label="Captains"
+          />
+        </div>
+      </div>
       <figure v-show="!listView">
         <div class="overflow-x-auto rounded-2xl">
           <SeaMap
