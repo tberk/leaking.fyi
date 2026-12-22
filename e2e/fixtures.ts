@@ -1,5 +1,6 @@
 import type { Page } from '@playwright/test'
 import { expect, test as base } from '@playwright/test'
+import { translator } from '../test/i18n'
 import { waitBeforeMidnight } from '../test/midnight'
 
 export { expect }
@@ -25,8 +26,7 @@ export const test = base.extend<{ clearOfMidnight: undefined }>({
 })
 
 // What a port's pages say, in its language.
-export { describeTrade } from '../app/utils/sea-text'
-export { translator } from '../test/i18n'
+export { translator }
 
 /**
  * Waits until Nuxt has hydrated the page: a click before then never reaches
@@ -50,4 +50,16 @@ export async function runLiveChecks(page: Page) {
   await page.getByRole('button', { name: 'Run live checks' }).click()
   await expect(page.getByText(/^Live checks ·/)).toBeVisible()
   return page.getByTestId('leak-report')
+}
+
+/** Sign on with the offered name, preserving a reroll when already on the quay. */
+export async function signOn(page: Page, origin?: string, t = translator('en')) {
+  if (origin)
+    await page.goto(`${origin}/`)
+  const offer = page.getByTestId('captain-offer')
+  await expect(offer).toHaveText(/^[A-Z][a-z]+ [A-Z][a-z]+$/)
+  const name = (await offer.innerText()).trim()
+  await page.getByRole('button', { name: t('captain.signOn.action', { captain: name }) }).click()
+  await expect(page.getByTestId('captain-name')).toHaveText(name)
+  return name
 }

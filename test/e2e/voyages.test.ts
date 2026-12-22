@@ -11,8 +11,7 @@ import { captainAt, cookieOf, dock, hostOf, html, json, refusalOf, requestTicket
 import { setupApp, TEST_SEA_SECRET } from './setup'
 import { inHtml, translator } from '../i18n'
 
-/** Gullhaven, where these tickets are turned away, speaks Dutch. */
-const dutch = translator('nl')
+const english = translator('en')
 
 const saltwick = 'saltwick.leaking.fyi'
 const gullhaven = 'gullhaven.leaking.fyi'
@@ -140,10 +139,9 @@ describe('voyages', async () => {
       const res = await fetchWithHost(location, gullhaven, html)
       expect(res.status).toBe(410)
       expect(res.headers['cache-control']).toBe('no-store')
-      // Told in Gullhaven's language, Dutch.
-      expect(res.body).toContain(inHtml(dutch('turnedAway.title')))
+      expect(res.body).toContain(inHtml(english('turnedAway.title')))
       expect(res.body).toContain('data-reason="expired"')
-      expect(res.body).toContain(dutch('turnedAway.back', { port: 'Saltwick' }))
+      expect(res.body).toContain(english('turnedAway.back', { port: 'Saltwick' }))
       expect(res.body).not.toContain(expired)
     })
 
@@ -197,7 +195,7 @@ describe('voyages', async () => {
       ['no-captain', 410],
       ['closed', 503],
     ])('tells a ticket refused as %s with its status', async (reason, status) => {
-      const text = inHtml(dutch(`turnedAway.docking.${reason}`))
+      const text = inHtml(english(`turnedAway.docking.${reason}`))
       const res = await fetchWithHost(`/turned-away?reason=${reason}`, gullhaven, html)
       expect(res.status).toBe(status)
       expect(res.body).toContain(`data-reason="${reason}"`)
@@ -206,13 +204,13 @@ describe('voyages', async () => {
 
     it('names only a port of the sea, and only for a refusal that tells one', async () => {
       const at = (query: string) => fetchWithHost(`/turned-away?${query}`, gullhaven, html)
-      const back = dutch('turnedAway.back', { port: 'Saltwick' })
+      const back = english('turnedAway.back', { port: 'Saltwick' })
       expect((await at('reason=elsewhere&from=saltwick')).body).toContain(back)
       expect((await at('reason=used&from=saltwick')).body).not.toContain(back)
       const unknown = await at(`reason=expired&from=${encodeURIComponent('<b>nowhere</b>')}`)
       expect(unknown.status).toBe(410)
       expect(unknown.body).not.toContain('<b>nowhere</b>')
-      expect(unknown.body).not.toContain(dutch('turnedAway.back', { port: '' }).trim())
+      expect(unknown.body).not.toContain(english('turnedAway.back', { port: '' }).trim())
     })
 
     it.each([

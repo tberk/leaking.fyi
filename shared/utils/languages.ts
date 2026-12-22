@@ -20,6 +20,11 @@ export function isPortLanguage(value: unknown): value is PortLanguage {
   return typeof value === 'string' && Object.hasOwn(PORT_LANGUAGES, value)
 }
 
+/** Show a change of language before a visitor chooses a destination. */
+export function portLabel({ name, language }: { name: string, language: PortLanguage }): string {
+  return language === SEA_LANGUAGE ? name : `${name} · ${PORT_LANGUAGES[language]}`
+}
+
 /** The language a host speaks: its port's, or English on a host that is no port. */
 export function languageOf(port: { public: { language?: unknown } } | null | undefined): PortLanguage {
   const language = port?.public.language

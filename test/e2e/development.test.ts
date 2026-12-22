@@ -45,26 +45,26 @@ describe('development origins and host simulation', async () => {
 
   it('isolates simulated owners on localhost, denies simulated XML and clears the override', async () => {
     const apex = new URL(urlWithHost('/', 'localhost'))
-    async function simulate(port: string, language: string) {
+    async function simulate(port: string) {
       const cookie = cookieOf(await fetchWithHost(`/__tenancy/override?host=${port}.localhost`, apex.host))
       const headers = { cookie }
       const page = await fetchWithHost('/tides', apex.host, { headers })
       expect(page.status).toBe(200)
-      expect(page.body).toContain(`lang="${language}"`)
+      expect(page.body).toContain(`lang="en"`)
       expect(readCanonical(page.body)).toBe(`${apex.origin}/tides`)
       const mark = readTideMark('/tides', page.body)
       expect(mark?.port).toBe(port)
       expect((await fetchWithHost('/sitemap.xml', apex.host, { headers })).status).toBe(404)
       return { id: mark!.id, cookie }
     }
-    const first = await simulate('saltwick', 'en')
+    const first = await simulate('saltwick')
     const session = await signOn(apex.host, { cookie: first.cookie })
     const market = await fetchWithHost('/market', apex.host, { headers: { cookie: `${first.cookie}; ${session}` } })
     expect(market.body).toContain('data-market-board')
-    const second = await simulate('gullhaven', 'nl')
+    const second = await simulate('gullhaven')
     expect(second.id).not.toBe(first.id)
     expect(await captainAt(apex.host, `${second.cookie}; ${session}`)).toBeNull()
-    const again = await simulate('saltwick', 'en')
+    const again = await simulate('saltwick')
     expect(again.id).toBe(first.id)
     const cleared = await fetchWithHost('/__tenancy/override?clear', apex.host, { headers: { cookie: again.cookie } })
     expect(cleared.headers['set-cookie']?.[0]).toContain('Max-Age=0')

@@ -53,13 +53,13 @@ for (const build of ['local', 'standard'] as const) {
         return res.body
       }
 
-      for (const [id, host, lang] of [
-        ['saltwick', saltwick, 'en'], ['gullhaven', `gullhaven.${root}`, 'nl'],
-        ['calmcove', calmcove, 'en'], ['farisle', island, 'en'],
+      for (const [id, host] of [
+        ['saltwick', saltwick], ['gullhaven', `gullhaven.${root}`],
+        ['calmcove', calmcove], ['farisle', island],
       ] as const) {
         const quay = await follow(host, '/')
         expect(quay).toContain(`data-port="${id}"`)
-        expect(quay).toContain(`lang="${lang}"`)
+        expect(quay).toContain('lang="en"')
       }
       expect(await follow(operator, '/')).toContain('Harbour authority')
       await follow(calmcove, '/market')

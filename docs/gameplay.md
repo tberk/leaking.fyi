@@ -8,6 +8,8 @@ Choose **Play at Saltwick** on the [sea chart](https://leaking.fyi) or pick a po
 2. **Buy salt** at the market. Saltwick produces it and Gullhaven wants it. Buying pushes the price up, so watch the total as you fill your hold.
 3. Choose **Sail** in the market, then **Sail to Gullhaven**. Open the market there to sell your salt. Can you bring back enough timber to cover both harbour fees?
 
+All eight built-in ports use English. Visitor-created ports can also use Dutch, French, German or Spanish. Look for the language next to the destination name before you sail.
+
 On the quay, **Sail** takes you to the destinations above your ship’s map. Each of the original ports lists the goods it produces. In the market, **The tavern** takes you to a rumour about another port’s prices.
 
 A festival raises prices for goods a port wants, a storm doubles its harbour fee and a blockade prevents arrivals.

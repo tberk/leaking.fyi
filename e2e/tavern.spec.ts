@@ -1,5 +1,4 @@
-import type { Page } from '@playwright/test'
-import { expect, test } from './fixtures'
+import { expect, test, signOn } from './fixtures'
 import { seededPorts } from '../server/data/sea'
 import type { RumourSubject } from '../server/utils/economy'
 import { rumourSubject } from '../server/utils/economy'
@@ -10,27 +9,11 @@ const quay = (id: string) => `http://${id}.localhost:${port}`
 const ports = seededPorts.map(entry => entry.id)
 const nameOf = (id: string) => seededPorts.find(entry => entry.id === id)!.public.name
 
-async function signOn(page: Page, at: string): Promise<void> {
-  await page.goto(`${at}/`)
-  const offer = page.getByTestId('captain-offer')
-  await expect(offer).toHaveText(/^[A-Z][a-z]+ [A-Z][a-z]+$/)
-  const name = (await offer.textContent())!.trim()
-  await page.getByRole('button', { name: `Sign on as ${name}` }).click()
-  await expect(page.getByTestId('captain-name')).toHaveText(name)
-}
-
-/**
- * A port whose pages speak English, as this test reads them, and whose
- * tavern tells of a port a ship can sail to and whose price no other test
- * moves: not the blockaded Foamwell, and not
- * the wool that the market test trades in Kelpford and Brinmouth. The server draws every day's
- * rumours from the pinned seed day, so this is the same port on any date.
- */
+// Pick a reachable destination whose price the market test leaves alone.
 function startingPort(): { start: string, subject: RumourSubject } {
   expect(seaEvent).toBe('blockade:foamwell')
   const seed = deriveSeaKey(seaSecret, 'day-seed')
-  const english = seededPorts.filter(entry => entry.public.language === 'en').map(entry => entry.id)
-  for (const start of english) {
+  for (const start of ports) {
     const subject = rumourSubject(seed, seaSeedDay, start, ports)!
     if (subject.port !== 'foamwell' && !(subject.good === 'wool' && ['kelpford', 'brinmouth'].includes(subject.port)))
       return { start, subject }
@@ -78,5 +61,5 @@ test('keeps the rumour but warns when its port is already blockaded', async ({ p
   await signOn(page, quay('saltwick'))
   await page.getByTestId('captain-market').click()
   await expect(page.getByTestId('rumour')).toHaveAttribute('data-rumour-port', 'foamwell')
-  await expect(page.getByTestId('tavern')).toContainText('A blockade of Foamwell: no ship may sail there today.')
+  await expect(page.getByTestId('tavern')).toContainText('Foamwell is blockaded until midnight UTC.')
 })

@@ -141,7 +141,7 @@ describe('site config per host', async () => {
       const page = (await fetchWithHost('/', hostOf('gullhaven'), html)).body
       expect(metaOf(page, 'property', 'og:site_name')).toBe('Gullhaven')
       expect(metaOf(page, 'property', 'og:title')).toBe('Gullhaven')
-      expect(metaOf(page, 'property', 'og:description')).toBe(translator('nl')('quay.description', { port: 'Gullhaven' }))
+      expect(metaOf(page, 'property', 'og:description')).toBe(translator('en')('quay.description', { port: 'Gullhaven' }))
       expect(metaOf(page, 'name', 'twitter:card')).toBe('summary_large_image')
     })
 

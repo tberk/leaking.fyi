@@ -19,7 +19,7 @@ The [directory](../server/utils/ports.ts) calls `getTenantUrl` with a configured
 
 ## Public fields and route scopes
 
-Compare [Saltwick](https://saltwick.leaking.fyi) and [Gullhaven](https://gullhaven.leaking.fyi). In **Ship’s log**, expand **Public tenant data** and **Resolver and canonical site**. The [language plugin](../app/plugins/port-language.ts) sets English for Saltwick and Dutch for Gullhaven before rendering, regardless of browser settings or cookies. The same field sets the [site’s default locale](../shared/utils/site.ts). Quay and Tide Report descriptions use that language.
+Compare [Saltwick](https://saltwick.leaking.fyi) and [Gullhaven](https://gullhaven.leaking.fyi). In **Ship’s log**, expand **Public tenant data** and **Resolver and canonical site**. Compare their flags and goods. All eight built-in ports use English. To try another language, [found a port](gameplay.md#found-a-port) and choose a language under **Customize your port**. Its public language field drives both the [first render](../app/plugins/port-language.ts) and the [site’s default locale](../shared/utils/site.ts), independently of browser settings and cookies.
 
 Nuxt serializes the whole public tenant into pages. The resolver keeps editable flags out of that snapshot so a cached report cannot preserve an old flag. Fresh pages read flags from the directory. Fees, demand, charter and leak canaries live under `private` on the server. The game decides which details to return to an authorised caller.
 
@@ -57,6 +57,8 @@ The [handover test](../test/e2e/port-identity.test.ts) lets a previous owner’s
 The game [filters each sitemap](../server/plugins/sitemap-scope.ts) per request with sitemap caching and automatic locale maps disabled. The apex and `www` list chart pages on the apex. Ports list only `/` and `/tides` on their primary address. Founded ports and the operator still serve XML but block indexing through their pages, headers and `robots.txt`.
 
 A quay’s signed image URL includes its flag and durable ID. On founded ports the [image hook](../server/plugins/port-images.ts) checks both before cache access. The origin rejects an old image after a flag change or handover. It keeps its checked image cache and sends `no-store` on hits, misses and `robots.txt`. Purge older external copies and [verify cache bypass](proxy.md#external-caching).
+
+The [social template](../app/components/OgImage/Sea.takumi.vue) and [schooner illustration](../public/art/schooner.webp) determine the signed image revision. Refresh the [README cover](images/cover.png) from the homepage’s `og:image` when either changes. The illustrations were created with ImageGen. Fraunces and DM Sans are bundled locally through Fontsource.
 
 ## Local development
 

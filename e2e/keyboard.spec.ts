@@ -19,7 +19,7 @@ test('keeps the log and sign-on reachable by keyboard', async ({ page }) => {
     },
   }))
   await page.goto(`http://gullhaven.localhost:${port}/`)
-  const t = translator('nl')
+  const t = translator('en')
   const name = (await page.getByTestId('captain-offer').innerText()).trim()
   const signOn = page.getByRole('button', { name: t('captain.signOn.action', { captain: name }) })
   await expect(signOn).toBeInViewport({ ratio: 1 })

@@ -1,22 +1,17 @@
 import type { Page } from '@playwright/test'
-import type { FoundingRequest, FoundingResponse } from '../shared/types/harbour-office'
-import { freeAnchorages } from '../shared/utils/harbour-office'
-import { PORT_NAME_HEADS, PORT_NAME_TAILS } from '../shared/utils/port-names'
-import { expect, test, translator, hydrated, openShipsLog } from './fixtures'
+import { foundPort } from './found-port'
+import { expect, test, translator, hydrated, openShipsLog, signOn } from './fixtures'
 import { port } from '../playwright.config'
 
 const apex = `http://localhost:${port}`
 const quay = (id: string) => `http://${id}.localhost:${port}`
-const kelpford = quay('kelpford')
-const tidemoor = quay('tidemoor')
 
 const de = translator('de')
-const fr = translator('fr')
 const en = translator('en')
 
 /**
  * What the game says in English on the pages these tests open, none of which
- * a German or French page may show, not even for a moment before it hydrates.
+ * a German page may show, not even for a moment before it hydrates.
  */
 const ENGLISH = [
   'quay.kicker', 'common.producedHere', 'quay.market.title', 'common.backToChart', 'captain.yours', 'captain.signOn.name',
@@ -61,30 +56,29 @@ async function noEnglishShown(page: Page): Promise<void> {
     expect(seen.filter(text => text.includes(english)), english).toEqual([])
 }
 
-async function signOn(page: Page, at: string, t: typeof de): Promise<string> {
-  await page.goto(`${at}/`)
-  const offer = page.getByTestId('captain-offer')
-  await expect(offer).toHaveText(/^[A-Z][a-z]+ [A-Z][a-z]+$/)
-  const name = (await offer.textContent())!.trim()
-  await page.getByRole('button', { name: t('captain.signOn.action', { captain: name }) }).click()
-  await expect(page.getByTestId('captain-name')).toHaveText(name)
-  return name
-}
-
-test('speaks German on a German port from the first paint, and French once the ship sails to a French one', async ({ page }) => {
+test('labels a German destination before sailing and renders it in German from first paint', async ({ page }) => {
+  const { port: { public: { slug, name } } } = await foundPort(page, 'de')
+  const destination = quay(slug)
+  await page.goto(apex)
+  await expect(page.getByTestId('founded-ports')).toContainText(`${name} · Deutsch`)
+  await signOn(page, quay('saltwick'))
+  const choices = page.getByTestId('founded-destinations')
+  await choices.getByRole('combobox').click()
+  await page.getByRole('option', { name: `${name} · Deutsch` }).click()
   await recordTexts(page)
-  await signOn(page, kelpford, de)
+  await choices.getByRole('button', { name: `Sail to ${name}` }).click()
+  await expect(page).toHaveURL(`${destination}/`)
   await expect(page.locator('html')).toHaveAttribute('lang', 'de')
-  await expect(page.locator('link[rel="canonical"]')).toHaveAttribute('href', `${kelpford}/`)
-  await expect(page.locator('meta[property="og:description"]')).toHaveAttribute('content', de('quay.description', { port: 'Kelpford' }))
+  await expect(page.locator('link[rel="canonical"]')).toHaveAttribute('href', `${destination}/`)
+  await expect(page.locator('meta[property="og:description"]')).toHaveAttribute('content', de('quay.description', { port: name }))
   await expect(page.getByText(de('quay.kicker'), { exact: true })).toBeVisible()
   await expect(page.getByRole('heading', { name: de('common.producedHere') })).toBeVisible()
-  await expect(page.getByTestId('captain-voyages')).toHaveText(`12 ${de('common.ofTotal', { total: 12 })}`)
+  await expect(page.getByTestId('captain-voyages')).toHaveText(`11 ${de('common.ofTotal', { total: 12 })}`)
   await noEnglishShown(page)
 
   // The market renders on the server, and stays German after hydration.
   await page.getByTestId('captain-market').click()
-  await expect(page).toHaveURL(`${kelpford}/market`)
+  await expect(page).toHaveURL(`${destination}/market`)
   await expect(page.getByTestId('tavern').getByRole('heading')).toHaveText(de('tavern.title'))
   await expect(page.getByRole('heading', { name: de('common.ledger') })).toBeVisible()
   await noEnglishShown(page)
@@ -93,20 +87,8 @@ test('speaks German on a German port from the first paint, and French once the s
   await openShipsLog(page)
   await expect(page.getByText('Deutsch', { exact: true })).toBeVisible()
   await page.getByText('Resolver and canonical site').click()
-  await expect(page.getByText(kelpford, { exact: true })).toBeVisible()
+  await expect(page.getByText(destination, { exact: true })).toBeVisible()
   await page.keyboard.press('Escape')
-
-  // Sailing to Tidemoor switches the interface to French.
-  await page.getByRole('link', { name: de('common.backToQuay') }).click()
-  await page.getByRole('button', { name: de('captain.sailTo', { port: 'Tidemoor' }) }).click()
-  await expect(page).toHaveURL(`${tidemoor}/`)
-  await expect(page.locator('html')).toHaveAttribute('lang', 'fr')
-  await expect(page.getByTestId('captain-whereabouts')).toHaveText(fr('captain.dockedAt', { port: 'Tidemoor' }))
-  await expect(page.getByTestId('captain-market')).toHaveText(fr('captain.openMarket'))
-  await expect(page.locator('link[rel="canonical"]')).toHaveAttribute('href', `${tidemoor}/`)
-  await expect(page.locator('meta[property="og:description"]')).toHaveAttribute('content', fr('quay.description', { port: 'Tidemoor' }))
-  await expect(page.getByText(de('quay.kicker'), { exact: true })).toHaveCount(0)
-  await noEnglishShown(page)
 })
 
 test('speaks English on the apex, on an English port and in uncharted waters', async ({ page }) => {
@@ -135,39 +117,13 @@ test('speaks English on the apex, on an English port and in uncharted waters', a
 })
 
 test('runs a German founded port\'s dashboard in German', async ({ page }) => {
-  // Founded through the harbour office's API, retrying if another worker takes the same name or spot.
-  let founded: { slug: string, url: string } | undefined
-  for (let attempt = 0; attempt < 5; attempt++) {
-    const sea = await (await page.request.get(`${apex}/api/ports`)).json() as { public: { slug: string, chart: { x: number, y: number }, founded?: true } }[]
-    const taken = new Set(sea.map(entry => entry.public.slug))
-    const names = PORT_NAME_HEADS.flatMap(head => PORT_NAME_TAILS.map(tail => head + tail)).filter(name => !taken.has(name))
-    // Leave (60, 60) free for founding.spec.ts's explicit chart-click anchorage test.
-    const spots = freeAnchorages(sea.filter(entry => !entry.public.founded).map(entry => entry.public.chart), sea.filter(entry => entry.public.founded).map(entry => entry.public.chart))
-      .filter(spot => spot.x !== 60 || spot.y !== 60)
-    const founding: FoundingRequest = {
-      name: names[Math.floor(Math.random() * names.length)]!,
-      chart: spots[Math.floor(Math.random() * spots.length)]!,
-      produces: ['tea', 'timber'],
-      wants: ['salt', 'fish'],
-      flag: '#047857',
-      language: 'de',
-      fee: 2,
-    }
-    const res = await page.request.post(`${apex}/api/harbour-office`, { data: founding, headers: { origin: apex } })
-    if (res.status() === 201) {
-      founded = { slug: founding.name, url: (await res.json() as FoundingResponse).url }
-      break
-    }
-    expect(res.status()).toBe(409)
-  }
-  expect(founded).toBeDefined()
-
+  const { url, port: { public: { slug } } } = await foundPort(page, 'de')
   await recordTexts(page)
-  await page.goto(founded!.url)
-  await expect(page).toHaveURL(`${quay(founded!.slug)}/`)
+  await page.goto(url)
+  await expect(page).toHaveURL(`${quay(slug)}/`)
   await expect(page.locator('html')).toHaveAttribute('lang', 'de')
   await page.getByRole('link', { name: de('harbourMaster.open') }).click()
-  await expect(page).toHaveURL(`${quay(founded!.slug)}/dashboard`)
+  await expect(page).toHaveURL(`${quay(slug)}/dashboard`)
   await expect(page.getByText(de('dashboard.kicker'), { exact: true })).toBeVisible()
   await expect(page.getByRole('button', { name: de('dashboard.settings.save') })).toBeVisible()
   await expect(page.getByTestId('dashboard-ledger-empty')).toHaveText(de('common.noTrade'))

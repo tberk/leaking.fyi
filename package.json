@@ -1,7 +1,7 @@
 {
   "name": "leaking.fyi",
   "private": true,
-  "description": "A trading game in which every port is a tenant, built with Nuxt Tenancy",
+  "description": "An example app for Nuxt Tenancy with a separate market for each port",
   "author": "Tuğberk Kılıç",
   "license": "MIT",
   "type": "module",

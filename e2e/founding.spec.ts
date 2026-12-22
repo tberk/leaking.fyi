@@ -1,4 +1,4 @@
-import { expect, test, hydrated, openShipsLog } from './fixtures'
+import { expect, test, hydrated, openShipsLog, signOn } from './fixtures'
 import { port } from '../playwright.config'
 
 const apex = `http://localhost:${port}`
@@ -77,10 +77,7 @@ test('founds a port on the apex, takes office on its host, and a captain sails t
 
   // A captain, in a browser of their own, sails there from Saltwick and trades.
   const captain = await (await browser.newContext()).newPage()
-  await captain.goto(`${saltwick}/`)
-  const captainOffer = captain.getByTestId('captain-offer')
-  await expect(captainOffer).toHaveText(/^[A-Z][a-z]+ [A-Z][a-z]+$/)
-  await captain.getByRole('button', { name: `Sign on as ${(await captainOffer.textContent())!.trim()}` }).click()
+  await signOn(captain, saltwick)
   await expect(captain.getByTestId('captain-coins')).toHaveText('100')
   const destinations = captain.getByTestId('founded-destinations')
   await destinations.getByRole('combobox').click()

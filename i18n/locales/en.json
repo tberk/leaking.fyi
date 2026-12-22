@@ -88,8 +88,8 @@
       "here": "Ships pay twice the harbour fee to dock here today."
     },
     "blockade": {
-      "title": "A blockade of {port}: no ship may sail there today.",
-      "inText": "a blockade of {port}: no ship may sail there today",
+      "title": "{port} is blockaded until midnight UTC.",
+      "inText": "{port} is closed to arrivals until midnight UTC",
       "here": "Ships docked here may still trade and leave."
     }
   },
