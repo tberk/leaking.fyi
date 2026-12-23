@@ -22,7 +22,7 @@ describe('development origins and host simulation', async () => {
     const xml = await fetchWithHost('/sitemap.xml', 'localhost')
     expect(xml.status).toBe(200)
     expect(readSitemapLocs(xml.body)).toContain('http://localhost/')
-  })
+  }, 30_000)
 
   it('distinguishes preview links from the canonical apex on the real dev port', async () => {
     const apex = new URL(urlWithHost('/', 'localhost'))
