@@ -4,7 +4,7 @@ import resolver from '../../../server/tenancy'
 
 // Each hold pauses a lookup after it has read the row. Release them together
 // so the requests finish with their snapshots after the owner changes.
-const host = 'mistholm.leaking.fyi'
+const host = 'mistmoor.leaking.fyi'
 let read: PromiseWithResolvers<undefined>
 const resume = Promise.withResolvers<undefined>()
 

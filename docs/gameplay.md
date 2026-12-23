@@ -2,11 +2,11 @@
 
 ## Your first voyage
 
-Choose **Play at Saltwick** on the [sea chart](https://leaking.fyi) or pick a port on the map. Switch to **List** to compare ports by their goods and addresses.
+Choose **Play at Coral** on the [sea chart](https://leaking.fyi) or pick a port on the map. Switch to **List** to compare ports by their goods and addresses.
 
-1. **Sign on** at [Saltwick](https://saltwick.leaking.fyi) with a generated name. You start with 100 coins, an empty 20-unit hold and 12 voyages.
-2. **Buy salt** at the market. Saltwick produces it and Gullhaven wants it. Buying pushes the price up, so watch the total as you fill your hold.
-3. Choose **Sail** in the market, then **Sail to Gullhaven**. Open the market there to sell your salt. Can you bring back enough timber to cover both harbour fees?
+1. **Sign on** at [Coral](https://coral.leaking.fyi) with a generated name. You start with 100 coins, an empty 20-unit hold and 12 voyages.
+2. **Buy salt** at the market. Coral produces it and Gull wants it. Buying pushes the price up, so watch the total as you fill your hold.
+3. Choose **Sail** in the market, then **Sail to Gull**. Open the market there to sell your salt. Can you bring back enough timber to cover both harbour fees?
 
 All eight built-in ports use English. Visitor-created ports can also use Dutch, French, German or Spanish. Look for the language next to the destination name before you sail.
 
@@ -21,7 +21,7 @@ Your coin balance at midnight UTC is your score. Your coins, cargo and voyages r
 Open **Tide Report** from any quay, even before signing on. The watch reports the water level, current and next high tide in the port’s language. The dot on the curve marks the observation in UTC. The [simulation](../shared/utils/tides.ts) uses the port ID and time. Tides never change a price, fee or voyage.
 
 <details>
-<summary>Saltwick’s report on desktop and mobile</summary>
+<summary>Coral’s report on desktop and mobile</summary>
 
 | Light | Dark |
 | --- | --- |

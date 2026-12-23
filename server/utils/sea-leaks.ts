@@ -1,11 +1,11 @@
 import type { HostLeakResult, SeaLeakRun, SeaLeakSummary } from '../../shared/types/leaks'
 import type { RandomIndex } from '../../shared/utils/captain-names'
 import { cryptoRandomIndex } from '../../shared/utils/captain-names'
-import { FARISLE_DOMAIN, OPERATOR_SUBDOMAIN, SEA_ROOT_DOMAIN } from '../../shared/utils/hosts'
+import { ISLE_DOMAIN, OPERATOR_SUBDOMAIN, SEA_ROOT_DOMAIN } from '../../shared/utils/hosts'
 import type { Canary, LeakSite, PathInit } from './leaks'
 import { SCANNED_PATHS, TIDE_PATHS, visitorProtocol } from './leaks'
 
-const FARISLE_ALIAS = `farisle.${SEA_ROOT_DOMAIN}`
+const ISLE_ALIAS = `isle.${SEA_ROOT_DOMAIN}`
 const LATEST_KEY = 'latest'
 const LAST_FAILURE_KEY = 'last-failure'
 
@@ -29,13 +29,13 @@ export function listSeaHosts(rootDomain: string): SeaHost[] {
         throw new Error('Missing port address')
       return { host: new URL(url).hostname, port: port.id, founded: !!port.public.founded }
     }),
-    ...(rootDomain === SEA_ROOT_DOMAIN ? [{ host: FARISLE_ALIAS, port: 'farisle', founded: false }] : []),
+    ...(rootDomain === SEA_ROOT_DOMAIN ? [{ host: ISLE_ALIAS, port: 'isle', founded: false }] : []),
   ]
 }
 
 export function leakSiteOf(seaHost: { host: string, port: string | null }, rootDomain: string, comparePort: string): LeakSite {
   if (seaHost.port) {
-    const host = seaHost.host === FARISLE_ALIAS ? FARISLE_DOMAIN : seaHost.host
+    const host = seaHost.host === ISLE_ALIAS ? ISLE_DOMAIN : seaHost.host
     return { rootDomain, host, side: 'port', compareHost: rootDomain }
   }
   if (seaHost.host === rootDomain || seaHost.host === `www.${rootDomain}`)
@@ -113,7 +113,7 @@ export function createSeaProbe(hosts: readonly SeaHost[], root: string, request?
     fetchAs,
     otherHosts: otherSeaHosts(hosts, host),
     retired,
-    site: leakSiteOf({ host, port }, root, 'saltwick'),
+    site: leakSiteOf({ host, port }, root, 'coral'),
   })
 }
 

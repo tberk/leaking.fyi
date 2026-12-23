@@ -19,9 +19,9 @@ describe('a new owner at the same hostname', async () => {
   await setupApp({ runtimeConfig: { database: { path } } })
   afterAll(() => rmSync(dir, { recursive: true, force: true }))
 
-  const slug = 'mistholm'
+  const slug = 'mistmoor'
   const host = hostOf(slug)
-  const saltwick = hostOf('saltwick')
+  const coral = hostOf('coral')
 
   async function market(cookie: string): Promise<MarketResponse> {
     const res = await fetchWithHost('/api/market', host, { cookie })
@@ -87,15 +87,15 @@ describe('a new owner at the same hostname', async () => {
 
   it('omits an unavailable address and refuses the voyage before spending it', async () => {
     const destination = await foundPort({ name: 'mistbay' })
-    const cookie = await signOn(saltwick)
+    const cookie = await signOn(coral)
     // Model an existing row whose address became reserved in a later build.
     const db = new Database(path)
     try {
-      db.prepare('UPDATE ports SET slug = ? WHERE id = ?').run('wrenworth', destination.id)
+      db.prepare('UPDATE ports SET slug = ? WHERE id = ?').run('wrenford', destination.id)
       expect((await chartPorts()).some(port => port.id === destination.id)).toBe(false)
-      const res = await requestTicket(saltwick, cookie, destination.id)
+      const res = await requestTicket(coral, cookie, destination.id)
       expect(res.status).toBe(400)
-      expect(await captainAt(saltwick, cookie)).toMatchObject({ port: 'saltwick', voyages: 0, voyage: null })
+      expect(await captainAt(coral, cookie)).toMatchObject({ port: 'coral', voyages: 0, voyage: null })
     }
     finally {
       db.prepare('UPDATE ports SET slug = ? WHERE id = ?').run(destination.slug, destination.id)
@@ -111,14 +111,14 @@ describe('a new owner at the same hostname', async () => {
     await startServer()
 
     expect(await market(captain)).toEqual(traded)
-    expect((await chartPorts()).at(-1)).toMatchObject({ id: first.id, public: { slug, name: 'Mistholm' } })
+    expect((await chartPorts()).at(-1)).toMatchObject({ id: first.id, public: { slug, name: 'Mistmoor' } })
     const chart = (await fetchWithHost('/', APEX, html)).body
     expect(chart).toContain(`href="https://${host}/"`)
     expect(chart).toContain(`data-chart-port="${first.id}"`)
     const before = await publication('en')
     expect(before.body).toContain(`data-port="${first.id}"`)
-    const sender = await signOn(saltwick)
-    const bound = await ticketFor(saltwick, sender, first.id)
+    const sender = await signOn(coral)
+    const bound = await ticketFor(coral, sender, first.id)
 
     const payload = await fetchWithHost('/tides/_payload.json', host)
     expect(readTideMark('/tides/_payload.json', payload.body)?.port).toBe(first.id)
@@ -173,12 +173,12 @@ describe('a new owner at the same hostname', async () => {
     expect(setCookies(office)).toEqual([])
     expect(refusalOf(await dock(host, bound)).reason).toBe('elsewhere')
     for (const to of [slug, first.id])
-      expect((await requestTicket(saltwick, sender, to)).status).toBe(400)
-    expect(await captainAt(saltwick, sender)).toMatchObject({ port: 'saltwick', voyages: 0 })
+      expect((await requestTicket(coral, sender, to)).status).toBe(400)
+    expect(await captainAt(coral, sender)).toMatchObject({ port: 'coral', voyages: 0 })
 
     const dashboard = await fetchWithHost('/api/dashboard', host, { cookie: next.cookie })
     expect(JSON.parse(dashboard.body)).toMatchObject({
-      port: { id: next.id, name: 'Mistholm' },
+      port: { id: next.id, name: 'Mistmoor' },
       ledger: { count: 0, entries: [] },
       fees: { earned: 0, dockings: 0 },
     })
@@ -200,13 +200,13 @@ describe('a new owner at the same hostname', async () => {
     expect(read.body).not.toContain('buyTotals')
     const order = { good: 'iron', side: 'buy', units: 1, total: quote(fresh, 'iron', 'buy', 1) }
     expect((await postTrade(host, replacement, order, stale)).status).toBe(409)
-    expect((await requestTicket(host, replacement, 'saltwick', stale)).status).toBe(409)
-    for (const [path, body] of [['/api/market/trade', order], ['/api/voyage', { to: 'saltwick' }]] as const) {
+    expect((await requestTicket(host, replacement, 'coral', stale)).status).toBe(409)
+    for (const [path, body] of [['/api/market/trade', order], ['/api/voyage', { to: 'coral' }]] as const) {
       const missing = await fetchWithHost(path, host, { ...json, cookie: replacement }, { method: 'POST', body: JSON.stringify(body) })
       expect(missing.status).toBe(400)
     }
     expect(await market(replacement)).toEqual(fresh)
     expect((await postTrade(host, replacement, order, { 'x-port-id': next.id })).status).toBe(201)
-    expect((await requestTicket(host, replacement, 'saltwick', { 'x-port-id': next.id })).status).toBe(201)
+    expect((await requestTicket(host, replacement, 'coral', { 'x-port-id': next.id })).status).toBe(201)
   })
 })

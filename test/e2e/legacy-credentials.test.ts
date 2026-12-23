@@ -16,8 +16,8 @@ function legacy(token: string, version: string, purpose: SeaKeyPurpose, changes 
 describe('credentials from the previous release', async () => {
   await setupApp()
 
-  it('requires fresh captain sessions, including at Calmcove', async () => {
-    for (const host of [hostOf('saltwick'), hostOf('calmcove')]) {
+  it('requires fresh captain sessions, including at Cove', async () => {
+    for (const host of [hostOf('coral'), hostOf('cove')]) {
       const current = await signOn(host)
       const old = legacy(current, 'v1', 'captain-session')
       expect(await captainAt(host, `__Host-captain=${old}`)).toBeNull()
@@ -28,9 +28,9 @@ describe('credentials from the previous release', async () => {
   })
 
   it('refuses both earlier docking formats without consuming the current ticket', async () => {
-    const source = hostOf('saltwick')
-    const host = hostOf('calmcove')
-    const ticket = await ticketFor(source, await signOn(source), 'calmcove')
+    const source = hostOf('coral')
+    const host = hostOf('cove')
+    const ticket = await ticketFor(source, await signOn(source), 'cove')
     for (const old of [
       legacy(ticket, 't1', 'docking-ticket', { host: 'leaking.fyi/calmcove', to: undefined }),
       legacy(ticket, 't2', 'docking-ticket'),

@@ -13,8 +13,8 @@ const now = new Date('2026-12-13T12:00:00.000Z')
 const nowSeconds = now.getTime() / 1000
 const claims: CaptainClaims = {
   captain: '6f1c1c9e-0d7b-4a3e-9d3c-2f0a3b6c1e2d',
-  port: 'saltwick',
-  host: 'saltwick.leaking.fyi',
+  port: 'coral',
+  host: 'coral.leaking.fyi',
   issuedAt: nowSeconds - 60,
 }
 const expected = { host: claims.host, port: claims.port, now }
@@ -27,12 +27,12 @@ function withPayload(token: string, payload: unknown): string {
 
 describe('captainCookie', () => {
   it('uses the __Host- prefix, and Secure with it, on the hosts of the sea', () => {
-    expect(captainCookie('saltwick.leaking.fyi')).toEqual({ name: '__Host-captain', secure: true, path: '/' })
+    expect(captainCookie('coral.leaking.fyi')).toEqual({ name: '__Host-captain', secure: true, path: '/' })
     expect(captainCookie('farisle.tberk.com')).toEqual({ name: '__Host-captain', secure: true, path: '/' })
   })
 
   it('keeps a plain name on *.localhost, which is served over HTTP', () => {
-    expect(captainCookie('saltwick.localhost')).toEqual({ name: 'captain', secure: false, path: '/' })
+    expect(captainCookie('coral.localhost')).toEqual({ name: 'captain', secure: false, path: '/' })
   })
 })
 
@@ -56,12 +56,12 @@ describe('signCaptainToken and verifyCaptainToken', () => {
   })
 
   it('refuses a token for another host or port', () => {
-    expect(verifyCaptainToken(token, key, { ...expected, host: 'gullhaven.leaking.fyi' })).toBeNull()
-    expect(verifyCaptainToken(token, key, { ...expected, port: 'gullhaven' })).toBeNull()
+    expect(verifyCaptainToken(token, key, { ...expected, host: 'gull.leaking.fyi' })).toBeNull()
+    expect(verifyCaptainToken(token, key, { ...expected, port: 'gull' })).toBeNull()
   })
 
   it('refuses a token whose claims were changed', () => {
-    expect(verifyCaptainToken(withPayload(token, { ...claims, host: 'gullhaven.leaking.fyi' }), key, { ...expected, host: 'gullhaven.leaking.fyi' })).toBeNull()
+    expect(verifyCaptainToken(withPayload(token, { ...claims, host: 'gull.leaking.fyi' }), key, { ...expected, host: 'gull.leaking.fyi' })).toBeNull()
     expect(verifyCaptainToken(withPayload(token, { ...claims, captain: 'someone-else' }), key, expected)).toBeNull()
   })
 

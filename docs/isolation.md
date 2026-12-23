@@ -4,9 +4,9 @@ Open **Ship’s log** in the header to inspect the host, tenant ID, resolution s
 
 ## Compare two cache entries
 
-Open [Saltwick’s Tide Report](https://saltwick.leaking.fyi/tides) and [Gullhaven’s](https://gullhaven.leaking.fyi/tides). Each time you open the log it requests the public HTML once on the same origin and compares the host, tenant ID and render ID with the open document. Reload within 60 seconds of the observation to see a warm hit. After expiry the first reader can still see that copy while Nitro refreshes it.
+Open [Coral’s Tide Report](https://coral.leaking.fyi/tides) and [Gull’s](https://gull.leaking.fyi/tides). Each time you open the log it requests the public HTML once on the same origin and compares the host, tenant ID and render ID with the open document. Reload within 60 seconds of the observation to see a warm hit. After expiry the first reader can still see that copy while Nitro refreshes it.
 
-To isolate the effect of the host, compare [Farisle’s custom domain](https://farisle.tberk.com/tides) and [its alias](https://farisle.leaking.fyi/tides). Both show tenant ID `farisle` with different render IDs.
+To isolate the effect of the host, compare [Isle’s custom domain](https://farisle.tberk.com/tides) and [its alias](https://isle.leaking.fyi/tides). Both show tenant ID `isle` with different render IDs.
 
 Only [`/tides` and its generated `/tides/_payload.json`](../nuxt.config.ts) use 60-second stale-while-revalidate caching. Both require a tenant. [Nuxt Tenancy](https://nuxt-tenancy.tberk.com/guide/caching) separates entries by owner, requested host and scheme. HTML and JSON refresh independently, so the document hydrates from its own inline observation. Requests with queries redirect to the clean path before caching. The sea chart and quays render fresh.
 
@@ -18,7 +18,7 @@ The checks on this site should always pass. To see a failure, compare the [two s
 
 - **Opening the log** [reads the stored result](../server/api/leaks/latest.get.ts) for this host and owner. The log flags missing results, previous owners, older builds and checks at least 20 minutes old. The Tide Report comparison above is separate. Opening the log never starts the six probes.
 - **Run live checks** [tests this host](../server/api/leaks/index.get.ts) with isolated credentials. It leaves the stored report untouched.
-- **Every ten minutes** the [scheduled run](../server/utils/sea-leaks.ts) checks the apex, `www`, the reserved operator, every port and Farisle’s production alias. It stores the latest result and retains the last failure across builds.
+- **Every ten minutes** the [scheduled run](../server/utils/sea-leaks.ts) checks the apex, `www`, the reserved operator, every port and Isle’s production alias. It stores the latest result and retains the last failure across builds.
 - **Opening the [full report](../app/pages/leaks.vue)** starts a sea-wide run if this build has no stored result yet. The log distinguishes that on-demand result from a scheduled one.
 
 ## What the six checks mean

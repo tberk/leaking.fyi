@@ -13,10 +13,10 @@ test('links from the README to the standalone two-file starter', async ({ page }
   await expect(starter.locator('figcaption')).toHaveText(['nuxt.config.ts', 'app/app.vue'])
   const files = await starter.locator('pre code').allTextContents()
   expect(files).toHaveLength(2)
-  expect(files[0]).toContain('tenants: [\'saltwick\', \'gullhaven\']')
+  expect(files[0]).toContain('tenants: [\'coral\', \'gull\']')
   expect(files[1]).toContain('{{ tenant?.id ?? \'apex\' }}')
   for (const [host, result] of [
-    ['saltwick.localhost', 'saltwick'], ['gullhaven.localhost', 'gullhaven'],
+    ['coral.localhost', 'coral'], ['gull.localhost', 'gull'],
     ['localhost', 'apex'], ['missing.localhost', '404'],
   ]) {
     const url = `http://${host}:3000/`
@@ -45,7 +45,7 @@ test('compares public pages from the chart and keeps the tour open for optional 
   }
 
   const renders = []
-  for (const [name, id] of [['Saltwick', 'saltwick'], ['Gullhaven', 'gullhaven']] as const) {
+  for (const [name, id] of [['Coral', 'coral'], ['Gull', 'gull']] as const) {
     const quay = await visit(name, id)
     await expect(quay.locator('html')).toHaveAttribute('lang', 'en')
     await openShipsLog(quay)
@@ -66,10 +66,10 @@ test('compares public pages from the chart and keeps the tour open for optional 
   const operator = await visit('Harbour authority', 'harbourmaster')
   await expect(operator.getByTestId('operator-cache')).toBeVisible()
   await operator.close()
-  const island = await visit('Farisle tides', 'farisle', '/tides')
-  await expect(island.locator('[data-tide-port]')).toHaveAttribute('data-tide-port', 'farisle')
+  const island = await visit('Isle tides', 'isle', '/tides')
+  await expect(island.locator('[data-tide-port]')).toHaveAttribute('data-tide-port', 'isle')
   await island.close()
-  const bay = await visit('Start at Calmcove', 'calmcove')
+  const bay = await visit('Start at Cove', 'cove')
   await expect(bay.getByRole('button', { name: /^Sign on as / })).toBeVisible()
   await bay.close()
 })
@@ -81,8 +81,8 @@ test('previews the same public tenant data as each host without changing the gui
   await page.getByRole('link', { name: 'Try the example' }).click()
   const guide = page.getByRole('region', { name: 'Change the hostname' })
   for (const [label, id, goods] of [
-    ['Saltwick', 'saltwick', ['salt', 'fish']],
-    ['Gullhaven', 'gullhaven', ['timber', 'wool']],
+    ['Coral', 'coral', ['salt', 'fish']],
+    ['Gull', 'gull', ['timber', 'wool']],
     ['Root domain', null, []],
   ] as const) {
     const button = guide.getByRole('button', { name: label })
@@ -135,9 +135,9 @@ test('compares a leaking cache with Nuxt Tenancy and shows the code behind it', 
   await hydrated(page)
   const leak = page.getByRole('region', { name: 'See a tenant leak' })
   const row = (name: string) => leak.getByRole('row', { name: new RegExp(name) }).getByRole('cell')
-  await expect(row('Saltwick')).toHaveText(['saltwick', 'saltwick'])
-  await expect(row('Gullhaven')).toHaveText(['saltwick Leaked', 'gullhaven'])
-  await expect(row('Root domain')).toHaveText(['saltwick Leaked', 'apex'])
+  await expect(row('Coral')).toHaveText(['coral', 'coral'])
+  await expect(row('Gull')).toHaveText(['coral Leaked', 'gull'])
+  await expect(row('Root domain')).toHaveText(['coral Leaked', 'apex'])
 
   await leak.getByRole('link', { name: 'Compare the code' }).click()
   await expect(page).toHaveURL(`${apex}/leaks#cache-leak`)

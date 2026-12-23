@@ -34,7 +34,7 @@ describe('scheduled work during deployment', async () => {
     writeFileSync(marker, '')
     expect(await runTasks()).toEqual([
       'passed',
-      { day: expect.any(String), restocked: expect.arrayContaining(['saltwick', 'gullhaven']) },
+      { day: expect.any(String), restocked: expect.arrayContaining(['coral', 'gull']) },
       { abandoned: [], forgotten: 0 },
       { day: expect.any(String), kept: 0, turned: 0, removed: 0, pruned: 0 },
     ])

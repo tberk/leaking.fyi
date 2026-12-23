@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { displayPortName, generatePortName, isPortName, PORT_NAME_HEADS, PORT_NAME_TAILS, rerollPortName } from '../../shared/utils/port-names'
+import { seededPorts } from '../../server/data/sea'
 import { FOUNDED_PORTS_LIMIT } from '../../shared/utils/harbour-office'
 
 /** A random source that returns the given indexes in turn. */
@@ -33,31 +34,33 @@ describe('the names of founded ports', () => {
 
   it('draws a head and a tail', () => {
     expect(generatePortName(sequence(0, 0))).toBe('alderbay')
-    expect(generatePortName(sequence(37, 21))).toBe('mistholm')
+    expect(generatePortName(sequence(PORT_NAME_HEADS.indexOf('mist'), PORT_NAME_TAILS.indexOf('moor')))).toBe('mistmoor')
   })
 
   it('rerolls to another name, and none of those taken', () => {
-    expect(rerollPortName('alderbay', new Set(['ashbay']), sequence(0, 0, 2, 0, 2, 7))).toBe('ashcombe')
+    expect(rerollPortName('alderbay', new Set(['amberbay']), sequence(0, 0, 1, 0, 1, 5))).toBe('ambercove')
   })
 
-  it('keep every name the lists made before they grew, so founded ports keep theirs', () => {
-    for (const name of ['amberby', 'mistholm', 'wrackwick', 'ashcombe', 'saltwick'])
-      expect(isPortName(name)).toBe(true)
+  it('never share a name or a first word with a seeded port', () => {
+    for (const { id } of seededPorts) {
+      expect(isPortName(id), id).toBe(false)
+      expect(PORT_NAME_HEADS).not.toContain(id)
+    }
   })
 
   it('accepts only a head and a tail, exactly as the lists spell them', () => {
-    expect(isPortName('mistholm')).toBe(true)
-    expect(isPortName('Mistholm')).toBe(false)
+    expect(isPortName('mistmoor')).toBe(true)
+    expect(isPortName('Mistmoor')).toBe(false)
     expect(isPortName('mist')).toBe(false)
-    expect(isPortName('holm')).toBe(false)
-    expect(isPortName('mistholmholm')).toBe(false)
+    expect(isPortName('moor')).toBe(false)
+    expect(isPortName('mistmoormoor')).toBe(false)
     expect(isPortName('www')).toBe(false)
     expect(isPortName('harbourmaster')).toBe(false)
-    expect(isPortName('mist-holm')).toBe(false)
+    expect(isPortName('mist-moor')).toBe(false)
     expect(isPortName(42)).toBe(false)
   })
 
   it('shows a name with a capital', () => {
-    expect(displayPortName('mistholm')).toBe('Mistholm')
+    expect(displayPortName('mistmoor')).toBe('Mistmoor')
   })
 })

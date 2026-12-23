@@ -13,7 +13,7 @@ async function navigate(page: Page, path: string) {
   }, path)
 }
 
-for (const name of ['Saltwick', 'Gullhaven']) {
+for (const name of ['Coral', 'Gull']) {
   test(`client navigation at ${name} admits the port and leaves access checks to the APIs`, async ({ page }) => {
     const t = translator('en')
     await page.goto(`http://${name.toLowerCase()}.localhost:${port}/`)

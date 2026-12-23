@@ -9,8 +9,8 @@ import { fetchWithHost } from '../utils'
 import { captainAt, hostOf, html, signOn, trade, voyage } from './sea'
 import { setupApp } from './setup'
 
-const saltwick = hostOf('saltwick')
-const gullhaven = hostOf('gullhaven')
+const coral = hostOf('coral')
+const gull = hostOf('gull')
 const DAY_MS = 24 * 60 * 60 * 1000
 
 async function captainsTables(host = 'leaking.fyi'): Promise<CaptainsResponse> {
@@ -44,19 +44,19 @@ describe('the day\'s score and the captains\' table', async () => {
     const today = utcDay(new Date())
 
     // The trader buys salt where it is made and sells it where it is wanted.
-    const traderAtSaltwick = await signOn(saltwick)
-    await trade(saltwick, traderAtSaltwick, 'salt', 'buy', 10)
-    const trader = await voyage(traderAtSaltwick, 'saltwick', 'gullhaven')
-    await trade(gullhaven, trader, 'salt', 'sell', 10)
+    const traderAtCoral = await signOn(coral)
+    await trade(coral, traderAtCoral, 'salt', 'buy', 10)
+    const trader = await voyage(traderAtCoral, 'coral', 'gull')
+    await trade(gull, trader, 'salt', 'sell', 10)
     // The drifter buys fish and sails, and sells nothing.
-    const drifterAtSaltwick = await signOn(saltwick)
-    await trade(saltwick, drifterAtSaltwick, 'fish', 'buy', 2)
-    const drifter = await voyage(drifterAtSaltwick, 'saltwick', 'gullhaven')
+    const drifterAtCoral = await signOn(coral)
+    await trade(coral, drifterAtCoral, 'fish', 'buy', 2)
+    const drifter = await voyage(drifterAtCoral, 'coral', 'gull')
     // A captain who only signs on is on no table.
-    const idler = await signOn(saltwick)
+    const idler = await signOn(coral)
 
-    const traderToday = (await captainAt(gullhaven, trader))!
-    const drifterToday = (await captainAt(gullhaven, drifter))!
+    const traderToday = (await captainAt(gull, trader))!
+    const drifterToday = (await captainAt(gull, drifter))!
     expect(traderToday.coins).toBeGreaterThan(100)
     expect(drifterToday.coins).toBeLessThan(100)
 
@@ -84,7 +84,7 @@ describe('the day\'s score and the captains\' table', async () => {
     })
 
     // The trader is seen after midnight, before the rollover: their day turns then.
-    expect(await captainAt(gullhaven, trader)).toMatchObject({ day: today, coins: 100, hold: {}, voyages: 0 })
+    expect(await captainAt(gull, trader)).toMatchObject({ day: today, coins: 100, hold: {}, voyages: 0 })
     const rollover = await fetchWithHost('/__test/tasks/captains:rollover', 'leaking.fyi')
     expect(rollover.status).toBe(200)
     expect(JSON.parse(rollover.body)).toEqual({ result: { day: today, kept: 1, turned: 2, removed: 1, pruned: 0 } })
@@ -101,12 +101,12 @@ describe('the day\'s score and the captains\' table', async () => {
     expect(tables.today).toEqual({ day: today, entries: [], captains: 0 })
 
     // Both start the day fresh, where their ships lie; the idler is gone.
-    expect(await captainAt(gullhaven, drifter)).toMatchObject({ day: today, coins: 100, hold: {}, voyages: 0, port: 'gullhaven' })
-    expect(await captainAt(gullhaven, trader)).toMatchObject({ day: today, coins: 100, hold: {}, voyages: 0, port: 'gullhaven' })
-    expect(await captainAt(saltwick, idler)).toBeNull()
+    expect(await captainAt(gull, drifter)).toMatchObject({ day: today, coins: 100, hold: {}, voyages: 0, port: 'gull' })
+    expect(await captainAt(gull, trader)).toMatchObject({ day: today, coins: 100, hold: {}, voyages: 0, port: 'gull' })
+    expect(await captainAt(coral, idler)).toBeNull()
 
     // Sailing again puts a captain on today's table, and yesterday's stays as it was.
-    await voyage(drifter, 'gullhaven', 'saltwick')
+    await voyage(drifter, 'gull', 'coral')
     const next = await captainsTables()
     expect(next.today.entries.map(entry => entry.name)).toEqual([drifterToday.name])
     expect(next.yesterday).toEqual(tables.yesterday)
@@ -118,7 +118,7 @@ describe('the day\'s score and the captains\' table', async () => {
     expect(page.body).toContain('Today&#39;s standings')
     expect(page.body).toContain('Yesterday&#39;s final table')
     expect((await fetchWithHost('/captains', 'www.leaking.fyi', html)).status).toBe(200)
-    expect((await fetchWithHost('/captains', saltwick, html)).status).toBe(404)
-    expect((await fetchWithHost('/api/captains', saltwick)).status).toBe(404)
+    expect((await fetchWithHost('/captains', coral, html)).status).toBe(404)
+    expect((await fetchWithHost('/api/captains', coral)).status).toBe(404)
   })
 })

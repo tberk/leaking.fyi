@@ -10,7 +10,7 @@
 
 Switch hosts in the [guide](https://leaking.fyi/#compare) to preview the public data for each port. On the root domain, `useTenant().value` is `null`.
 
-Open [Saltwick](https://saltwick.leaking.fyi/) and [Gullhaven](https://gullhaven.leaking.fyi/) in separate tabs. You can do all three checks without signing on.
+Open [Coral](https://coral.leaking.fyi/) and [Gull](https://gull.leaking.fyi/) in separate tabs. You can do all three checks without signing on.
 
 1. Open **Ship’s log** in each tab. The same [page](app/pages/index.vue) renders both ports. The hostname determines the tenant ID, flag and goods.
 2. Open **Tide Report** in both ports. Compare the render IDs in the logs. Each port has its own cached response. Reload within 60 seconds of the observation to see the same ID again.
@@ -18,7 +18,7 @@ Open [Saltwick](https://saltwick.leaking.fyi/) and [Gullhaven](https://gullhaven
 
 To see what can go wrong without it, [compare two small apps](https://leaking.fyi/leaks#cache-leak) that cache the same page. Plain Nuxt serves one tenant’s page to every host by default. You can [run both](examples/shared-cache/README.md) yourself.
 
-To play, open the [sea chart](https://leaking.fyi/#chart), sign on at Saltwick, buy salt and sail to Gullhaven to sell it. All eight built-in ports use English. Visitors can [found a port](docs/gameplay.md#found-a-port) in another language.
+To play, open the [sea chart](https://leaking.fyi/#chart), sign on at Coral, buy salt and sail to Gull to sell it. All eight built-in ports use English. Visitors can [found a port](docs/gameplay.md#found-a-port) in another language.
 
 ## Run locally
 
@@ -29,7 +29,7 @@ pnpm install --frozen-lockfile
 pnpm dev
 ```
 
-Open [the guide](http://localhost:3000/), [Saltwick](http://saltwick.localhost:3000/) or [Gullhaven](http://gullhaven.localhost:3000/). Use the port Nuxt prints if it differs from 3000. Development sets a local secret and creates the SQLite database at `.data/ports.db`.
+Open [the guide](http://localhost:3000/), [Coral](http://coral.localhost:3000/) or [Gull](http://gull.localhost:3000/). Use the port Nuxt prints if it differs from 3000. Development sets a local secret and creates the SQLite database at `.data/ports.db`.
 
 For a smaller example, the [two-file starter](https://leaking.fyi/how-it-works#starter) shows how to use the module in a fresh Nuxt app.
 

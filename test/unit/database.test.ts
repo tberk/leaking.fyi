@@ -50,7 +50,7 @@ describe('openDatabase', () => {
   it('applies nothing twice when it opens the same file again', () => {
     const path = join(dir, 'leaking.db')
     const first = open(path)
-    createCaptain(first, { name: 'Salty Gull', port: 'saltwick', now: new Date() })
+    createCaptain(first, { name: 'Salty Gull', port: 'coral', now: new Date() })
     first.$client.close()
 
     const second = open(path)
@@ -143,14 +143,14 @@ describe('captains', () => {
 
   it('signs a captain on with the day\'s coins and an empty hold, docked at the port', () => {
     const db = open(':memory:')
-    const row = createCaptain(db, { name: 'Salty Gull', port: 'saltwick', now })
+    const row = createCaptain(db, { name: 'Salty Gull', port: 'coral', now })
     expect(row.id).toMatch(/^[\da-f-]{36}$/)
     expect(toCaptain(row)).toEqual({
       name: 'Salty Gull',
       coins: 100,
       hold: {},
       holdSize: 20,
-      port: 'saltwick',
+      port: 'coral',
       voyage: null,
       voyages: 0,
       voyagesPerDay: 12,
@@ -161,20 +161,20 @@ describe('captains', () => {
 
   it('gives every captain an id of their own', () => {
     const db = open(':memory:')
-    const ids = new Set(Array.from({ length: 50 }, () => createCaptain(db, { name: 'Salty Gull', port: 'saltwick', now }).id))
+    const ids = new Set(Array.from({ length: 50 }, () => createCaptain(db, { name: 'Salty Gull', port: 'coral', now }).id))
     expect(ids.size).toBe(50)
   })
 
   it('keeps the hold as it was stored', () => {
     const db = open(':memory:')
-    const row = createCaptain(db, { name: 'Salty Gull', port: 'saltwick', now })
+    const row = createCaptain(db, { name: 'Salty Gull', port: 'coral', now })
     db.run(sql`update captains set hold = ${JSON.stringify({ salt: 4, tea: 2 })} where id = ${row.id}`)
     expect(findCaptain(db, row.id)?.hold).toEqual({ salt: 4, tea: 2 })
   })
 
   it('notes when a captain was last seen', () => {
     const db = open(':memory:')
-    const row = createCaptain(db, { name: 'Salty Gull', port: 'saltwick', now })
+    const row = createCaptain(db, { name: 'Salty Gull', port: 'coral', now })
     const later = new Date(now.getTime() + 60_000)
     touchCaptain(db, row.id, later)
     expect(findCaptain(db, row.id)?.lastSeenAt).toEqual(later)
@@ -182,7 +182,7 @@ describe('captains', () => {
 
   it('removes a captain once', () => {
     const db = open(':memory:')
-    const row = createCaptain(db, { name: 'Salty Gull', port: 'saltwick', now })
+    const row = createCaptain(db, { name: 'Salty Gull', port: 'coral', now })
     expect(deleteCaptain(db, row.id)).toBe(true)
     expect(findCaptain(db, row.id)).toBeUndefined()
     expect(deleteCaptain(db, row.id)).toBe(false)

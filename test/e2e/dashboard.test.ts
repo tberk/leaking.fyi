@@ -115,16 +115,16 @@ describe('the harbour master\'s dashboard', async () => {
   })
 
   it('has no harbour master on a seeded port, and no dashboard on the apex', async () => {
-    const seeded = await fetchWithHost('/dashboard', hostOf('saltwick'), html)
+    const seeded = await fetchWithHost('/dashboard', hostOf('coral'), html)
     expect(seeded.status).toBe(403)
     expect(seeded.body).toContain('one of the seeded ports')
-    expect((await getDashboard(hostOf('saltwick'), master)).status).toBe(403)
+    expect((await getDashboard(hostOf('coral'), master)).status).toBe(403)
     expect((await fetchWithHost('/dashboard', APEX, html)).status).toBe(404)
     expect((await getDashboard(APEX, master)).status).toBe(404)
   })
 
   it('refuses a change from another origin, and one that is not made of picks', async () => {
-    expect((await change(host, master, { fee: 4, flag: '#b91c1c' }, { origin: `http://${hostOf('saltwick')}` })).status).toBe(403)
+    expect((await change(host, master, { fee: 4, flag: '#b91c1c' }, { origin: `http://${hostOf('coral')}` })).status).toBe(403)
     for (const body of [{ fee: 11, flag: '#b91c1c' }, { fee: 4, flag: '#123456' }, { fee: 4 }, { fee: 4, flag: '#b91c1c', charter: true }])
       expect((await change(host, master, body)).status).toBe(400)
     expect((await dashboardOf(host, master)).port).toMatchObject({ fee: 3, flag: '#0e7490' })
@@ -133,11 +133,11 @@ describe('the harbour master\'s dashboard', async () => {
   let captain: string
 
   it('gives a port without the charter half the normal stock', async () => {
-    const atSaltwick = await signOn(hostOf('saltwick'))
-    const seeded = await marketAt(hostOf('saltwick'), atSaltwick)
+    const atCoral = await signOn(hostOf('coral'))
+    const seeded = await marketAt(hostOf('coral'), atCoral)
     expect(seeded.goods.find(good => good.good === 'salt')!.stock).toBe(NORMAL_STOCK.produced)
 
-    captain = await voyage(atSaltwick, 'saltwick', port)
+    captain = await voyage(atCoral, 'coral', port)
     const market = await marketAt(host, captain)
     const stock = Object.fromEntries(market.goods.map(good => [good.good, good.stock]))
     expect(stock).toEqual({
@@ -156,8 +156,8 @@ describe('the harbour master\'s dashboard', async () => {
     await trade(host, captain, 'iron', 'buy', 2)
     await trade(host, captain, 'wool', 'buy', 1)
     // Trades in other ports stay out of it.
-    const elsewhere = await signOn(hostOf('gullhaven'))
-    await trade(hostOf('gullhaven'), elsewhere, 'timber', 'buy', 1)
+    const elsewhere = await signOn(hostOf('gull'))
+    await trade(hostOf('gull'), elsewhere, 'timber', 'buy', 1)
 
     const { ledger } = await dashboardOf(host, master)
     expect(ledger.count).toBe(2)
@@ -194,14 +194,14 @@ describe('the harbour master\'s dashboard', async () => {
 
     // The fee: the market tells the ship docked here, and the next ship pays it.
     expect((await marketAt(host, captain)).fee).toBe(7)
-    const next = await signOn(hostOf('saltwick'))
-    const cookie = await voyage(next, 'saltwick', port)
+    const next = await signOn(hostOf('coral'))
+    const cookie = await voyage(next, 'coral', port)
     expect((await captainAt(host, cookie))!.coins).toBe(100 - 7)
     expect((await dashboardOf(host, master)).fees).toEqual({ earned: 10, dockings: 2 })
   })
 
   it('keeps every page and the leak report clean, the dashboard included', async () => {
-    for (const target of [APEX, host, hostOf('saltwick')]) {
+    for (const target of [APEX, host, hostOf('coral')]) {
       for (const path of ['/', '/api/ports', '/__tenancy', '/dashboard']) {
         const res = await fetchWithHost(path, target, html)
         expect(res.body).not.toMatch(canary)
@@ -224,24 +224,24 @@ describe('the harbour master\'s dashboard', async () => {
   })
 
   it('closes the port: its host is uncharted waters, it is off the chart, and its ships are moved or turned back', async () => {
-    // A ship lies here, and one is bound here from Tidemoor.
+    // A ship lies here, and one is bound here from Reef.
     const nearest = (await dashboardOf(host, master)).movesTo
     const atNearest = await signOn(hostOf(nearest))
     await voyage(atNearest, nearest, port)
-    const bound = await signOn(hostOf('tidemoor'))
-    const ticket = await ticketFor(hostOf('tidemoor'), bound, port)
-    expect((await captainAt(hostOf('tidemoor'), bound))!.voyages).toBe(1)
+    const bound = await signOn(hostOf('reef'))
+    const ticket = await ticketFor(hostOf('reef'), bound, port)
+    expect((await captainAt(hostOf('reef'), bound))!.voyages).toBe(1)
     await fetchWithHost('/', APEX, html)
 
     const res = await close(host, master)
     expect(res.status).toBe(200)
     const closed = JSON.parse(res.body) as ClosedPortResponse
     // Four ships lie here: the captain who signed on here and this one, which
-    // go to the nearest seeded port, and the two who sailed here from Saltwick,
+    // go to the nearest seeded port, and the two who sailed here from Coral,
     // which go back there, where their captains hold a cookie.
-    const movedTo = nearest === 'saltwick'
-      ? [{ port: 'saltwick', ships: 4 }]
-      : [{ port: nearest, ships: 2 }, { port: 'saltwick', ships: 2 }].sort((a, b) => a.port.localeCompare(b.port))
+    const movedTo = nearest === 'coral'
+      ? [{ port: 'coral', ships: 4 }]
+      : [{ port: nearest, ships: 2 }, { port: 'coral', ships: 2 }].sort((a, b) => a.port.localeCompare(b.port))
     expect(closed).toEqual({
       closed: port,
       moved: 4,
@@ -265,7 +265,7 @@ describe('the harbour master\'s dashboard', async () => {
 
     // The ship that lay here lies at the nearest seeded port; the one bound here is back where it left, its voyage unspent.
     expect(await captainAt(hostOf(nearest), atNearest)).toMatchObject({ port: nearest, voyage: null })
-    expect(await captainAt(hostOf('tidemoor'), bound)).toMatchObject({ port: 'tidemoor', voyage: null, voyages: 0 })
+    expect(await captainAt(hostOf('reef'), bound)).toMatchObject({ port: 'reef', voyage: null, voyages: 0 })
 
     // The restock task has no stock of it to keep.
     const restock = await fetchWithHost('/__test/tasks/market:restock', APEX)

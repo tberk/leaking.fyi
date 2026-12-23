@@ -28,13 +28,13 @@ import { deriveSeaKey } from '../../server/utils/sea-secret'
 const seed = deriveSeaKey('a-secret-of-the-sea-for-the-economy-tests', 'day-seed')
 const day = '2026-12-14'
 const ports = seededPorts.map(port => port.id)
-const saltwick: EconomyPort = { id: 'saltwick', produces: ['salt', 'fish'], wants: ['timber', 'tea'], charter: true }
+const coral: EconomyPort = { id: 'coral', produces: ['salt', 'fish'], wants: ['timber', 'tea'], charter: true }
 
 describe('the seeded ports', () => {
   it('produce and want every good at two ports each on the sea\'s subdomains, and never want what they produce', () => {
     expect(seededPorts).toHaveLength(8)
     // The far island and the port in the capital's bay were added to the six.
-    const subdomainPorts = seededPorts.filter(port => port.id !== 'farisle' && port.id !== 'calmcove')
+    const subdomainPorts = seededPorts.filter(port => port.id !== 'isle' && port.id !== 'cove')
     expect(subdomainPorts).toHaveLength(6)
     for (const good of GOOD_IDS) {
       expect(subdomainPorts.filter(port => port.public.produces.includes(good)), `${good} produced`).toHaveLength(2)
@@ -69,13 +69,13 @@ describe('the seeded ports', () => {
 
 describe('seaRandom', () => {
   it('draws the same number from the same seed and labels, and another from others', () => {
-    const value = seaRandom(seed, day, 'saltwick', 'salt')
+    const value = seaRandom(seed, day, 'coral', 'salt')
     expect(value).toBeGreaterThanOrEqual(0)
     expect(value).toBeLessThan(1)
-    expect(seaRandom(seed, day, 'saltwick', 'salt')).toBe(value)
-    expect(seaRandom(seed, '2026-12-15', 'saltwick', 'salt')).not.toBe(value)
-    expect(seaRandom(seed, day, 'saltwick', 'fish')).not.toBe(value)
-    expect(seaRandom(deriveSeaKey('another-secret-of-the-sea-for-the-tests', 'day-seed'), day, 'saltwick', 'salt')).not.toBe(value)
+    expect(seaRandom(seed, day, 'coral', 'salt')).toBe(value)
+    expect(seaRandom(seed, '2026-12-15', 'coral', 'salt')).not.toBe(value)
+    expect(seaRandom(seed, day, 'coral', 'fish')).not.toBe(value)
+    expect(seaRandom(deriveSeaKey('another-secret-of-the-sea-for-the-tests', 'day-seed'), day, 'coral', 'salt')).not.toBe(value)
   })
 
   it('spreads its numbers over the whole range', () => {
@@ -114,12 +114,12 @@ describe('parseSeaEvent', () => {
   })
 
   it('pins an event, or none', () => {
-    expect(parseSeaEvent('storm:tidemoor', ports)).toEqual({ kind: 'storm', port: 'tidemoor' })
+    expect(parseSeaEvent('storm:reef', ports)).toEqual({ kind: 'storm', port: 'reef' })
     expect(parseSeaEvent(' none ', ports)).toBeNull()
   })
 
   it('refuses a kind or a port that does not exist', () => {
-    for (const value of ['flood:tidemoor', 'storm:atlantis', 'storm', 'storm:tidemoor:x'])
+    for (const value of ['flood:reef', 'storm:atlantis', 'storm', 'storm:reef:x'])
       expect(() => parseSeaEvent(value, ports), value).toThrow(/NUXT_SEA_EVENT/)
   })
 })
@@ -145,10 +145,10 @@ describe('parseSeedDay', () => {
 describe('dayMarket', () => {
   it('prices produced goods low, wanted goods high and the others near their base, by the day', () => {
     for (let i = 0; i < 30; i++) {
-      const market = dayMarket(seed, `day-${i}`, saltwick, null)
+      const market = dayMarket(seed, `day-${i}`, coral, null)
       for (const good of GOOD_IDS) {
         const entry = market[good]
-        const role = saltwick.produces.includes(good) ? 'produced' : saltwick.wants.includes(good) ? 'wanted' : 'other'
+        const role = coral.produces.includes(good) ? 'produced' : coral.wants.includes(good) ? 'wanted' : 'other'
         expect(entry.role).toBe(role)
         expect(entry.normalStock).toBe(NORMAL_STOCK[role])
         const [low, high] = PRICE_BANDS[role]
@@ -159,29 +159,29 @@ describe('dayMarket', () => {
   })
 
   it('gives the same table for the same seed, port and day', () => {
-    expect(dayMarket(seed, day, saltwick, null)).toEqual(dayMarket(seed, day, saltwick, null))
-    expect(dayMarket(seed, day, saltwick, null)).not.toEqual(dayMarket(seed, '2026-12-15', saltwick, null))
+    expect(dayMarket(seed, day, coral, null)).toEqual(dayMarket(seed, day, coral, null))
+    expect(dayMarket(seed, day, coral, null)).not.toEqual(dayMarket(seed, '2026-12-15', coral, null))
   })
 
   it('makes wanted goods dearer still on the day of the port\'s festival, and nothing else', () => {
-    const plain = dayMarket(seed, day, saltwick, null)
-    const festival = dayMarket(seed, day, saltwick, { kind: 'festival', port: 'saltwick' })
+    const plain = dayMarket(seed, day, coral, null)
+    const festival = dayMarket(seed, day, coral, { kind: 'festival', port: 'coral' })
     for (const good of GOOD_IDS) {
       const expected = plain[good].role === 'wanted' ? plain[good].price * FESTIVAL_MARKUP : plain[good].price
       expect(festival[good].price).toBeCloseTo(expected, 1)
     }
-    expect(dayMarket(seed, day, saltwick, { kind: 'festival', port: 'gullhaven' })).toEqual(plain)
-    expect(dayMarket(seed, day, saltwick, { kind: 'storm', port: 'saltwick' })).toEqual(plain)
+    expect(dayMarket(seed, day, coral, { kind: 'festival', port: 'gull' })).toEqual(plain)
+    expect(dayMarket(seed, day, coral, { kind: 'storm', port: 'coral' })).toEqual(plain)
   })
 
   it('starts the day at normal stock', () => {
-    const stock = normalStock(dayMarket(seed, day, saltwick, null))
+    const stock = normalStock(dayMarket(seed, day, coral, null))
     expect(stock).toEqual({ salt: 80, fish: 80, timber: 20, tea: 20, wool: 40, iron: 40 })
   })
 
   it('starts a port without the charter at half the normal stock, at the same prices', () => {
-    const chartered = dayMarket(seed, day, saltwick, null)
-    const founded = dayMarket(seed, day, { ...saltwick, charter: false }, null)
+    const chartered = dayMarket(seed, day, coral, null)
+    const founded = dayMarket(seed, day, { ...coral, charter: false }, null)
     expect(normalStock(founded)).toEqual({ salt: 40, fish: 40, timber: 10, tea: 10, wool: 20, iron: 20 })
     for (const good of GOOD_IDS) {
       expect(founded[good].price).toBe(chartered[good].price)
@@ -261,16 +261,16 @@ describe('restock', () => {
 
 describe('events', () => {
   it('doubles the harbour fee of the port under a storm only', () => {
-    expect(harbourFeeOn(6, 'gullhaven', { kind: 'storm', port: 'gullhaven' })).toBe(12)
-    expect(harbourFeeOn(6, 'gullhaven', { kind: 'storm', port: 'tidemoor' })).toBe(6)
-    expect(harbourFeeOn(6, 'gullhaven', { kind: 'festival', port: 'gullhaven' })).toBe(6)
-    expect(harbourFeeOn(6, 'gullhaven', null)).toBe(6)
+    expect(harbourFeeOn(6, 'gull', { kind: 'storm', port: 'gull' })).toBe(12)
+    expect(harbourFeeOn(6, 'gull', { kind: 'storm', port: 'reef' })).toBe(6)
+    expect(harbourFeeOn(6, 'gull', { kind: 'festival', port: 'gull' })).toBe(6)
+    expect(harbourFeeOn(6, 'gull', null)).toBe(6)
   })
 
   it('blockades the port of a blockade only', () => {
-    expect(isBlockaded('foamwell', { kind: 'blockade', port: 'foamwell' })).toBe(true)
-    expect(isBlockaded('foamwell', { kind: 'blockade', port: 'kelpford' })).toBe(false)
-    expect(isBlockaded('foamwell', { kind: 'storm', port: 'foamwell' })).toBe(false)
-    expect(isBlockaded('foamwell', null)).toBe(false)
+    expect(isBlockaded('foam', { kind: 'blockade', port: 'foam' })).toBe(true)
+    expect(isBlockaded('foam', { kind: 'blockade', port: 'kelp' })).toBe(false)
+    expect(isBlockaded('foam', { kind: 'storm', port: 'foam' })).toBe(false)
+    expect(isBlockaded('foam', null)).toBe(false)
   })
 })

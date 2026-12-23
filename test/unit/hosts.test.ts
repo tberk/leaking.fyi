@@ -39,7 +39,7 @@ describe('rootDomainOf', () => {
 describe('isLoopbackHost', () => {
   it('knows localhost and its subdomains, and nothing that only ends like them', () => {
     expect(isLoopbackHost('localhost')).toBe(true)
-    expect(isLoopbackHost('saltwick.localhost')).toBe(true)
+    expect(isLoopbackHost('coral.localhost')).toBe(true)
     expect(isLoopbackHost('notlocalhost')).toBe(false)
     expect(isLoopbackHost('localhost.leaking.fyi')).toBe(false)
   })
@@ -47,15 +47,15 @@ describe('isLoopbackHost', () => {
 
 describe('originFor', () => {
   it('keeps the scheme and port of the request on a loopback host', () => {
-    expect(originFor(new URL('http://localhost:3000/leaks'), 'saltwick.localhost')).toBe('http://saltwick.localhost:3000')
+    expect(originFor(new URL('http://localhost:3000/leaks'), 'coral.localhost')).toBe('http://coral.localhost:3000')
   })
 
   it('leaves out a default port', () => {
-    expect(originFor(new URL('https://leaking.fyi/'), 'saltwick.leaking.fyi')).toBe('https://saltwick.leaking.fyi')
+    expect(originFor(new URL('https://leaking.fyi/'), 'coral.leaking.fyi')).toBe('https://coral.leaking.fyi')
   })
 
   it('keeps the request\'s scheme in development', () => {
-    expect(originFor(new URL('http://saltwick.leaking.fyi/'), 'leaking.fyi')).toBe('http://leaking.fyi')
+    expect(originFor(new URL('http://coral.leaking.fyi/'), 'leaking.fyi')).toBe('http://leaking.fyi')
   })
 })
 

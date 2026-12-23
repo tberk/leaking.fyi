@@ -70,22 +70,22 @@ describe('a language per port', async () => {
       expect(res.headers['cache-control']).toContain('no-store')
       expect(setCookies(res)).toEqual([])
     }
-    const tidemoor = await fetchWithHost('/', hostOf('tidemoor'), { ...html, 'accept-language': 'de' })
-    expect(langOf(tidemoor.body)).toBe('en')
-    expect(tidemoor.body).toContain(`data-rendered-host="${hostOf('tidemoor')}"`)
+    const reef = await fetchWithHost('/', hostOf('reef'), { ...html, 'accept-language': 'de' })
+    expect(langOf(reef.body)).toBe('en')
+    expect(reef.body).toContain(`data-rendered-host="${hostOf('reef')}"`)
   })
 
   it('keeps the market in English when sailing between built-in ports', async () => {
-    const cookie = await signOn(hostOf('kelpford'))
-    const atTidemoor = await voyage(cookie, 'kelpford', 'tidemoor')
-    const market = await fetchWithHost('/market', hostOf('tidemoor'), { ...html, cookie: atTidemoor })
+    const cookie = await signOn(hostOf('kelp'))
+    const atReef = await voyage(cookie, 'kelp', 'reef')
+    const market = await fetchWithHost('/market', hostOf('reef'), { ...html, cookie: atReef })
     expect(market.status).toBe(200)
     expect(langOf(market.body)).toBe('en')
     for (const key of ['market.kicker', 'tavern.title', 'market.howPricesMove', 'common.voyagesLeft', 'goods.iron'])
       expect(says(market.body, 'en', key), key).toBe(true)
-    expect(says(market.body, 'en', 'market.title', { port: 'Tidemoor' })).toBe(true)
-    const closed = await fetchWithHost('/market', hostOf('kelpford'), { ...html, cookie })
-    expect(says(closed.body, 'en', 'market.closed.elsewhere', { port: 'Tidemoor' })).toBe(true)
+    expect(says(market.body, 'en', 'market.title', { port: 'Reef' })).toBe(true)
+    const closed = await fetchWithHost('/market', hostOf('kelp'), { ...html, cookie })
+    expect(says(closed.body, 'en', 'market.closed.elsewhere', { port: 'Reef' })).toBe(true)
   })
 
   it('renders a founded port\'s pages in the language picked at the harbour office', async () => {
@@ -124,7 +124,7 @@ describe('a language per port', async () => {
   })
 
   it('keeps the ship\'s log in English on every port', async () => {
-    const res = await fetchWithHost('/', hostOf('kelpford'), html)
+    const res = await fetchWithHost('/', hostOf('kelp'), html)
     expect(res.body).toContain('Ship&#39;s log')
   })
 })

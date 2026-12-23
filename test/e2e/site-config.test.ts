@@ -71,7 +71,7 @@ describe('site config per host', async () => {
     })
 
     it('rejects forwarded hosts and protocol lists before generating any XML', async () => {
-      for (const host of [APEX, WWW, hostOf('saltwick'), hostOf('farisle')]) {
+      for (const host of [APEX, WWW, hostOf('coral'), hostOf('isle')]) {
         for (const headers of [{ 'x-forwarded-host': host }, { 'x-forwarded-host': 'elsewhere.example' }, { 'x-forwarded-proto': 'http, https' }]) {
           const denied = await fetchWithHost('/sitemap.xml', host, headers)
           expect(denied.status).toBe(400)
@@ -138,10 +138,10 @@ describe('site config per host', async () => {
     })
 
     it('names the port and its description in the page\'s social card', async () => {
-      const page = (await fetchWithHost('/', hostOf('gullhaven'), html)).body
-      expect(metaOf(page, 'property', 'og:site_name')).toBe('Gullhaven')
-      expect(metaOf(page, 'property', 'og:title')).toBe('Gullhaven')
-      expect(metaOf(page, 'property', 'og:description')).toBe(translator('en')('quay.description', { port: 'Gullhaven' }))
+      const page = (await fetchWithHost('/', hostOf('gull'), html)).body
+      expect(metaOf(page, 'property', 'og:site_name')).toBe('Gull')
+      expect(metaOf(page, 'property', 'og:title')).toBe('Gull')
+      expect(metaOf(page, 'property', 'og:description')).toBe(translator('en')('quay.description', { port: 'Gull' }))
       expect(metaOf(page, 'name', 'twitter:card')).toBe('summary_large_image')
     })
 
@@ -153,15 +153,15 @@ describe('site config per host', async () => {
           expect(readForeignSchemeLink(page, APEX), host).toBeNull()
         }
       }
-      expect((await fetchWithHost('/', APEX, html)).body).toContain(`href="https://${hostOf('saltwick')}/"`)
-      expect((await fetchWithHost('/', hostOf('saltwick'), html)).body).toContain(`href="https://${APEX}/"`)
+      expect((await fetchWithHost('/', APEX, html)).body).toContain(`href="https://${hostOf('coral')}/"`)
+      expect((await fetchWithHost('/', hostOf('coral'), html)).body).toContain(`href="https://${APEX}/"`)
     })
 
     it('is not moved by X-Forwarded-Host, on the apex or on a port', async () => {
       const forged = { ...html, 'x-forwarded-host': 'evil.example' }
       expect(readCanonical((await fetchWithHost('/captains', APEX, forged)).body)).toBe(`https://${APEX}/captains`)
       expect(readCanonical((await fetchWithHost('/found', APEX, forged)).body)).toBe(`https://${APEX}/found`)
-      expect(readCanonical((await fetchWithHost('/market', hostOf('tidemoor'), forged)).body)).toBe(`https://${hostOf('tidemoor')}/market`)
+      expect(readCanonical((await fetchWithHost('/market', hostOf('reef'), forged)).body)).toBe(`https://${hostOf('reef')}/market`)
       expect(readRobotsSitemaps(await (await fetchWithHost('/robots.txt', APEX, { 'x-forwarded-host': 'evil.example' })).body))
         .toEqual(apexSitemaps)
     })
@@ -178,7 +178,7 @@ describe('site config per host', async () => {
 
     it('are kept off the pages that are for one captain or harbour master', async () => {
       for (const path of ['/market', '/dashboard']) {
-        const res = await fetchWithHost(path, hostOf('saltwick'), html)
+        const res = await fetchWithHost(path, hostOf('coral'), html)
         expect(String(res.headers['x-robots-tag']), path).toMatch(/^noindex/)
         expect(metaOf(res.body, 'name', 'robots'), path).toMatch(/^noindex/)
       }
@@ -210,7 +210,7 @@ describe('site config per host', async () => {
     })
 
     it('is a 1200 × 600 PNG, the second request answered from the image cache', async () => {
-      const host = hostOf('kelpford')
+      const host = hostOf('kelp')
       const { path } = await imageOf(host)
       const first = await fetchWithHost(path, host)
       expect(first.status).toBe(200)
@@ -222,14 +222,14 @@ describe('site config per host', async () => {
     })
 
     it('is drawn from the site config of the host it is requested on, cached apart per host', async () => {
-      const { path } = await imageOf(hostOf('brinmouth'))
-      const own = await fetchWithHost(path, hostOf('brinmouth'))
-      const other = await fetchWithHost(path, hostOf('foamwell'))
+      const { path } = await imageOf(hostOf('pearl'))
+      const own = await fetchWithHost(path, hostOf('pearl'))
+      const other = await fetchWithHost(path, hostOf('foam'))
       expect(other.status).toBe(200)
       expect(other.headers['x-og-cache']).toBe('MISS')
       expect(other.bytes.equals(own.bytes)).toBe(false)
-      const foamwell = await imageOf(hostOf('foamwell'))
-      const local = await fetchWithHost(foamwell.path, hostOf('foamwell'))
+      const foam = await imageOf(hostOf('foam'))
+      const local = await fetchWithHost(foam.path, hostOf('foam'))
       expect(other.bytes.equals(local.bytes)).toBe(true)
     })
 
@@ -267,7 +267,7 @@ describe('site config per host', async () => {
       expect(String(res.headers['x-robots-tag'])).toMatch(/^noindex/)
       expect(metaOf(res.body, 'name', 'robots')).toMatch(/^noindex/)
       // A seeded port next to it is still indexable.
-      expect(disallowsAll(await robotsOf(hostOf('saltwick')))).toBe(false)
+      expect(disallowsAll(await robotsOf(hostOf('coral')))).toBe(false)
     })
 
     it('has a sitemap, a canonical URL and a social image of its own host', async () => {

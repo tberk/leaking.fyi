@@ -30,16 +30,16 @@ afterEach(() => {
 })
 
 function signOn(name: string, at: Date = now) {
-  return createCaptain(db, { name, port: 'saltwick', now: at }).id
+  return createCaptain(db, { name, port: 'coral', now: at }).id
 }
 
 function buy(captain: string, total: number, at: Date) {
-  const result = makeTrade(db, portLedger(db, 'saltwick'), { captain, good: 'salt', side: 'buy', units: 1, total, now: at })
+  const result = makeTrade(db, portLedger(db, 'coral'), { captain, good: 'salt', side: 'buy', units: 1, total, now: at })
   expect(result.ok).toBe(true)
 }
 
 function sail(captain: string, at: Date) {
-  const result = setSail(db, { captain, from: 'saltwick', to: 'gullhaven', now: at })
+  const result = setSail(db, { captain, from: 'coral', to: 'gull', now: at })
   expect(result.ok).toBe(true)
   return result
 }
@@ -81,7 +81,7 @@ describe('sailing and trading put a captain on the table', () => {
   it('moves the time with the harbour fee on docking', () => {
     const captain = signOn('Salty Gull')
     const { ticket } = sail(captain, later(5)) as { ticket: string }
-    expect(dockShip(db, { captain, ticket, from: 'saltwick', to: 'gullhaven', fee: 6, now: later(6) }).ok).toBe(true)
+    expect(dockShip(db, { captain, ticket, from: 'coral', to: 'gull', fee: 6, now: later(6) }).ok).toBe(true)
     expect(captainsTable(db, '2026-12-14').entries).toEqual([{ rank: 1, name: 'Salty Gull', coins: 94, at: later(6).toISOString() }])
   })
 
@@ -185,7 +185,7 @@ describe('rollOver', () => {
     const captain = signOn('Salty Gull')
     sail(captain, later(1))
     rollOver(db, tomorrow)
-    expect(findCaptain(db, captain)).toMatchObject({ port: null, departedFrom: 'saltwick', boundFor: 'gullhaven', voyages: 0 })
+    expect(findCaptain(db, captain)).toMatchObject({ port: null, departedFrom: 'coral', boundFor: 'gull', voyages: 0 })
   })
 
   it('changes nothing when run again on the same day', () => {

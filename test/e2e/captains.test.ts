@@ -17,8 +17,8 @@ const migrations = readMigrationFiles({
   migrationsFolder: fileURLToPath(new URL('../../server/database/migrations', import.meta.url)),
 })
 
-const saltwick = 'saltwick.leaking.fyi'
-const gullhaven = 'gullhaven.leaking.fyi'
+const coral = 'coral.leaking.fyi'
+const gull = 'gull.leaking.fyi'
 const json = { 'content-type': 'application/json' }
 
 function setCookies(res: HostResponse): string[] {
@@ -48,7 +48,7 @@ describe('captains', async () => {
 
   describe('signing on', () => {
     it('shows no captain on a port where nobody signed on, and sets no cookie', async () => {
-      const { res, captain } = await captainAt(saltwick)
+      const { res, captain } = await captainAt(coral)
       expect(res.status).toBe(200)
       expect(captain).toBeNull()
       expect(res.headers['cache-control']).toBe('no-store')
@@ -56,7 +56,7 @@ describe('captains', async () => {
     })
 
     it('signs a captain on, docked at the port, with a host-only __Host- cookie', async () => {
-      const res = await signOn(saltwick, 'Salty Gull')
+      const res = await signOn(coral, 'Salty Gull')
       expect(res.status).toBe(201)
       expect(res.headers['cache-control']).toBe('no-store')
       expect(JSON.parse(res.body)).toEqual({
@@ -65,7 +65,7 @@ describe('captains', async () => {
           coins: 100,
           hold: {},
           holdSize: 20,
-          port: 'saltwick',
+          port: 'coral',
           voyage: null,
           voyages: 0,
           voyagesPerDay: 12,
@@ -81,12 +81,12 @@ describe('captains', async () => {
     })
 
     it('knows the captain by the cookie on the host that set it, and nowhere else', async () => {
-      const cookie = cookieOf(await signOn(saltwick, 'Wily Otter'))
+      const cookie = cookieOf(await signOn(coral, 'Wily Otter'))
 
-      expect((await captainAt(saltwick, cookie)).captain).toMatchObject({ name: 'Wily Otter', port: 'saltwick' })
+      expect((await captainAt(coral, cookie)).captain).toMatchObject({ name: 'Wily Otter', port: 'coral' })
 
       // A browser never sends the cookie elsewhere; a copied one is refused.
-      for (const port of seededPorts.filter(port => port.id !== 'saltwick')) {
+      for (const port of seededPorts.filter(port => port.id !== 'coral')) {
         const { res, captain } = await captainAt(hostOf(port.id), cookie)
         expect(captain).toBeNull()
         expect(setCookies(res), port.id).toEqual(['__Host-captain=; Max-Age=0; Path=/; HttpOnly; Secure; SameSite=Lax'])
@@ -95,9 +95,9 @@ describe('captains', async () => {
     })
 
     it('never puts the captain in the public quay', async () => {
-      const cookie = cookieOf(await signOn(saltwick, 'Mossy Walrus'))
+      const cookie = cookieOf(await signOn(coral, 'Mossy Walrus'))
       for (let i = 0; i < 2; i++) {
-        const res = await fetchWithHost('/', saltwick, { cookie })
+        const res = await fetchWithHost('/', coral, { cookie })
         expect(res.status).toBe(200)
         expect(res.body).not.toContain('Mossy Walrus')
         expect(setCookies(res)).toEqual([])
@@ -105,17 +105,17 @@ describe('captains', async () => {
     })
 
     it('refuses a second captain from a browser that has one here', async () => {
-      const cookie = cookieOf(await signOn(saltwick, 'Steady Tern'))
-      const res = await signOn(saltwick, 'Steady Heron', { cookie })
+      const cookie = cookieOf(await signOn(coral, 'Steady Tern'))
+      const res = await signOn(coral, 'Steady Heron', { cookie })
       expect(res.status).toBe(409)
       expect(setCookies(res)).toEqual([])
     })
 
     it('signs a separate captain on at another port, which knows nothing of the first', async () => {
-      const first = cookieOf(await signOn(saltwick, 'Gusty Puffin'))
-      const second = cookieOf(await signOn(gullhaven, 'Gusty Plover'))
-      expect((await captainAt(saltwick, first)).captain?.name).toBe('Gusty Puffin')
-      expect((await captainAt(gullhaven, second)).captain).toMatchObject({ name: 'Gusty Plover', port: 'gullhaven' })
+      const first = cookieOf(await signOn(coral, 'Gusty Puffin'))
+      const second = cookieOf(await signOn(gull, 'Gusty Plover'))
+      expect((await captainAt(coral, first)).captain?.name).toBe('Gusty Puffin')
+      expect((await captainAt(gull, second)).captain).toMatchObject({ name: 'Gusty Plover', port: 'gull' })
     })
 
     it.each([
@@ -125,7 +125,7 @@ describe('captains', async () => {
       ['no name', {}],
       ['a name that is no string', { name: 42 }],
     ])('refuses %s, and keeps nothing', async (_, body) => {
-      const res = await fetchWithHost('/api/captain', saltwick, json, { method: 'POST', body: JSON.stringify(body) })
+      const res = await fetchWithHost('/api/captain', coral, json, { method: 'POST', body: JSON.stringify(body) })
       expect(res.status).toBe(400)
       expect(setCookies(res)).toEqual([])
       expect(res.body).not.toContain('Haddock')
@@ -134,10 +134,10 @@ describe('captains', async () => {
 
     it('refuses oversized or unbounded writes before reading JSON', async () => {
       const body = JSON.stringify({ name: 'Salty Gull', padding: 'x'.repeat(8192) })
-      const large = await fetchWithHost('/api/captain', saltwick, json, { method: 'POST', body })
+      const large = await fetchWithHost('/api/captain', coral, json, { method: 'POST', body })
       expect(large.status).toBe(413)
       expect(large.headers['set-cookie']).toBeUndefined()
-      const stream = await fetchWithHost('/api/captain', gullhaven, { ...json, 'transfer-encoding': 'chunked' }, {
+      const stream = await fetchWithHost('/api/captain', gull, { ...json, 'transfer-encoding': 'chunked' }, {
         method: 'POST', body: JSON.stringify({ name: 'Salty Gull' }),
       })
       expect(stream.status).toBe(411)
@@ -145,17 +145,17 @@ describe('captains', async () => {
     })
 
     it('refuses a body that is no JSON', async () => {
-      const res = await fetchWithHost('/api/captain', saltwick, json, { method: 'POST', body: '{"name":' })
+      const res = await fetchWithHost('/api/captain', coral, json, { method: 'POST', body: '{"name":' })
       expect(res.status).toBe(400)
     })
 
     it('refuses a sign-on sent by a page of another port', async () => {
-      const res = await signOn(saltwick, 'Plucky Seal', { origin: `https://${gullhaven}` })
+      const res = await signOn(coral, 'Plucky Seal', { origin: `https://${gull}` })
       expect(res.status).toBe(403)
       expect(setCookies(res)).toEqual([])
-      for (const origin of [`http://${saltwick}`, `https://${saltwick}:4000`, 'null'])
-        expect((await signOn(saltwick, 'Plucky Seal', { origin })).status).toBe(403)
-      expect((await signOn(saltwick, 'Plucky Seal', { origin: `https://${saltwick}` })).status).toBe(201)
+      for (const origin of [`http://${coral}`, `https://${coral}:4000`, 'null'])
+        expect((await signOn(coral, 'Plucky Seal', { origin })).status).toBe(403)
+      expect((await signOn(coral, 'Plucky Seal', { origin: `https://${coral}` })).status).toBe(201)
     })
 
     it('signs nobody on at the apex', async () => {
@@ -176,69 +176,69 @@ describe('captains', async () => {
     }
 
     it('is read only under its __Host- name on the hosts of the sea', async () => {
-      const cookie = cookieOf(await signOn(saltwick, 'Tidy Sprat'))
+      const cookie = cookieOf(await signOn(coral, 'Tidy Sprat'))
       // The same value under the plain name, as another subdomain could set it.
       const tossed = cookie.replace(/^__Host-captain=/, 'captain=')
-      expect((await captainAt(saltwick, tossed)).captain).toBeNull()
+      expect((await captainAt(coral, tossed)).captain).toBeNull()
     })
 
     it('refuses a cookie whose signature does not hold', async () => {
-      const cookie = cookieOf(await signOn(saltwick, 'Wary Kelp'))
+      const cookie = cookieOf(await signOn(coral, 'Wary Kelp'))
       const tampered = `${cookie.slice(0, -2)}${cookie.endsWith('AA') ? 'BB' : 'AA'}`
-      const { res, captain } = await captainAt(saltwick, tampered)
+      const { res, captain } = await captainAt(coral, tampered)
       expect(captain).toBeNull()
       expect(setCookies(res)[0]).toMatch(/^__Host-captain=; Max-Age=0/)
     })
 
     it('refuses a cookie signed with another secret', async () => {
-      const cookie = cookieOf(await signOn(saltwick, 'Keen Eel'))
+      const cookie = cookieOf(await signOn(coral, 'Keen Eel'))
       const claims = await claimsOf(cookie)
-      const forged = signCaptainToken({ captain: claims.captain, port: 'saltwick', host: saltwick, issuedAt: claims.issuedAt }, deriveSessionKey('another-secret-of-the-sea-for-a-forger'))
-      expect((await captainAt(saltwick, `__Host-captain=${forged}`)).captain).toBeNull()
+      const forged = signCaptainToken({ captain: claims.captain, port: 'coral', host: coral, issuedAt: claims.issuedAt }, deriveSessionKey('another-secret-of-the-sea-for-a-forger'))
+      expect((await captainAt(coral, `__Host-captain=${forged}`)).captain).toBeNull()
     })
 
     it('issues the cookie again once it is a day old', async () => {
-      const cookie = cookieOf(await signOn(saltwick, 'Honest Reef'))
+      const cookie = cookieOf(await signOn(coral, 'Honest Reef'))
       const claims = await claimsOf(cookie)
-      const fresh = await captainAt(saltwick, cookie)
+      const fresh = await captainAt(coral, cookie)
       expect(setCookies(fresh.res)).toEqual([])
 
-      const dayOld = signCaptainToken({ captain: claims.captain, port: 'saltwick', host: saltwick, issuedAt: claims.issuedAt - 24 * 60 * 60 }, key)
-      const old = await captainAt(saltwick, `__Host-captain=${dayOld}`)
+      const dayOld = signCaptainToken({ captain: claims.captain, port: 'coral', host: coral, issuedAt: claims.issuedAt - 24 * 60 * 60 }, key)
+      const old = await captainAt(coral, `__Host-captain=${dayOld}`)
       expect(old.captain?.name).toBe('Honest Reef')
       expect(setCookies(old.res)).toHaveLength(1)
       expect((await claimsOf(cookieOf(old.res))).issuedAt).toBeGreaterThanOrEqual(claims.issuedAt)
     })
 
     it('refuses a cookie that names another host than the one it is sent to', async () => {
-      const cookie = cookieOf(await signOn(saltwick, 'Lucky Mast'))
+      const cookie = cookieOf(await signOn(coral, 'Lucky Mast'))
       const claims = await claimsOf(cookie)
-      const elsewhere = signCaptainToken({ captain: claims.captain, port: 'saltwick', host: gullhaven, issuedAt: claims.issuedAt }, key)
-      expect((await captainAt(saltwick, `__Host-captain=${elsewhere}`)).captain).toBeNull()
+      const elsewhere = signCaptainToken({ captain: claims.captain, port: 'coral', host: gull, issuedAt: claims.issuedAt }, key)
+      expect((await captainAt(coral, `__Host-captain=${elsewhere}`)).captain).toBeNull()
     })
   })
 
   describe('leaving the sea', () => {
     it('removes the captain and the cookie, for good', async () => {
-      const cookie = cookieOf(await signOn(saltwick, 'Young Gannet'))
-      const res = await fetchWithHost('/api/captain', saltwick, { cookie }, { method: 'DELETE' })
+      const cookie = cookieOf(await signOn(coral, 'Young Gannet'))
+      const res = await fetchWithHost('/api/captain', coral, { cookie }, { method: 'DELETE' })
       expect(res.status).toBe(204)
       expect(setCookies(res)).toEqual(['__Host-captain=; Max-Age=0; Path=/; HttpOnly; Secure; SameSite=Lax'])
 
-      const after = await captainAt(saltwick, cookie)
+      const after = await captainAt(coral, cookie)
       expect(after.captain).toBeNull()
       expect(setCookies(after.res)[0]).toMatch(/^__Host-captain=; Max-Age=0/)
     })
 
     it('has nobody to remove without a captain', async () => {
-      expect((await fetchWithHost('/api/captain', saltwick, {}, { method: 'DELETE' })).status).toBe(404)
+      expect((await fetchWithHost('/api/captain', coral, {}, { method: 'DELETE' })).status).toBe(404)
     })
 
     it('refuses a request sent by a page of another port', async () => {
-      const cookie = cookieOf(await signOn(saltwick, 'Merry Hull'))
-      const res = await fetchWithHost('/api/captain', saltwick, { cookie, origin: `https://${gullhaven}` }, { method: 'DELETE' })
+      const cookie = cookieOf(await signOn(coral, 'Merry Hull'))
+      const res = await fetchWithHost('/api/captain', coral, { cookie, origin: `https://${gull}` }, { method: 'DELETE' })
       expect(res.status).toBe(403)
-      expect((await captainAt(saltwick, cookie)).captain?.name).toBe('Merry Hull')
+      expect((await captainAt(coral, cookie)).captain?.name).toBe('Merry Hull')
     })
   })
 })
@@ -264,7 +264,7 @@ describe('the database file', async () => {
   })
 
   it('keeps the captain who signs on, and nothing of them but the name and the ship', async () => {
-    expect((await signOn(saltwick, 'Ashen Rudder')).status).toBe(201)
+    expect((await signOn(coral, 'Ashen Rudder')).status).toBe(201)
     const db = new Database(path, { readonly: true })
     try {
       const rows = db.prepare('select * from captains').all() as Record<string, unknown>[]
@@ -285,7 +285,7 @@ describe('the database file', async () => {
         'ticket',
         'voyages',
       ])
-      expect(rows[0]).toMatchObject({ name: 'Ashen Rudder', coins: 100, hold: '{}', port: 'saltwick', sailed_from: null, voyages: 0, ticket: null, scored_at: null })
+      expect(rows[0]).toMatchObject({ name: 'Ashen Rudder', coins: 100, hold: '{}', port: 'coral', sailed_from: null, voyages: 0, ticket: null, scored_at: null })
     }
     finally {
       db.close()

@@ -18,7 +18,7 @@ let captain: string
 
 beforeEach(() => {
   db = openDatabase(':memory:', migrations)
-  captain = createCaptain(db, { name: 'Salty Gull', port: 'saltwick', now }).id
+  captain = createCaptain(db, { name: 'Salty Gull', port: 'coral', now }).id
 })
 
 afterEach(() => {
@@ -45,72 +45,72 @@ function voyage(from: string, to: string, at = now) {
 
 describe('setSail', () => {
   it('puts the ship at sea, counts the voyage and keeps the ticket', () => {
-    const result = sail('saltwick', 'gullhaven')
+    const result = sail('coral', 'gull')
     expect(result).toMatchObject({ ok: true, reissued: false })
     if (!result.ok)
       return
     expect(result.ticket).toMatch(/^[\da-f-]{36}$/)
     const row = findCaptain(db, captain)!
-    expect(row).toMatchObject({ port: null, departedFrom: 'saltwick', boundFor: 'gullhaven', ticket: result.ticket, voyages: 1 })
-    expect(toCaptain(row)).toMatchObject({ port: null, voyage: { from: 'saltwick', to: 'gullhaven' }, voyages: 1 })
+    expect(row).toMatchObject({ port: null, departedFrom: 'coral', boundFor: 'gull', ticket: result.ticket, voyages: 1 })
+    expect(toCaptain(row)).toMatchObject({ port: null, voyage: { from: 'coral', to: 'gull' }, voyages: 1 })
   })
 
   it('refuses a ship that lies at another port', () => {
-    expect(sail('gullhaven', 'tidemoor')).toMatchObject({ ok: false, reason: 'elsewhere' })
-    expect(findCaptain(db, captain)).toMatchObject({ port: 'saltwick', voyages: 0, ticket: null })
+    expect(sail('gull', 'reef')).toMatchObject({ ok: false, reason: 'elsewhere' })
+    expect(findCaptain(db, captain)).toMatchObject({ port: 'coral', voyages: 0, ticket: null })
   })
 
   it('refuses a second voyage while the ship is at sea, from either end', () => {
-    sail('saltwick', 'gullhaven')
-    expect(sail('saltwick', 'tidemoor')).toMatchObject({ ok: false, reason: 'at-sea' })
-    expect(sail('gullhaven', 'saltwick')).toMatchObject({ ok: false, reason: 'at-sea' })
-    expect(sail('tidemoor', 'gullhaven')).toMatchObject({ ok: false, reason: 'at-sea' })
-    expect(findCaptain(db, captain)).toMatchObject({ boundFor: 'gullhaven', voyages: 1 })
+    sail('coral', 'gull')
+    expect(sail('coral', 'reef')).toMatchObject({ ok: false, reason: 'at-sea' })
+    expect(sail('gull', 'coral')).toMatchObject({ ok: false, reason: 'at-sea' })
+    expect(sail('reef', 'gull')).toMatchObject({ ok: false, reason: 'at-sea' })
+    expect(findCaptain(db, captain)).toMatchObject({ boundFor: 'gull', voyages: 1 })
   })
 
   it('issues a new ticket for the voyage under way without counting another, and the old one stops docking', () => {
-    const first = sail('saltwick', 'gullhaven')
-    const second = sail('saltwick', 'gullhaven', later(2))
+    const first = sail('coral', 'gull')
+    const second = sail('coral', 'gull', later(2))
     expect(second).toMatchObject({ ok: true, reissued: true })
     if (!first.ok || !second.ok)
       return
     expect(second.ticket).not.toBe(first.ticket)
     expect(findCaptain(db, captain)).toMatchObject({ ticket: second.ticket, voyages: 1 })
-    expect(dockWith(first.ticket, 'saltwick', 'gullhaven')).toEqual({ ok: false, reason: 'used' })
-    expect(dockWith(second.ticket, 'saltwick', 'gullhaven').ok).toBe(true)
+    expect(dockWith(first.ticket, 'coral', 'gull')).toEqual({ ok: false, reason: 'used' })
+    expect(dockWith(second.ticket, 'coral', 'gull').ok).toBe(true)
   })
 
   it('refuses the 13th voyage of a day', () => {
     for (let i = 0; i < 12; i++)
-      voyage(i % 2 ? 'gullhaven' : 'saltwick', i % 2 ? 'saltwick' : 'gullhaven')
-    expect(findCaptain(db, captain)).toMatchObject({ port: 'saltwick', voyages: 12 })
-    expect(sail('saltwick', 'gullhaven')).toMatchObject({ ok: false, reason: 'no-voyages' })
-    expect(findCaptain(db, captain)).toMatchObject({ port: 'saltwick', voyages: 12, ticket: null })
+      voyage(i % 2 ? 'gull' : 'coral', i % 2 ? 'coral' : 'gull')
+    expect(findCaptain(db, captain)).toMatchObject({ port: 'coral', voyages: 12 })
+    expect(sail('coral', 'gull')).toMatchObject({ ok: false, reason: 'no-voyages' })
+    expect(findCaptain(db, captain)).toMatchObject({ port: 'coral', voyages: 12, ticket: null })
   })
 
   it('gives every voyage back at midnight UTC', () => {
     for (let i = 0; i < 12; i++)
-      voyage(i % 2 ? 'gullhaven' : 'saltwick', i % 2 ? 'saltwick' : 'gullhaven')
+      voyage(i % 2 ? 'gull' : 'coral', i % 2 ? 'coral' : 'gull')
     const midnight = new Date('2026-12-14T00:00:00.000Z')
-    expect(sail('saltwick', 'gullhaven', new Date(midnight.getTime() - 1))).toMatchObject({ ok: false, reason: 'no-voyages' })
-    expect(sail('saltwick', 'gullhaven', midnight)).toMatchObject({ ok: true, reissued: false })
+    expect(sail('coral', 'gull', new Date(midnight.getTime() - 1))).toMatchObject({ ok: false, reason: 'no-voyages' })
+    expect(sail('coral', 'gull', midnight)).toMatchObject({ ok: true, reissued: false })
     expect(findCaptain(db, captain)).toMatchObject({ day: '2026-12-14', voyages: 1, coins: 100 })
   })
 
   it('refuses a captain who no longer exists', () => {
-    expect(setSail(db, { captain: 'nobody', from: 'saltwick', to: 'gullhaven', now })).toEqual({ ok: false, reason: 'no-captain' })
+    expect(setSail(db, { captain: 'nobody', from: 'coral', to: 'gull', now })).toEqual({ ok: false, reason: 'no-captain' })
   })
 })
 
 describe('dockShip', () => {
   it('docks the ship, charges the fee and clears the voyage', () => {
-    const result = sail('saltwick', 'gullhaven')
+    const result = sail('coral', 'gull')
     if (!result.ok)
       throw new Error(result.reason)
-    const docked = dockWith(result.ticket, 'saltwick', 'gullhaven', 6, later(1))
+    const docked = dockWith(result.ticket, 'coral', 'gull', 6, later(1))
     expect(docked).toMatchObject({ ok: true, fee: 6 })
     expect(findCaptain(db, captain)).toMatchObject({
-      port: 'gullhaven',
+      port: 'gull',
       departedFrom: null,
       boundFor: null,
       ticket: null,
@@ -121,48 +121,48 @@ describe('dockShip', () => {
   })
 
   it('docks a ticket once', () => {
-    const result = sail('saltwick', 'gullhaven')
+    const result = sail('coral', 'gull')
     if (!result.ok)
       throw new Error(result.reason)
-    expect(dockWith(result.ticket, 'saltwick', 'gullhaven').ok).toBe(true)
-    expect(dockWith(result.ticket, 'saltwick', 'gullhaven')).toEqual({ ok: false, reason: 'used' })
-    expect(findCaptain(db, captain)).toMatchObject({ port: 'gullhaven', coins: 94 })
+    expect(dockWith(result.ticket, 'coral', 'gull').ok).toBe(true)
+    expect(dockWith(result.ticket, 'coral', 'gull')).toEqual({ ok: false, reason: 'used' })
+    expect(findCaptain(db, captain)).toMatchObject({ port: 'gull', coins: 94 })
   })
 
   it('refuses a ticket for another voyage than the one under way', () => {
-    const result = sail('saltwick', 'gullhaven')
+    const result = sail('coral', 'gull')
     if (!result.ok)
       throw new Error(result.reason)
-    expect(dockWith(result.ticket, 'saltwick', 'tidemoor')).toEqual({ ok: false, reason: 'used' })
-    expect(dockWith(result.ticket, 'tidemoor', 'gullhaven')).toEqual({ ok: false, reason: 'used' })
-    expect(dockWith('another-ticket', 'saltwick', 'gullhaven')).toEqual({ ok: false, reason: 'used' })
-    expect(findCaptain(db, captain)).toMatchObject({ port: null, boundFor: 'gullhaven' })
+    expect(dockWith(result.ticket, 'coral', 'reef')).toEqual({ ok: false, reason: 'used' })
+    expect(dockWith(result.ticket, 'reef', 'gull')).toEqual({ ok: false, reason: 'used' })
+    expect(dockWith('another-ticket', 'coral', 'gull')).toEqual({ ok: false, reason: 'used' })
+    expect(findCaptain(db, captain)).toMatchObject({ port: null, boundFor: 'gull' })
   })
 
   it('refuses any ticket while the ship is docked', () => {
-    expect(dockWith('a-ticket', 'saltwick', 'gullhaven')).toEqual({ ok: false, reason: 'used' })
+    expect(dockWith('a-ticket', 'coral', 'gull')).toEqual({ ok: false, reason: 'used' })
   })
 
   it('takes what a captain has when they cannot pay the whole fee', () => {
-    const result = sail('saltwick', 'gullhaven')
+    const result = sail('coral', 'gull')
     if (!result.ok)
       throw new Error(result.reason)
     db.$client.prepare('update captains set coins = 4 where id = ?').run(captain)
-    expect(dockWith(result.ticket, 'saltwick', 'gullhaven', 6)).toMatchObject({ ok: true, fee: 4 })
-    expect(findCaptain(db, captain)).toMatchObject({ port: 'gullhaven', coins: 0 })
+    expect(dockWith(result.ticket, 'coral', 'gull', 6)).toMatchObject({ ok: true, fee: 4 })
+    expect(findCaptain(db, captain)).toMatchObject({ port: 'gull', coins: 0 })
   })
 
   it('starts the new day before charging a ship that docks after midnight', () => {
-    const result = sail('saltwick', 'gullhaven', new Date('2026-12-13T23:59:30.000Z'))
+    const result = sail('coral', 'gull', new Date('2026-12-13T23:59:30.000Z'))
     if (!result.ok)
       throw new Error(result.reason)
     db.$client.prepare('update captains set coins = 50 where id = ?').run(captain)
-    expect(dockWith(result.ticket, 'saltwick', 'gullhaven', 6, new Date('2026-12-14T00:00:10.000Z')).ok).toBe(true)
-    expect(findCaptain(db, captain)).toMatchObject({ day: '2026-12-14', port: 'gullhaven', coins: 94, voyages: 0 })
+    expect(dockWith(result.ticket, 'coral', 'gull', 6, new Date('2026-12-14T00:00:10.000Z')).ok).toBe(true)
+    expect(findCaptain(db, captain)).toMatchObject({ day: '2026-12-14', port: 'gull', coins: 94, voyages: 0 })
   })
 
   it('refuses a ticket of a captain who has left the sea', () => {
-    expect(dockShip(db, { captain: 'nobody', ticket: 't', from: 'saltwick', to: 'gullhaven', fee: 6, now })).toEqual({ ok: false, reason: 'no-captain' })
+    expect(dockShip(db, { captain: 'nobody', ticket: 't', from: 'coral', to: 'gull', fee: 6, now })).toEqual({ ok: false, reason: 'no-captain' })
   })
 })
 
@@ -173,10 +173,10 @@ describe('turnCaptainDay', () => {
   })
 
   it('starts a new day with the day\'s coins, an empty hold and every voyage, where the ship is', () => {
-    voyage('saltwick', 'gullhaven')
+    voyage('coral', 'gull')
     db.$client.prepare('update captains set hold = ? where id = ?').run(JSON.stringify({ salt: 3 }), captain)
     const turned = turnCaptainDay(db, findCaptain(db, captain)!, new Date('2026-12-14T00:00:00.000Z'))
-    expect(turned).toMatchObject({ day: '2026-12-14', coins: 100, hold: {}, voyages: 0, port: 'gullhaven' })
+    expect(turned).toMatchObject({ day: '2026-12-14', coins: 100, hold: {}, voyages: 0, port: 'gull' })
     expect(findCaptain(db, captain)).toEqual(turned)
   })
 })

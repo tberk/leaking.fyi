@@ -12,13 +12,13 @@ test('keeps the log and sign-on reachable by keyboard', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 640 })
   await page.route('**/api/leaks', route => route.fulfill({
     json: {
-      host: 'gullhaven.localhost',
-      port: 'gullhaven',
+      host: 'gull.localhost',
+      port: 'gull',
       checkedAt: '2026-12-01T12:00:00.000Z',
       checks: ['cache', 'payload', 'cookie', 'ledger', 'sitemap', 'image'].map(id => ({ id, status: 'pass', detail: 'Passed.' })),
     },
   }))
-  await page.goto(`http://gullhaven.localhost:${port}/`)
+  await page.goto(`http://gull.localhost:${port}/`)
   const t = translator('en')
   const name = (await page.getByTestId('captain-offer').innerText()).trim()
   const signOn = page.getByRole('button', { name: t('captain.signOn.action', { captain: name }) })
@@ -64,7 +64,7 @@ test('keeps the log and sign-on reachable by keyboard', async ({ page }) => {
   await sail.press('Enter')
   await expect(page.getByRole('heading', { name: t('captain.destinations') })).toBeFocused()
   // Sign-on starts the directory request. The heading can receive focus while the list loads.
-  const destination = page.getByRole('button', { name: t('captain.sailTo', { port: 'Saltwick' }) })
+  const destination = page.getByRole('button', { name: t('captain.sailTo', { port: 'Coral' }) })
   await expect(destination).toBeEnabled()
   await page.keyboard.press('Tab')
   await expectVisibleFocus(destination)

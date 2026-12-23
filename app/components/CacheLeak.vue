@@ -20,7 +20,7 @@ const columns = [
       </h2>
       <p class="mt-3 max-w-lg text-muted lg:text-lg">
         Two test apps, separate from this site, cache <code>/</code> for 60 seconds.
-        Saltwick visits first. In plain Nuxt, every other host then gets Saltwick’s page.
+        Coral visits first. In plain Nuxt, every other host then gets Coral’s page.
       </p>
       <p class="mt-3 max-w-lg text-muted">
         By default, Nitro’s route cache ignores the hostname.

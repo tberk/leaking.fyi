@@ -11,7 +11,7 @@ import { setupApp } from './setup'
 import { APEX, foundPort } from './harbour'
 import { captainAt, hostOf, json, refusalOf, requestTicket, setCookies, signOn, voyage } from './sea'
 
-const hosts = ['leaking.fyi', 'www.leaking.fyi', 'harbourmaster.leaking.fyi', ...seededPorts.map(port => hostOf(port.id)), 'farisle.leaking.fyi']
+const hosts = ['leaking.fyi', 'www.leaking.fyi', 'harbourmaster.leaking.fyi', ...seededPorts.map(port => hostOf(port.id)), 'isle.leaking.fyi']
 
 function statuses(report: HostLeakReport) {
   return Object.fromEntries(report.checks.map(check => [check.id, check.status]))
@@ -50,7 +50,7 @@ describe('the leak report', async () => {
   await setupApp({ runtimeConfig: { database: { path } } })
   afterAll(() => rmSync(dir, { recursive: true, force: true }))
 
-  it.each(['leaking.fyi', 'harbourmaster.leaking.fyi', hostOf('saltwick'), hostOf('gullhaven')])('passes on %s', async (host) => {
+  it.each(['leaking.fyi', 'harbourmaster.leaking.fyi', hostOf('coral'), hostOf('gull')])('passes on %s', async (host) => {
     const res = await fetchWithHost('/api/leaks', host)
     expect(res.status).toBe(200)
     expect(res.headers['cache-control']).toBe('no-store')
@@ -77,7 +77,7 @@ describe('the leak report', async () => {
   })
 
   it('omits a retired owner from later cookie samples during a sea-wide run', async () => {
-    const port = await foundPort({ name: 'mistholm' })
+    const port = await foundPort({ name: 'mistmoor' })
     const startedAt = Date.now()
     // Pause the first cross-host lookup after resolution, then close the port
     // before the next host draws its sample from the run's initial directory.
@@ -95,7 +95,7 @@ describe('the leak report', async () => {
     const { latest } = JSON.parse((await fetchWithHost('/api/leaks/sea', APEX)).body) as SeaLeakSummary
     expect(latest!.source).toBe('scheduled')
     expect(Date.parse(latest!.startedAt)).toBeGreaterThanOrEqual(startedAt - 1000)
-    const sample = latest!.hosts.find(report => report.host === hostOf('gullhaven'))!.checks.find(check => check.id === 'cookie')!
+    const sample = latest!.hosts.find(report => report.host === hostOf('gull'))!.checks.find(check => check.id === 'cookie')!
     expect(sample.status, sample.detail).toBe('pass')
     expect(sample.detail).not.toContain(port.host)
     expect(latest!.hosts.map(report => report.host)).not.toContain(port.host)
@@ -104,9 +104,9 @@ describe('the leak report', async () => {
 
   it.each(['closed', 'abandoned'])('moves only the visitor when a port with a probe signed on is %s', async (reason) => {
     const port = await foundPort()
-    const saltwick = hostOf('saltwick')
-    const visitor = await signOn(saltwick)
-    const cookie = await voyage(visitor, 'saltwick', port.id)
+    const coral = hostOf('coral')
+    const visitor = await signOn(coral)
+    const cookie = await voyage(visitor, 'coral', port.id)
     const db = new Database(path)
     try {
       const captains = db.prepare('SELECT id FROM captains ORDER BY id')
@@ -116,7 +116,7 @@ describe('the leak report', async () => {
       try {
         await fetchWithHost('/__test/probe/wait', APEX)
         expect(captains.all()).toHaveLength(before.length + 1)
-        const expected = { moved: 1, movedTo: [{ port: 'saltwick', ships: 1 }] }
+        const expected = { moved: 1, movedTo: [{ port: 'coral', ships: 1 }] }
         if (reason === 'closed') {
           const closed = await fetchWithHost('/api/dashboard', port.host, { cookie: port.cookie }, { method: 'DELETE' })
           expect(JSON.parse(closed.body)).toMatchObject({ closed: port.id, ...expected })
@@ -138,7 +138,7 @@ describe('the leak report', async () => {
         status: 'fail', detail: expect.stringContaining('signing off answered 404'),
       })
       expect(captains.all()).toEqual(before)
-      expect(await captainAt(saltwick, visitor)).toMatchObject({ port: 'saltwick' })
+      expect(await captainAt(coral, visitor)).toMatchObject({ port: 'coral' })
     }
     finally {
       db.close()
@@ -152,15 +152,15 @@ describe('when the server has no secret', async () => {
   await setupApp({ runtimeConfig: { seaSecret: '' } })
 
   it('refuses sign-ons, tickets and docking while still showing the quay', async () => {
-    const saltwick = hostOf('saltwick')
-    const gullhaven = hostOf('gullhaven')
-    const res = await fetchWithHost('/api/captain', saltwick, json, { method: 'POST', body: JSON.stringify({ name: 'Salty Gull' }) })
+    const coral = hostOf('coral')
+    const gull = hostOf('gull')
+    const res = await fetchWithHost('/api/captain', coral, json, { method: 'POST', body: JSON.stringify({ name: 'Salty Gull' }) })
     expect(res.status).toBe(503)
     expect(setCookies(res)).toEqual([])
-    expect((await requestTicket(saltwick, null, 'gullhaven')).status).toBe(503)
-    expect(refusalOf(await fetchWithHost('/dock?ticket=t1.a.b', gullhaven)).reason).toBe('closed')
-    expect((await fetchWithHost('/', saltwick)).status).toBe(200)
-    expect(await captainAt(saltwick, '__Host-captain=v1.a.b')).toBeNull()
+    expect((await requestTicket(coral, null, 'gull')).status).toBe(503)
+    expect(refusalOf(await fetchWithHost('/dock?ticket=t1.a.b', gull)).reason).toBe('closed')
+    expect((await fetchWithHost('/', coral)).status).toBe(200)
+    expect(await captainAt(coral, '__Host-captain=v1.a.b')).toBeNull()
   })
 
   it('fails the cookie check on the ports, and passes it on the apex', async () => {

@@ -5,9 +5,9 @@ import { expect, test, translator, hydrated, signOn } from './fixtures'
 import { port, seaEvent } from '../playwright.config'
 
 const quay = (id: string) => `http://${id}.localhost:${port}`
-const saltwick = quay('saltwick')
-const kelpford = quay('kelpford')
-const brinmouth = quay('brinmouth')
+const coral = quay('coral')
+const kelp = quay('kelp')
+const pearl = quay('pearl')
 
 const en = translator('en')
 
@@ -22,7 +22,7 @@ async function quoteFor(card: Locator, side: 'buy' | 'sell'): Promise<number> {
 }
 
 test('keeps the trade controls disabled while the market scripts are delayed', async ({ page }) => {
-  await signOn(page, saltwick)
+  await signOn(page, coral)
   const scripts = Promise.withResolvers<undefined>()
   await page.route('**/_nuxt/*.js', async (route) => {
     await scripts.promise
@@ -33,7 +33,7 @@ test('keeps the trade controls disabled while the market scripts are delayed', a
   const increment = salt.getByRole('button', { name: 'Increment' })
   const buy = salt.locator('[data-trade="buy"]')
   try {
-    await page.goto(`${saltwick}/market`, { waitUntil: 'commit' })
+    await page.goto(`${coral}/market`, { waitUntil: 'commit' })
     await expect(input).toBeDisabled()
     await expect(increment).toBeDisabled()
     await expect(buy).toBeDisabled()
@@ -50,8 +50,8 @@ test('keeps the trade controls disabled while the market scripts are delayed', a
 })
 
 test('quotes keyboard and stepper changes and refuses invalid quantities on both sides', async ({ page }) => {
-  await signOn(page, saltwick)
-  await page.goto(`${saltwick}/market`)
+  await signOn(page, coral)
+  await page.goto(`${coral}/market`)
   const salt = page.locator('[data-good="salt"]')
   const input = salt.getByRole('spinbutton')
   const buy = salt.locator('[data-trade="buy"]')
@@ -92,14 +92,14 @@ test('quotes keyboard and stepper changes and refuses invalid quantities on both
 })
 
 test('submits the visible quote and refreshes it when another trade moves the price', async ({ page }) => {
-  await signOn(page, saltwick)
-  await page.goto(`${saltwick}/market`)
+  await signOn(page, coral)
+  await page.goto(`${coral}/market`)
   const fish = page.locator('[data-good="fish"]')
   await fish.getByRole('spinbutton').fill('5')
   const total = await quoteFor(fish, 'buy')
   const trade = { good: 'fish', side: 'buy', units: 5, total }
-  const url = `${saltwick}/api/market/trade`
-  const other = await page.request.post(url, { headers: { 'x-port-id': 'saltwick' }, data: trade })
+  const url = `${coral}/api/market/trade`
+  const other = await page.request.post(url, { headers: { 'x-port-id': 'coral' }, data: trade })
   expect(other.status()).toBe(201)
   const { market } = await other.json() as TradeResponse
   const updated = market.goods.find(item => item.good === trade.good)!.buyTotals[trade.units - 1]!
@@ -115,20 +115,20 @@ test('submits the visible quote and refreshes it when another trade moves the pr
   await expect(fish.locator('[data-trade="buy"]')).toHaveText(`Buy for ${updated}`)
 })
 
-test('buys wool cheap in Kelpford and sells it dear in Brinmouth, for a profit', async ({ page }) => {
-  expect(seaEvent).toBe('blockade:foamwell')
-  await signOn(page, kelpford)
+test('buys wool cheap in Kelp and sells it dear in Pearl, for a profit', async ({ page }) => {
+  expect(seaEvent).toBe('blockade:foam')
+  await signOn(page, kelp)
 
   await page.getByTestId('captain-market').click()
-  await expect(page).toHaveURL(`${kelpford}/market`)
+  await expect(page).toHaveURL(`${kelp}/market`)
   await expect(page.locator('html')).toHaveAttribute('lang', 'en')
-  await expect(page).toHaveTitle(`${en('market.title', { port: 'Kelpford' })} · leaking.fyi`)
+  await expect(page).toHaveTitle(`${en('market.title', { port: 'Kelp' })} · leaking.fyi`)
   const board = page.getByTestId('market-board')
   await expect(board).toBeVisible()
   await expect(page.getByTestId('market-coins')).toHaveText('100')
   await expect(page.getByTestId('market-fee')).toHaveText('4 coins')
 
-  // Kelpford produces wool.
+  // Kelp produces wool.
   const wool = board.locator('[data-good="wool"]')
   await expect(wool.locator('[data-stock]')).toHaveText('80')
   const units = wool.getByRole('spinbutton')
@@ -147,19 +147,19 @@ test('buys wool cheap in Kelpford and sells it dear in Brinmouth, for a profit',
   await expect(wool.locator('[data-aboard]')).toHaveText('6')
   await expect(page.getByTestId('market-ledger').locator('li').first()).toContainText(bought)
 
-  // Foamwell is blockaded today: no ticket is asked for, and no voyage spent.
+  // Foam is blockaded today: no ticket is asked for, and no voyage spent.
   const back = page.getByRole('link', { name: en('common.backToQuay') })
   await expect(back).toBeInViewport({ ratio: 1 })
   await back.click()
-  await expect(page.getByRole('button', { name: en('captain.blockaded', { port: 'Foamwell' }) })).toBeDisabled()
-  await expect(page.getByTestId('sea-today')).toHaveText('Today at sea: Foamwell is closed to arrivals until midnight UTC.')
-  await page.getByRole('button', { name: en('captain.sailTo', { port: 'Brinmouth' }) }).click()
+  await expect(page.getByRole('button', { name: en('captain.blockaded', { port: 'Foam' }) })).toBeDisabled()
+  await expect(page.getByTestId('sea-today')).toHaveText('Today at sea: Foam is closed to arrivals until midnight UTC.')
+  await page.getByRole('button', { name: en('captain.sailTo', { port: 'Pearl' }) }).click()
 
-  await expect(page).toHaveURL(`${brinmouth}/`)
+  await expect(page).toHaveURL(`${pearl}/`)
   await expect(page.locator('html')).toHaveAttribute('lang', 'en')
   await expect(page.getByTestId('captain-coins')).toHaveText(String(100 - cost - 5))
 
-  // Brinmouth wants wool.
+  // Pearl wants wool.
   await page.getByTestId('captain-market').click()
   const sellWool = page.getByTestId('market-board').locator('[data-good="wool"]')
   await sellWool.getByRole('spinbutton').fill('6')
@@ -171,33 +171,33 @@ test('buys wool cheap in Kelpford and sells it dear in Brinmouth, for a profit',
   expect(coins).toBeGreaterThan(100)
   await expect(page.getByTestId('market-hold')).toHaveText('0 of 20')
   for (const entry of await page.getByTestId('market-ledger').locator('li').all())
-    await expect(entry).toHaveAttribute('data-ledger-port', 'brinmouth')
+    await expect(entry).toHaveAttribute('data-ledger-port', 'pearl')
 
   // The market left behind no longer answers the ship.
-  await page.goto(`${kelpford}/market`)
+  await page.goto(`${kelp}/market`)
   await expect(page.getByTestId('market-closed')).toHaveAttribute('data-reason', 'elsewhere')
-  await expect(page.getByText(en('market.closed.elsewhere', { port: 'Brinmouth' }))).toBeVisible()
+  await expect(page.getByText(en('market.closed.elsewhere', { port: 'Pearl' }))).toBeVisible()
   await expect(page.getByTestId('market-board')).toHaveCount(0)
 })
 
 test('tells a stranger no prices and links back to the quay to sign on', async ({ page }) => {
-  const res = await page.goto(`${kelpford}/market`)
+  const res = await page.goto(`${kelp}/market`)
   expect(res?.status()).toBe(200)
   await expect(page.getByTestId('market-closed')).toHaveAttribute('data-reason', 'no-captain')
   await expect(page.getByTestId('market-board')).toHaveCount(0)
 
   await page.getByRole('link', { name: en('market.closed.signOn') }).click()
-  await expect(page).toHaveURL(`${kelpford}/`)
+  await expect(page).toHaveURL(`${kelp}/`)
   await expect(page.getByTestId('captain-ashore')).toBeVisible()
 })
 
 test('refreshes a stale market in the browser when the captain session disappears', async ({ page }) => {
-  await signOn(page, brinmouth)
+  await signOn(page, pearl)
   await page.getByTestId('captain-market').click()
   await expect(page.getByTestId('market-board')).toBeVisible()
   await hydrated(page)
   await page.context().clearCookies()
-  const refresh = page.waitForResponse(`${brinmouth}/api/market`)
+  const refresh = page.waitForResponse(`${pearl}/api/market`)
   await page.locator('[data-good="wool"] [data-trade="buy"]').click()
   expect((await refresh).status()).toBe(401)
   await expect(page.getByTestId('market-closed')).toHaveAttribute('data-reason', 'no-captain')
@@ -205,7 +205,7 @@ test('refreshes a stale market in the browser when the captain session disappear
 })
 
 test('hides the old board during a refresh and reports a failed read', async ({ page }) => {
-  const captain = await signOn(page, brinmouth)
+  const captain = await signOn(page, pearl)
   await page.getByTestId('captain-market').click()
   const board = page.getByTestId('market-board')
   await expect(board).toContainText(captain)
@@ -213,11 +213,11 @@ test('hides the old board during a refresh and reports a failed read', async ({ 
   await page.context().clearCookies()
 
   const resume = Promise.withResolvers<undefined>()
-  await page.route(`${brinmouth}/api/market`, async (route) => {
+  await page.route(`${pearl}/api/market`, async (route) => {
     await resume.promise
     await route.fulfill({ status: 503, json: { message: 'private error detail' } })
   })
-  const refresh = page.waitForRequest(`${brinmouth}/api/market`)
+  const refresh = page.waitForRequest(`${pearl}/api/market`)
   await board.locator('[data-good="wool"] [data-trade="buy"]').click()
   await refresh
   await expect(board).toBeHidden()
@@ -234,7 +234,7 @@ test.describe('first voyage on a phone', () => {
 
   test('keeps the first actions and trade controls usable in every port language', async ({ page }) => {
     for (const language of ['en', 'nl', 'de', 'fr', 'es'] as const) {
-      const id = language === 'en' ? 'saltwick' : (await foundPort(page, language)).port.public.slug
+      const id = language === 'en' ? 'coral' : (await foundPort(page, language)).port.public.slug
       const t = translator(language)
       await signOn(page, quay(id), t)
       const market = page.getByTestId('captain-market')
@@ -261,11 +261,11 @@ test.describe('first voyage on a phone', () => {
 
 test('sails with cargo directly from the market and loads destinations on demand', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 640 })
-  const name = await signOn(page, saltwick)
+  const name = await signOn(page, coral)
   await expect(page.getByTestId('sea-map-ship')).toBeVisible()
   let reads = 0
   page.on('request', (request) => {
-    if (request.url() === `${saltwick}/api/ports`)
+    if (request.url() === `${coral}/api/ports`)
       reads++
   })
 
@@ -285,26 +285,26 @@ test('sails with cargo directly from the market and loads destinations on demand
   expect(reads).toBe(0)
   await sail.press('Enter')
   await expect(sail).toHaveAttribute('aria-expanded', 'true')
-  const gullhaven = page.getByRole('button', { name: 'Sail to Gullhaven' })
-  await expect(gullhaven).toBeInViewport({ ratio: 1 })
-  await expect(gullhaven).toContainText('Timber · Wool')
-  await expect(page.getByRole('button', { name: 'Foamwell is blockaded' })).toBeDisabled()
-  await expect(page.getByRole('button', { name: 'Sail to Saltwick' })).toHaveCount(0)
+  const gull = page.getByRole('button', { name: 'Sail to Gull' })
+  await expect(gull).toBeInViewport({ ratio: 1 })
+  await expect(gull).toContainText('Timber · Wool')
+  await expect(page.getByRole('button', { name: 'Foam is blockaded' })).toBeDisabled()
+  await expect(page.getByRole('button', { name: 'Sail to Coral' })).toHaveCount(0)
   expect(reads).toBe(1)
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320)
 
-  await gullhaven.click()
-  await expect(page).toHaveURL(`${quay('gullhaven')}/`)
+  await gull.click()
+  await expect(page).toHaveURL(`${quay('gull')}/`)
   await expect(page.getByTestId('captain-name')).toHaveText(name)
   await expect(page.getByTestId('captain-hold')).toHaveText(/^1 /)
   await expect(page.getByTestId('captain-voyages')).toHaveText(/^11 /)
 })
 
 test('drops the market when the session expires while choosing a destination', async ({ page }) => {
-  await signOn(page, saltwick)
+  await signOn(page, coral)
   await page.getByTestId('captain-market').click()
   await page.getByRole('button', { name: 'Sail', exact: true }).click()
-  const destination = page.getByRole('button', { name: 'Sail to Gullhaven' })
+  const destination = page.getByRole('button', { name: 'Sail to Gull' })
   await expect(destination).toBeEnabled()
   await page.context().clearCookies()
   await destination.click()
@@ -313,29 +313,29 @@ test('drops the market when the session expires while choosing a destination', a
 })
 
 test('drops the board and offers a full reload when the hostname changes hands', async ({ page }) => {
-  const name = await signOn(page, brinmouth)
-  await page.goto(`${brinmouth}/market`)
+  const name = await signOn(page, pearl)
+  await page.goto(`${pearl}/market`)
   const board = page.getByTestId('market-board')
   await expect(board).toContainText(name)
 
   // Simulate an old page ID on both requests. The server still sees a
   // valid cookie and a price that would otherwise allow the trade.
   const ids: string[] = []
-  await page.route(`${brinmouth}/api/market**`, async (route) => {
+  await page.route(`${pearl}/api/market**`, async (route) => {
     const headers = route.request().headers()
     ids.push(headers['x-port-id']!)
     await route.continue({ headers: { ...headers, 'x-port-id': 'previous-port' } })
   })
-  const trade = page.waitForResponse(`${brinmouth}/api/market/trade`)
-  const refresh = page.waitForResponse(`${brinmouth}/api/market`)
+  const trade = page.waitForResponse(`${pearl}/api/market/trade`)
+  const refresh = page.waitForResponse(`${pearl}/api/market`)
   await board.locator('[data-good="wool"] [data-trade="buy"]').click()
   expect((await trade).status()).toBe(409)
   expect((await refresh).status()).toBe(409)
-  expect(ids).toEqual(['brinmouth', 'brinmouth'])
+  expect(ids).toEqual(['pearl', 'pearl'])
   await expect(page.getByRole('alert')).toContainText(en('market.replaced'))
   await expect(board).toHaveCount(0)
 
-  const document = page.waitForRequest(request => request.isNavigationRequest() && request.url() === `${brinmouth}/market`)
+  const document = page.waitForRequest(request => request.isNavigationRequest() && request.url() === `${pearl}/market`)
   await page.getByRole('link', { name: en('market.reload') }).click()
   await document
   await expect(board).toContainText(name)
@@ -344,22 +344,22 @@ test('drops the board and offers a full reload when the hostname changes hands',
 
 for (const source of ['trade', 'refresh']) {
   test(`discards a successful ${source} response from a different port`, async ({ page }) => {
-    await signOn(page, saltwick)
-    const replacement = await (await page.request.get(`${saltwick}/api/market`)).json()
-    await signOn(page, brinmouth)
-    await page.goto(`${brinmouth}/market`)
+    await signOn(page, coral)
+    const replacement = await (await page.request.get(`${coral}/api/market`)).json()
+    await signOn(page, pearl)
+    await page.goto(`${pearl}/market`)
     const board = page.getByTestId('market-board')
     if (source === 'trade') {
-      await page.route(`${brinmouth}/api/market/trade`, route => route.fulfill({ status: 201, json: { market: replacement } }))
+      await page.route(`${pearl}/api/market/trade`, route => route.fulfill({ status: 201, json: { market: replacement } }))
       await board.locator('[data-good="wool"] [data-trade="buy"]').click()
     }
     else {
-      await page.route(`${brinmouth}/api/voyage`, route => route.fulfill({ status: 409 }))
-      await page.route(`${brinmouth}/api/market`, route => route.fulfill({ json: replacement }))
+      await page.route(`${pearl}/api/voyage`, route => route.fulfill({ status: 409 }))
+      await page.route(`${pearl}/api/market`, route => route.fulfill({ json: replacement }))
       await page.getByRole('button', { name: 'Sail', exact: true }).click()
-      const voyage = page.waitForRequest(`${brinmouth}/api/voyage`)
-      await page.getByRole('button', { name: 'Sail to Gullhaven' }).click()
-      expect((await voyage).headers()['x-port-id']).toBe('brinmouth')
+      const voyage = page.waitForRequest(`${pearl}/api/voyage`)
+      await page.getByRole('button', { name: 'Sail to Gull' }).click()
+      expect((await voyage).headers()['x-port-id']).toBe('pearl')
     }
     await expect(page.getByRole('alert')).toContainText(en('market.replaced'))
     await expect(board).toHaveCount(0)

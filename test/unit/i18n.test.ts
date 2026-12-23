@@ -109,11 +109,11 @@ describe('sentences told from what the API answers', () => {
   })
 
   it('tells a rumour and its age in each language', () => {
-    const rumour = { name: 'Kelpford', good: 'fish', side: 'buy', price: 6 } as const
-    expect(rumourText(translator('de'), rumour)).toBe('In Kelpford kostet Fisch 6 Münzen pro Einheit.')
-    expect(rumourText(translator('fr'), { ...rumour, side: 'sell' })).toBe('À Kelpford, on paie 6 pièces l\'unité de poisson.')
-    expect(rumourText(translator('es'), { ...rumour, price: null })).toBe('En Kelpford, no queda pescado.')
-    expect(rumourText(translator('nl'), rumour)).toBe('In Kelpford kost vis 6 munten per eenheid.')
+    const rumour = { name: 'Kelp', good: 'fish', side: 'buy', price: 6 } as const
+    expect(rumourText(translator('de'), rumour)).toBe('In Kelp kostet Fisch 6 Münzen pro Einheit.')
+    expect(rumourText(translator('fr'), { ...rumour, side: 'sell' })).toBe('À Kelp, on paie 6 pièces l\'unité de poisson.')
+    expect(rumourText(translator('es'), { ...rumour, price: null })).toBe('En Kelp, no queda pescado.')
+    expect(rumourText(translator('nl'), rumour)).toBe('In Kelp kost vis 6 munten per eenheid.')
     expect(rumourAge(translator('de'), 0)).toBe('gerade eben gehört')
     expect(rumourAge(translator('fr'), 5)).toBe('entendue il y a 5 min')
     expect(rumourAge(translator('es'), 125)).toBe('oído hace 2 h')

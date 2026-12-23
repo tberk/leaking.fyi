@@ -58,40 +58,40 @@ describe('a day of the sea', () => {
 
   it('moves a port\'s stock with every trade, as the server does, and refuses to sell more than it holds', () => {
     const sea = new SeaDay(seed, day, ports, null)
-    const before = sea.stock.get('saltwick')!.salt
-    const nextFive = sea.nextBuy('saltwick', 'salt', 5)
-    expect(sea.trade('saltwick', 'salt', 'buy', 5)!.units).toBe(5)
-    expect(sea.stock.get('saltwick')!.salt).toBe(before - 5)
-    expect(sea.nextBuy('saltwick', 'salt')).toBe(nextFive)
-    expect(sea.trade('saltwick', 'salt', 'buy', before)).toBeNull()
-    sea.trade('saltwick', 'salt', 'sell', 5)
-    expect(sea.stock.get('saltwick')!.salt).toBe(before)
+    const before = sea.stock.get('coral')!.salt
+    const nextFive = sea.nextBuy('coral', 'salt', 5)
+    expect(sea.trade('coral', 'salt', 'buy', 5)!.units).toBe(5)
+    expect(sea.stock.get('coral')!.salt).toBe(before - 5)
+    expect(sea.nextBuy('coral', 'salt')).toBe(nextFive)
+    expect(sea.trade('coral', 'salt', 'buy', before)).toBeNull()
+    sea.trade('coral', 'salt', 'sell', 5)
+    expect(sea.stock.get('coral')!.salt).toBe(before)
   })
 
   it('never lets a ship sail where it lies, or to a blockaded port', () => {
-    const sea = new SeaDay(seed, day, ports, { kind: 'blockade', port: 'tidemoor' })
-    expect(sea.destinations('saltwick')).toEqual(ids.filter(id => id !== 'saltwick' && id !== 'tidemoor'))
-    expect(sea.destinations('tidemoor')).toEqual(ids.filter(id => id !== 'tidemoor'))
+    const sea = new SeaDay(seed, day, ports, { kind: 'blockade', port: 'reef' })
+    expect(sea.destinations('coral')).toEqual(ids.filter(id => id !== 'coral' && id !== 'reef'))
+    expect(sea.destinations('reef')).toEqual(ids.filter(id => id !== 'reef'))
   })
 
   it('doubles the fee of a port in a storm', () => {
-    const sea = new SeaDay(seed, day, ports, { kind: 'storm', port: 'gullhaven' })
-    expect(sea.fee('gullhaven')).toBe(2 * ports.find(port => port.id === 'gullhaven')!.harbourFee)
+    const sea = new SeaDay(seed, day, ports, { kind: 'storm', port: 'gull' })
+    expect(sea.fee('gull')).toBe(2 * ports.find(port => port.id === 'gull')!.harbourFee)
   })
 
   it('copies itself back to normal stock with independent stock and frozen shared markets', () => {
     const sea = new SeaDay(seed, day, ports)
-    const normal = normalStock(sea.markets.get('kelpford')!)
-    sea.trade('kelpford', 'fish', 'buy', 10)
+    const normal = normalStock(sea.markets.get('kelp')!)
+    sea.trade('kelp', 'fish', 'buy', 10)
     const fresh = sea.fresh()
     expect(fresh.event).toEqual(sea.event)
-    expect(fresh.stock.get('kelpford')).toEqual(normal)
+    expect(fresh.stock.get('kelp')).toEqual(normal)
 
-    fresh.trade('kelpford', 'fish', 'buy', 3)
-    expect(fresh.stock.get('kelpford')!.fish).toBe(normal.fish - 3)
-    expect(sea.stock.get('kelpford')!.fish).toBe(normal.fish - 10)
+    fresh.trade('kelp', 'fish', 'buy', 3)
+    expect(fresh.stock.get('kelp')!.fish).toBe(normal.fish - 3)
+    expect(sea.stock.get('kelp')!.fish).toBe(normal.fish - 10)
 
-    const market = fresh.markets.get('kelpford')!
+    const market = fresh.markets.get('kelp')!
     expect(Object.isFrozen(market)).toBe(true)
     expect(Object.isFrozen(market.fish)).toBe(true)
     expect(() => {
@@ -104,23 +104,23 @@ describe('the best cargo', () => {
   const sea = new SeaDay(seed, day, ports, null)
 
   it('fills the hold with goods that each earn something, within the coins', () => {
-    const plan = bestCargo(sea, 'saltwick', 'gullhaven', 1000)
+    const plan = bestCargo(sea, 'coral', 'gull', 1000)
     const units = Object.values(plan.cargo).reduce((sum, n) => sum + (n ?? 0), 0)
     expect(units).toBeLessThanOrEqual(HOLD_SIZE)
     expect(plan.profit).toBeGreaterThan(0)
-    const small = bestCargo(sea, 'saltwick', 'gullhaven', 20)
+    const small = bestCargo(sea, 'coral', 'gull', 20)
     let spent = 0
     for (const good of GOOD_IDS) {
       for (let i = 0; i < (small.cargo[good] ?? 0); i++)
-        spent += sea.nextBuy('saltwick', good, i)!
+        spent += sea.nextBuy('coral', good, i)!
     }
     expect(spent).toBeLessThanOrEqual(20)
   })
 
   it('carries nothing between ports where nothing earns, and loses the fee', () => {
-    const plan = bestCargo(sea, 'saltwick', 'gullhaven', 0)
+    const plan = bestCargo(sea, 'coral', 'gull', 0)
     expect(plan.cargo).toEqual({})
-    expect(plan.profit).toBe(-sea.fee('gullhaven'))
+    expect(plan.profit).toBe(-sea.fee('gull'))
   })
 
   it('ranks the routes of a day, best first, every port to every other', () => {
@@ -152,7 +152,7 @@ describe('captains', () => {
   })
 
   it('play the same day the same way', () => {
-    const play = () => playDay(new SeaDay(seed, day, ports), 'random', 'foamwell', draws())
+    const play = () => playDay(new SeaDay(seed, day, ports), 'random', 'foam', draws())
     expect(play()).toEqual(play())
   })
 })

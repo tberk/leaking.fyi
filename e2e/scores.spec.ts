@@ -7,7 +7,7 @@ const quay = (id: string) => `http://${id}.localhost:${port}`
 const en = translator('en')
 
 test('puts a captain who sailed on today\'s standings, on the apex', async ({ page }) => {
-  const name = await signOn(page, quay('tidemoor'))
+  const name = await signOn(page, quay('reef'))
 
   // Signing on is not enough to be on the table.
   await page.goto(`${apex}/captains`)
@@ -17,10 +17,10 @@ test('puts a captain who sailed on today\'s standings, on the apex', async ({ pa
   await expect(today.getByTestId('standing-name').filter({ hasText: name })).toHaveCount(0)
   await expect(page.getByTestId('standings-yesterday')).toContainText('No captain sailed or traded yesterday.')
 
-  // A voyage to Saltwick, whose fee is 4, puts them on it.
-  await page.goto(`${quay('tidemoor')}/`)
-  await page.getByRole('button', { name: en('captain.sailTo', { port: 'Saltwick' }) }).click()
-  await expect(page).toHaveURL(`${quay('saltwick')}/`)
+  // A voyage to Coral, whose fee is 4, puts them on it.
+  await page.goto(`${quay('reef')}/`)
+  await page.getByRole('button', { name: en('captain.sailTo', { port: 'Coral' }) }).click()
+  await expect(page).toHaveURL(`${quay('coral')}/`)
   await expect(page.getByTestId('captain-coins')).toHaveText('96')
 
   await page.goto(`${apex}/`)

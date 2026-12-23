@@ -9,12 +9,12 @@ const seaSecret = 'test-secret-of-the-sea-for-the-browser-tests'
 
 // Every day of the test server has the same event, so the tests do not depend
 // on the day they run: a blockade of a port no other test sails to.
-const seaEvent = 'blockade:foamwell'
+const seaEvent = 'blockade:foam'
 
 // Every day draws its prices and rumours from this date, so a test that
 // depends on them, such as which tavern tells of which port, passes on any
 // date. Days still turn at midnight UTC.
-const seaSeedDay = '2026-01-01'
+const seaSeedDay = '2026-01-11'
 
 export default defineConfig({
   testDir: 'e2e',

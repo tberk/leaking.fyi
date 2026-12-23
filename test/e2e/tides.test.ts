@@ -41,8 +41,8 @@ describe('Tide Report', async () => {
   })
 
   it('keeps fresh hits apart across ports and across two addresses of one port', async () => {
-    const hosts = ['saltwick', 'gullhaven', 'farisle'].map(id => [hostOf(id), id] as const)
-    hosts.push(['farisle.leaking.fyi', 'farisle'])
+    const hosts = ['coral', 'gull', 'isle'].map(id => [hostOf(id), id] as const)
+    hosts.push(['isle.leaking.fyi', 'isle'])
     const results = await Promise.all(hosts.map(async ([host, id]) => {
       const first = await read(host, id)
       expect(await read(host, id, { 'if-none-match': '*' })).toEqual(first)
@@ -53,7 +53,7 @@ describe('Tide Report', async () => {
 
   it('shares HTTPS entries with the probe in either order and keeps HTTP separate', async () => {
     for (const probeFirst of [true, false]) {
-      const port = probeFirst ? 'calmcove' : 'tidemoor'
+      const port = probeFirst ? 'cove' : 'reef'
       const host = hostOf(port)
       const http = await read(host, port, { 'x-forwarded-proto': 'http' })
       const before = probeFirst ? await cacheCheck(host) : null
@@ -69,9 +69,9 @@ describe('Tide Report', async () => {
     }
   })
 
-  it.each(['saltwick.leaking.fyi:8443', 'saltwick.leaking.fyi.'])('compares the live render IDs on %s', async (host) => {
-    const ordinary = await read(hostOf('saltwick'), 'saltwick')
-    const [page, payload] = await read(host, 'saltwick')
+  it.each(['coral.leaking.fyi:8443', 'coral.leaking.fyi.'])('compares the live render IDs on %s', async (host) => {
+    const ordinary = await read(hostOf('coral'), 'coral')
+    const [page, payload] = await read(host, 'coral')
     const report: HostLeakReport = JSON.parse((await fetchWithHost('/api/leaks', host)).body)
     const check = report.checks.find(item => item.id === 'cache')!
     expect(check.status, check.detail).toBe('pass')
@@ -112,8 +112,8 @@ describe('Tide Report', async () => {
   })
 
   it('follows a real expiry through background revalidation and a new warm hit', async () => {
-    const host = hostOf('saltwick')
-    const start = await read(host, 'saltwick')
+    const host = hostOf('coral')
+    const start = await read(host, 'coral')
     const startIds = start.map(entry => entry.id)
     const expired = await fetchWithHost(`/__test/expire-tides?ids=${startIds.join(',')}`, APEX)
     expect(expired.status).toBe(200)
@@ -121,11 +121,11 @@ describe('Tide Report', async () => {
     const detail = await cacheCheck(host)
     expect(detail).toContain(`Page revalidated ${start[0]!.id}, then hit `)
     expect(detail).toContain(`Payload revalidated ${start[1]!.id}, then hit `)
-    const next = await read(host, 'saltwick')
+    const next = await read(host, 'coral')
     for (const [index, entry] of next.entries()) {
       expect(entry.id).not.toBe(start[index]!.id)
       expect(detail).toContain(entry.id)
     }
-    expect(await read(host, 'saltwick')).toEqual(next)
+    expect(await read(host, 'coral')).toEqual(next)
   })
 })

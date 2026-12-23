@@ -10,7 +10,7 @@ import { fetchWithHost } from '../utils'
  * that need a captain somewhere on the sea.
  */
 
-export const hostOf = (port: string) => port === 'farisle' ? 'farisle.tberk.com' : `${port}.leaking.fyi`
+export const hostOf = (port: string) => port === 'isle' ? 'farisle.tberk.com' : `${port}.leaking.fyi`
 export const json = { 'content-type': 'application/json' }
 export const html = { accept: 'text/html' }
 
@@ -30,7 +30,7 @@ let names = 0
 const NAMES = ['Salty Gull', 'Wily Otter', 'Mossy Walrus', 'Steady Tern', 'Gusty Puffin', 'Keen Eel', 'Lucky Mast', 'Tidy Sprat']
 
 /** Signs a new captain on at `host`, and returns the cookie of that host. */
-export async function signOn(host = 'saltwick.leaking.fyi', headers: Record<string, string> = {}): Promise<string> {
+export async function signOn(host = 'coral.leaking.fyi', headers: Record<string, string> = {}): Promise<string> {
   const res = await fetchWithHost('/api/captain', host, { ...json, 'cf-connecting-ip': `192.0.2.${names % 256}`, ...headers }, {
     method: 'POST',
     body: JSON.stringify({ name: NAMES[names++ % NAMES.length] }),
@@ -39,10 +39,10 @@ export async function signOn(host = 'saltwick.leaking.fyi', headers: Record<stri
   return cookieOf(res)
 }
 
-// Seeded ports use their first hostname label as ID. A founded port must
-// supply the durable ID from its page or market instead.
+// Seeded ports use their first hostname label as ID, except Isle on its own
+// domain. A founded port must supply the durable ID from its page or market instead.
 function pageHeaders(host: string, headers: Record<string, string>) {
-  return { ...json, 'x-port-id': host.split('.')[0]!, ...headers }
+  return { ...json, 'x-port-id': host === hostOf('isle') ? 'isle' : host.split('.')[0]!, ...headers }
 }
 
 export function requestTicket(host: string, cookie: string | null, to: string, headers: Record<string, string> = {}) {

@@ -94,7 +94,7 @@ describe('founding a port', async () => {
   })
 
   it('refuses a founding when the directory refuses its destination', async () => {
-    const res = await requestFounding(await aFounding({ name: 'wrenworth' }), { 'cf-connecting-ip': '203.0.113.7' })
+    const res = await requestFounding(await aFounding({ name: 'wrenford' }), { 'cf-connecting-ip': '203.0.113.7' })
     expect(res.status).toBe(503)
     expect(JSON.parse(res.body)).not.toHaveProperty('port')
     expect((await officeStatus()).founded).toBe(0)
@@ -162,7 +162,7 @@ describe('founding a port', async () => {
     const cookie = cookieOf(res)
     expect(await isHarbourMaster(host, cookie)).toBe(true)
     // Every other host refuses it, a seeded port's included.
-    expect(await isHarbourMaster(hostOf('saltwick'), cookie)).toBe(false)
+    expect(await isHarbourMaster(hostOf('coral'), cookie)).toBe(false)
     // It is no captain.
     expect((JSON.parse((await fetchWithHost('/api/captain', host, { cookie })).body) as CaptainResponse).captain).toBeNull()
   })
@@ -174,7 +174,7 @@ describe('founding a port', async () => {
       return String(res.headers.location)
     }
     expect(at(await takeOffice(host, ticket))).toBe('/turned-away?reason=used&kind=founding')
-    expect(at(await takeOffice(hostOf('saltwick'), ticket))).toBe('/turned-away?reason=elsewhere&kind=founding')
+    expect(at(await takeOffice(hostOf('coral'), ticket))).toBe('/turned-away?reason=elsewhere&kind=founding')
     const [prefix, payload] = ticket.split('.')
     expect(at(await takeOffice(host, `${prefix}.${payload}.forged`))).toBe('/turned-away?reason=invalid&kind=founding')
     expect(at(await fetchWithHost('/harbour-master', host))).toBe('/turned-away?reason=invalid&kind=founding')
@@ -188,10 +188,10 @@ describe('founding a port', async () => {
   })
 
   it('lets a captain sail there, pay its fee and trade', async () => {
-    const atSaltwick = await signOn(hostOf('saltwick'))
-    await trade(hostOf('saltwick'), atSaltwick, 'salt', 'buy', 4)
-    const coinsBefore = (await captainAt(hostOf('saltwick'), atSaltwick))!.coins
-    const cookie = await voyage(atSaltwick, 'saltwick', port)
+    const atCoral = await signOn(hostOf('coral'))
+    await trade(hostOf('coral'), atCoral, 'salt', 'buy', 4)
+    const coinsBefore = (await captainAt(hostOf('coral'), atCoral))!.coins
+    const cookie = await voyage(atCoral, 'coral', port)
     const captain = (await captainAt(host, cookie))!
     expect(captain.port).toBe(port)
     expect(captain.coins).toBe(coinsBefore - 3)
@@ -227,7 +227,7 @@ describe('founding a port', async () => {
   })
 
   it('keeps its server-only fields out of every page and payload', async () => {
-    for (const target of [APEX, host, hostOf('saltwick')]) {
+    for (const target of [APEX, host, hostOf('coral')]) {
       for (const path of ['/', '/api/ports', '/__tenancy', '/found']) {
         const res = await fetchWithHost(path, target, html)
         expect(res.body).not.toMatch(new RegExp(`canary-${port}-`))
@@ -249,14 +249,14 @@ describe('founding a port', async () => {
   })
 
   it('founds on the apex only', async () => {
-    expect((await requestFounding(await aFounding(), {}, hostOf('saltwick'))).status).toBe(404)
+    expect((await requestFounding(await aFounding(), {}, hostOf('coral'))).status).toBe(404)
     expect((await requestFounding(await aFounding(), {}, host)).status).toBe(404)
-    expect((await fetchWithHost('/found', hostOf('saltwick'), html)).status).toBe(404)
+    expect((await fetchWithHost('/found', hostOf('coral'), html)).status).toBe(404)
     expect((await fetchWithHost('/api/harbour-master', APEX)).status).toBe(404)
   })
 
   it('refuses a founding from another origin, and one that is not made of its picks', async () => {
-    const res = await requestFounding(await aFounding(), { origin: `http://${hostOf('saltwick')}` })
+    const res = await requestFounding(await aFounding(), { origin: `http://${hostOf('coral')}` })
     expect(res.status).toBe(403)
     expect((await requestFounding(await aFounding({ name: 'pwned' }))).status).toBe(400)
     expect((await requestFounding(await aFounding({ fee: 11 }))).status).toBe(400)
@@ -268,9 +268,8 @@ describe('founding a port', async () => {
     const taken = await requestFounding(await aFounding({ name: slug }))
     expect(taken.status).toBe(409)
     expect(refusalOf(taken)).toBe('name-taken')
-    const seeded = await requestFounding(await aFounding({ name: 'saltwick' }))
-    expect(seeded.status).toBe(409)
-    expect(refusalOf(seeded)).toBe('name-taken')
+    // The office never offers a seeded port's name, so asking for one is malformed.
+    expect((await requestFounding(await aFounding({ name: 'coral' }))).status).toBe(400)
 
     const spot = (await ports()).find(entry => entry.id === port)!.public.chart
     const crowded = await requestFounding(await aFounding({ chart: spot }))

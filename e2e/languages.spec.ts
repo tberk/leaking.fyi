@@ -61,7 +61,7 @@ test('labels a German destination before sailing and renders it in German from f
   const destination = quay(slug)
   await page.goto(apex)
   await expect(page.getByTestId('founded-ports')).toContainText(`${name} · Deutsch`)
-  await signOn(page, quay('saltwick'))
+  await signOn(page, quay('coral'))
   const choices = page.getByTestId('founded-destinations')
   await choices.getByRole('combobox').click()
   await page.getByRole('option', { name: `${name} · Deutsch` }).click()
@@ -102,7 +102,7 @@ test('speaks English on the apex, on an English port and in uncharted waters', a
 
   await page.goto(`${apex}/`)
   await expect(page.locator('html')).toHaveAttribute('lang', 'en')
-  await page.goto(`${quay('brinmouth')}/`)
+  await page.goto(`${quay('pearl')}/`)
   await expect(page.locator('html')).toHaveAttribute('lang', 'en')
   await expect(page.getByText('The quay', { exact: true })).toBeVisible()
 

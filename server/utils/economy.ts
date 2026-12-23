@@ -263,7 +263,7 @@ export function harbourFeeOn(fee: number, port: string, event: SeaEvent | null):
 
 /**
  * Reads `NUXT_SEA_EVENT`, which pins the event of every day for tests:
- * `<kind>:<port>`, such as `storm:tidemoor`, or `none` for days without one.
+ * `<kind>:<port>`, such as `storm:reef`, or `none` for days without one.
  * `undefined` when it is not set, and the seed draws the event.
  */
 export function parseSeaEvent(value: unknown, ports: readonly string[]): SeaEvent | null | undefined {

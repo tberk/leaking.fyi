@@ -6,10 +6,10 @@ import { APEX_ONLY_PATHS, inSitemapOf, OPERATOR_SITE, PORT_ONLY_PATHS, portSite 
 
 describe('portSite', () => {
   it('names and describes a seeded port, which search engines may index', () => {
-    expect(portSite({ name: 'Saltwick', language: 'en' })).toEqual({
-      name: 'Saltwick',
+    expect(portSite({ name: 'Coral', language: 'en' })).toEqual({
+      name: 'Coral',
       defaultLocale: 'en',
-      description: 'The port of Saltwick on leaking.fyi, a trading game in which every port is a tenant.',
+      description: 'The port of Coral on leaking.fyi, a trading game in which every port is a tenant.',
     })
   })
 
@@ -74,7 +74,7 @@ describe('hostSiteOf', () => {
   })
 
   it('leaves a port, a request without a host and one without a resolution alone', () => {
-    expect(hostSiteOf({ state: 'tenant', tenantId: 'saltwick', host: 'saltwick.leaking.fyi', source: 'static', isPrimary: true, address: { subdomain: 'saltwick' }, rootDomain: 'leaking.fyi', subdomain: 'saltwick' })).toBeNull()
+    expect(hostSiteOf({ state: 'tenant', tenantId: 'coral', host: 'coral.leaking.fyi', source: 'static', isPrimary: true, address: { subdomain: 'coral' }, rootDomain: 'leaking.fyi', subdomain: 'coral' })).toBeNull()
     expect(hostSiteOf({ state: 'unknown', tenantId: null, host: null, reason: 'malformed-host' })).toBeNull()
     expect(hostSiteOf(null)).toBeNull()
   })
@@ -82,30 +82,30 @@ describe('hostSiteOf', () => {
 
 describe('leakSiteOf', () => {
   it('names a port\'s own host, and compares its image with the apex\'s', () => {
-    expect(leakSiteOf({ host: 'gullhaven.leaking.fyi', port: 'gullhaven' }, 'leaking.fyi', 'saltwick'))
-      .toEqual({ host: 'gullhaven.leaking.fyi', side: 'port', compareHost: 'leaking.fyi', rootDomain: 'leaking.fyi' })
+    expect(leakSiteOf({ host: 'gull.leaking.fyi', port: 'gull' }, 'leaking.fyi', 'coral'))
+      .toEqual({ host: 'gull.leaking.fyi', side: 'port', compareHost: 'leaking.fyi', rootDomain: 'leaking.fyi' })
   })
 
   it('names the far island\'s own domain, its site URL, on every host it answers on', () => {
-    for (const host of ['farisle.tberk.com', 'farisle.leaking.fyi']) {
-      expect(leakSiteOf({ host, port: 'farisle' }, 'leaking.fyi', 'saltwick'))
+    for (const host of ['farisle.tberk.com', 'isle.leaking.fyi']) {
+      expect(leakSiteOf({ host, port: 'isle' }, 'leaking.fyi', 'coral'))
         .toEqual({ host: 'farisle.tberk.com', side: 'port', compareHost: 'leaking.fyi', rootDomain: 'leaking.fyi' })
     }
   })
 
   it('names the apex on the apex and www, and compares their image with a port\'s', () => {
     for (const host of ['leaking.fyi', 'www.leaking.fyi']) {
-      expect(leakSiteOf({ host, port: null }, 'leaking.fyi', 'saltwick'))
-        .toEqual({ host: 'leaking.fyi', side: 'apex', compareHost: 'saltwick.leaking.fyi', rootDomain: 'leaking.fyi' })
+      expect(leakSiteOf({ host, port: null }, 'leaking.fyi', 'coral'))
+        .toEqual({ host: 'leaking.fyi', side: 'apex', compareHost: 'coral.leaking.fyi', rootDomain: 'leaking.fyi' })
     }
   })
 
   it('names the operator host itself, on neither side', () => {
-    expect(leakSiteOf({ host: 'harbourmaster.leaking.fyi', port: null }, 'leaking.fyi', 'saltwick'))
+    expect(leakSiteOf({ host: 'harbourmaster.leaking.fyi', port: null }, 'leaking.fyi', 'coral'))
       .toEqual({ host: 'harbourmaster.leaking.fyi', side: 'neither', compareHost: 'leaking.fyi', rootDomain: 'leaking.fyi' })
   })
 
   it('keeps the island on the local deployment', () => {
-    expect(leakSiteOf({ host: 'farisle.localhost', port: 'farisle' }, 'localhost', 'saltwick').host).toBe('farisle.localhost')
+    expect(leakSiteOf({ host: 'isle.localhost', port: 'isle' }, 'localhost', 'coral').host).toBe('isle.localhost')
   })
 })

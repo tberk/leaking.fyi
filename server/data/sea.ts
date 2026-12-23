@@ -10,9 +10,9 @@ interface SeededPort {
 
 const seeds: SeededPort[] = [
   {
-    id: 'saltwick',
+    id: 'coral',
     public: {
-      name: 'Saltwick',
+      name: 'Coral',
       flag: '#c2410c',
       chart: { x: 240, y: 190 },
       produces: ['salt', 'fish'],
@@ -21,13 +21,13 @@ const seeds: SeededPort[] = [
       harbourFee: 4,
       wants: ['timber', 'tea'],
       charter: true,
-      canary: 'canary-saltwick-5e1f9a07c3d2',
+      canary: 'canary-coral-5e1f9a07c3d2',
     },
   },
   {
-    id: 'gullhaven',
+    id: 'gull',
     public: {
-      name: 'Gullhaven',
+      name: 'Gull',
       flag: '#0f766e',
       chart: { x: 690, y: 140 },
       produces: ['timber', 'wool'],
@@ -36,13 +36,13 @@ const seeds: SeededPort[] = [
       harbourFee: 6,
       wants: ['salt', 'iron'],
       charter: true,
-      canary: 'canary-gullhaven-b84c21e06f9a',
+      canary: 'canary-gull-b84c21e06f9a',
     },
   },
   {
-    id: 'tidemoor',
+    id: 'reef',
     public: {
-      name: 'Tidemoor',
+      name: 'Reef',
       flag: '#7c3aed',
       chart: { x: 520, y: 430 },
       produces: ['tea', 'iron'],
@@ -51,13 +51,13 @@ const seeds: SeededPort[] = [
       harbourFee: 5,
       wants: ['fish', 'wool'],
       charter: true,
-      canary: 'canary-tidemoor-27d3e8b51a4c',
+      canary: 'canary-reef-27d3e8b51a4c',
     },
   },
   {
-    id: 'brinmouth',
+    id: 'pearl',
     public: {
-      name: 'Brinmouth',
+      name: 'Pearl',
       flag: '#be123c',
       chart: { x: 150, y: 440 },
       produces: ['salt', 'iron'],
@@ -66,13 +66,13 @@ const seeds: SeededPort[] = [
       harbourFee: 5,
       wants: ['wool', 'tea'],
       charter: true,
-      canary: 'canary-brinmouth-9c06d4e2b17f',
+      canary: 'canary-pearl-9c06d4e2b17f',
     },
   },
   {
-    id: 'kelpford',
+    id: 'kelp',
     public: {
-      name: 'Kelpford',
+      name: 'Kelp',
       flag: '#1d4ed8',
       chart: { x: 430, y: 110 },
       produces: ['fish', 'wool'],
@@ -81,13 +81,13 @@ const seeds: SeededPort[] = [
       harbourFee: 4,
       wants: ['iron', 'timber'],
       charter: true,
-      canary: 'canary-kelpford-41a7f3c80e5b',
+      canary: 'canary-kelp-41a7f3c80e5b',
     },
   },
   {
-    id: 'foamwell',
+    id: 'foam',
     public: {
-      name: 'Foamwell',
+      name: 'Foam',
       flag: '#4d7c0f',
       chart: { x: 830, y: 330 },
       produces: ['timber', 'tea'],
@@ -96,13 +96,13 @@ const seeds: SeededPort[] = [
       harbourFee: 7,
       wants: ['salt', 'fish'],
       charter: true,
-      canary: 'canary-foamwell-e2b59a16d8c3',
+      canary: 'canary-foam-e2b59a16d8c3',
     },
   },
   {
-    id: 'farisle',
+    id: 'isle',
     public: {
-      name: 'Farisle',
+      name: 'Isle',
       flag: '#a21caf',
       chart: { x: 900, y: 80 },
       produces: ['tea', 'wool'],
@@ -111,13 +111,13 @@ const seeds: SeededPort[] = [
       harbourFee: 8,
       wants: ['fish', 'iron'],
       charter: true,
-      canary: 'canary-farisle-3f8d0b6e2a91',
+      canary: 'canary-isle-3f8d0b6e2a91',
     },
   },
   {
-    id: 'calmcove',
+    id: 'cove',
     public: {
-      name: 'Calmcove',
+      name: 'Cove',
       flag: '#a16207',
       chart: { x: 600, y: 290 },
       produces: ['salt', 'tea'],
@@ -126,7 +126,7 @@ const seeds: SeededPort[] = [
       harbourFee: 5,
       wants: ['fish', 'timber'],
       charter: true,
-      canary: 'canary-calmcove-6b2e94d1c07a',
+      canary: 'canary-cove-6b2e94d1c07a',
     },
   },
 ]

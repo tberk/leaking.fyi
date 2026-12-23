@@ -13,14 +13,14 @@ for (const build of ['local', 'standard'] as const) {
   const local = build === 'local'
   const root = local ? 'localhost:3000' : 'leaking.fyi'
   const scheme = local ? 'http' : 'https'
-  const calmcove = `calmcove.${root}`
-  const saltwick = `saltwick.${root}`
+  const cove = `cove.${root}`
+  const coral = `coral.${root}`
 
   describe(`host routing on ${root}`, async () => {
     await setupApp({ build })
 
     it('publishes canonical XML and signed image URLs with this deployment’s scheme and port', async () => {
-      for (const [host, site] of [[`www.${root}`, root], [calmcove, calmcove], [saltwick, saltwick]] as const) {
+      for (const [host, site] of [[`www.${root}`, root], [cove, cove], [coral, coral]] as const) {
         const [page, xml] = await Promise.all([fetchWithHost('/', host, html), fetchWithHost('/sitemap.xml', host)])
         const origin = `${scheme}://${site}`
         expect(readCanonical(page.body)).toBe(`${origin}/`)
@@ -41,7 +41,7 @@ for (const build of ['local', 'standard'] as const) {
       expect(readCanonical(tour.body)).toBe(`${scheme}://${root}/how-it-works`)
       const links = [...tour.body.matchAll(/<a\s[^>]*href="([^"]+)"/g)].map(match => match[1])
       const operator = `harbourmaster.${root}`
-      const island = local ? `farisle.${root}` : 'farisle.tberk.com'
+      const island = local ? `isle.${root}` : 'farisle.tberk.com'
       if (local)
         expect(tour.body).not.toContain('farisle.tberk.com')
 
@@ -54,22 +54,22 @@ for (const build of ['local', 'standard'] as const) {
       }
 
       for (const [id, host] of [
-        ['saltwick', saltwick], ['gullhaven', `gullhaven.${root}`],
-        ['calmcove', calmcove], ['farisle', island],
+        ['coral', coral], ['gull', `gull.${root}`],
+        ['cove', cove], ['isle', island],
       ] as const) {
         const quay = await follow(host, '/')
         expect(quay).toContain(`data-port="${id}"`)
         expect(quay).toContain('lang="en"')
       }
       expect(await follow(operator, '/')).toContain('Harbour authority')
-      await follow(calmcove, '/market')
+      await follow(cove, '/market')
       await follow(root, '/found')
       await follow(root, '/tides', 404)
-      for (const host of [operator, saltwick, calmcove, island])
+      for (const host of [operator, coral, cove, island])
         expect((await fetchWithHost('/how-it-works', host, html)).status, host).toBe(404)
 
-      const reports = [[saltwick, 'saltwick'], [`gullhaven.${root}`, 'gullhaven'], [island, 'farisle']] as const
-      const hosts = local ? reports : [...reports, [`farisle.${root}`, 'farisle'] as const]
+      const reports = [[coral, 'coral'], [`gull.${root}`, 'gull'], [island, 'isle']] as const
+      const hosts = local ? reports : [...reports, [`isle.${root}`, 'isle'] as const]
       const ids = new Set<string>()
       for (const [host, port] of hosts) {
         const mark = readTideMark('/tides', await follow(host, '/tides'))
@@ -80,21 +80,21 @@ for (const build of ['local', 'standard'] as const) {
       expect(ids.size).toBe(hosts.length)
     })
 
-    it('serves Calmcove on its own host with a host-only session', async () => {
-      const quay = await fetchWithHost('/', calmcove, html)
+    it('serves Cove on its own host with a host-only session', async () => {
+      const quay = await fetchWithHost('/', cove, html)
       expect(quay.status).toBe(200)
-      expect(quay.body).toContain('data-port="calmcove"')
-      const atSaltwick = await signOn(saltwick)
-      const voyage = await requestTicket(saltwick, atSaltwick, 'calmcove')
+      expect(quay.body).toContain('data-port="cove"')
+      const atCoral = await signOn(coral)
+      const voyage = await requestTicket(coral, atCoral, 'cove')
       const url = new URL((JSON.parse(voyage.body) as VoyageResponse).url)
-      expect(url.origin + url.pathname).toBe(`${scheme}://${calmcove}/dock`)
-      const arrival = await dock(calmcove, url.searchParams.get('ticket')!)
+      expect(url.origin + url.pathname).toBe(`${scheme}://${cove}/dock`)
+      const arrival = await dock(cove, url.searchParams.get('ticket')!)
       expect(arrival.headers.location).toBe('/')
       const cookie = cookieOf(arrival)
       expect(cookie.startsWith(local ? 'captain=' : '__Host-captain=')).toBe(true)
-      expect(await captainAt(calmcove, cookie)).toMatchObject({ port: 'calmcove' })
-      expect(await captainAt(saltwick, cookie)).toBeNull()
-      const market = await fetchWithHost('/market', calmcove, { ...html, cookie })
+      expect(await captainAt(cove, cookie)).toMatchObject({ port: 'cove' })
+      expect(await captainAt(coral, cookie)).toBeNull()
+      const market = await fetchWithHost('/market', cove, { ...html, cookie })
       expect(market.body).toContain('data-market-board')
     })
 
@@ -103,7 +103,7 @@ for (const build of ['local', 'standard'] as const) {
         for (const path of ['', '/', '/market', '/market/']) {
           const moved = await fetchWithHost(`/calmcove${path}?from=chart`, host, html, { method })
           expect(moved.status).toBe(302)
-          expect(moved.headers.location).toBe(`${scheme}://${calmcove}${path.startsWith('/market') ? '/market' : '/'}`)
+          expect(moved.headers.location).toBe(`${scheme}://${cove}${path.startsWith('/market') ? '/market' : '/'}`)
           expect(moved.headers['cache-control']).toContain('no-store')
           expect(moved.headers['set-cookie']?.[0]).toContain('Max-Age=0; Path=/calmcove')
         }
@@ -122,17 +122,17 @@ for (const build of ['local', 'standard'] as const) {
         for (const path of ['/calmcove', '/calmcove/market/'])
           expect((await fetchWithHost(path, host, { accept })).status).toBe(404)
       }
-      expect((await fetchWithHost('/saltwick', host, html)).status).toBe(404)
+      expect((await fetchWithHost('/coral', host, html)).status).toBe(404)
     })
 
     it('keeps links and lookups on this deployment', async () => {
       const chart = await fetchWithHost('/', root, html)
-      const island = local ? 'http://farisle.localhost:3000/' : 'https://farisle.tberk.com/'
-      for (const url of [island, `${scheme}://${calmcove}/`, `${scheme}://${saltwick}/`])
+      const island = local ? 'http://isle.localhost:3000/' : 'https://farisle.tberk.com/'
+      for (const url of [island, `${scheme}://${cove}/`, `${scheme}://${coral}/`])
         expect(chart.body).toContain(`href="${url}"`)
       if (local)
         expect(chart.body).not.toContain('farisle.tberk.com')
-      const name = 'mistholm'
+      const name = 'mistmoor'
       const host = `${name}.${root}`
       expect((await fetchWithHost('/', host, html)).status).toBe(404)
       const body = JSON.stringify({
@@ -145,7 +145,7 @@ for (const build of ['local', 'standard'] as const) {
       expect(url).toMatch(`${scheme}://${host}/harbour-master?ticket=`)
       const address = await fetchWithHost('/__tenancy', host)
       expect(JSON.parse(address.body).tenancy).toMatchObject({ tenantId: port.id, isPrimary: true, source: 'lookup' })
-      const foreign = local ? ['leaking.fyi', 'farisle.tberk.com', 'mistholm.leaking.fyi'] : ['localhost', 'mistholm.localhost']
+      const foreign = local ? ['leaking.fyi', 'farisle.tberk.com', 'mistmoor.leaking.fyi'] : ['localhost', 'mistmoor.localhost']
       for (const other of foreign)
         expect((await fetchWithHost('/api/ports', other)).status).toBe(404)
     })
@@ -161,7 +161,7 @@ for (const build of ['local', 'standard'] as const) {
       for (const path of ['/api/captain', '/api/voyage', '/api/harbour-office'])
         expect((await fetchWithHost(path, host, json, { method: 'POST', body: '{}' })).status).toBe(404)
       expect((await fetchWithHost('/healthz', host)).status).toBe(200)
-      const override = await fetchWithHost('/__tenancy/override?host=calmcove.localhost', root)
+      const override = await fetchWithHost('/__tenancy/override?host=cove.localhost', root)
       expect(override.status).toBe(404)
       expect(override.headers['set-cookie']).toBeUndefined()
     })

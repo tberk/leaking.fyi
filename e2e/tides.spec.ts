@@ -2,7 +2,7 @@ import { foundPort } from './found-port'
 import { port } from '../playwright.config'
 import { expect, hydrated, openShipsLog, test, translator } from './fixtures'
 
-for (const id of ['saltwick', 'gullhaven']) {
+for (const id of ['coral', 'gull']) {
   test(`opening the log at ${id} compares only the current origin’s public tide document`, async ({ page }) => {
     const origin = `http://${id}.localhost:${port}`
     await page.goto(origin)
@@ -39,7 +39,7 @@ test('the mobile report fits across languages and colour schemes', async ({ page
       errors.push(message.text())
   })
   for (const lang of ['en', 'fr', 'nl', 'de', 'es'] as const) {
-    const id = lang === 'en' ? 'saltwick' : (await foundPort(page, lang)).port.public.slug
+    const id = lang === 'en' ? 'coral' : (await foundPort(page, lang)).port.public.slug
     const colorScheme = lang === 'de' || lang === 'fr' ? 'dark' : 'light'
     await page.emulateMedia({ colorScheme })
     await page.goto(`http://${id}.localhost:${port}/tides`)
@@ -51,11 +51,11 @@ test('the mobile report fits across languages and colour schemes', async ({ page
 })
 
 test('the log distinguishes a new tide render from a document for another owner', async ({ page }) => {
-  const host = `saltwick.localhost:${port}`
+  const host = `coral.localhost:${port}`
   await page.goto(`http://${host}/tides`)
   await hydrated(page)
   const original = await page.locator('[data-tide-id]').getAttribute('data-tide-id')
-  let owner = 'saltwick'
+  let owner = 'coral'
   await page.route('**/tides', route => route.fulfill({
     contentType: 'text/html',
     body: `<div data-tide-port="${owner}" data-tide-host="${host}" data-tide-at="2026-12-01T10:00:00.000Z" data-tide-id="next-render"></div>`,
@@ -67,7 +67,7 @@ test('the log distinguishes a new tide render from a document for another owner'
   await page.keyboard.press('Escape')
   await expect(section).toBeHidden()
 
-  owner = 'gullhaven'
+  owner = 'gull'
   await openShipsLog(page)
   await expect(section).toContainText('Could not verify the current render')
   await expect(section).not.toContainText('next-render')

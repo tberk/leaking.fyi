@@ -1,9 +1,9 @@
 <script setup lang="ts">
 const { data: ports } = await useFetch('/api/ports', { default: () => [] })
 const { quayUrl } = usePortDirectory(ports)
-const saltwick = computed(() => quayUrl('saltwick'))
+const coral = computed(() => quayUrl('coral'))
 const seeded = computed(() => ports.value.filter(port => !port.public.founded))
-const island = computed(() => ports.value.find(port => port.id === 'farisle'))
+const island = computed(() => ports.value.find(port => port.id === 'isle'))
 const founded = computed(() => ports.value.filter(port => port.public.founded))
 
 const paused = ref(false)
@@ -73,16 +73,16 @@ defineOgImage('Sea', { revision: useAppConfig().socialRevision })
 
       <div class="mb-5 flex flex-wrap items-center justify-between gap-4">
         <p class="max-w-lg text-muted">
-          Want to try the game? Sign on at Saltwick, buy salt and sail to Gullhaven to sell it.
+          Want to try the game? Sign on at Coral, buy salt and sail to Gull to sell it.
           Each port sets its own prices.
         </p>
         <div class="flex flex-wrap gap-2">
           <UButton
-            v-if="saltwick"
-            :to="saltwick"
+            v-if="coral"
+            :to="coral"
             external
             icon="i-lucide-sailboat"
-            label="Play at Saltwick"
+            label="Play at Coral"
           />
           <UButton
             to="/found"
@@ -136,7 +136,7 @@ defineOgImage('Sea', { revision: useAppConfig().socialRevision })
           data-testid="island-port"
           :data-port="island.id"
         >
-          In production, Farisle serves two addresses. Its subdomain sends visitors to the quay and market on its own domain.
+          In production, Isle serves two addresses. Its subdomain sends visitors to the quay and market on its own domain.
           On localhost it uses a single subdomain.
         </p>
       </div>

@@ -6,6 +6,6 @@ export default defineNuxtConfig({
   compatibilityDate: '2026-12-01',
   tenancy: {
     rootDomains: ['localhost'],
-    tenants: ['saltwick', 'gullhaven'],
+    tenants: ['coral', 'gull'],
   },
 })
