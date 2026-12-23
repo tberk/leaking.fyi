@@ -21,6 +21,19 @@ defineOgImage('Sea', { revision: useAppConfig().socialRevision })
   <div :class="{ 'motion-paused': paused }">
     <SeaHero v-model:paused="paused" />
     <TenantExample :ports="seeded" />
+    <div class="border-b border-default">
+      <UContainer class="sea-width py-8 lg:py-10">
+        <CacheLeak>
+          <NuxtLink
+            to="/leaks#cache-leak"
+            class="mt-5 inline-flex items-center gap-2 text-sm font-semibold text-primary hover:underline sm:text-base"
+          >
+            Compare the code
+            <UIcon name="i-lucide-arrow-right" />
+          </NuxtLink>
+        </CacheLeak>
+      </UContainer>
+    </div>
     <UContainer
       id="chart"
       class="sea-width pb-14"

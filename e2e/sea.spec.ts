@@ -84,7 +84,7 @@ test('shows the leak runs of the sea on /leaks', async ({ page }) => {
   await expect(page.getByTestId('leaks-verdict')).toContainText('All isolation checks passed')
   const hosts = ['', 'www.', 'harbourmaster.', 'saltwick.', 'gullhaven.', 'tidemoor.', 'brinmouth.', 'kelpford.', 'foamwell.', 'farisle.', 'calmcove.'].map(label => `${label}localhost`)
   for (const [index, host] of hosts.entries())
-    await expect(page.locator('tbody tr').nth(index)).toHaveAttribute('data-host', host)
+    await expect(page.locator('tr[data-host]').nth(index)).toHaveAttribute('data-host', host)
 
   const port = page.locator('tr[data-host="saltwick.localhost"]')
   const operator = page.locator('tr[data-host="harbourmaster.localhost"]')

@@ -40,9 +40,16 @@ function formatTime(iso: string): string {
       </p>
     </ChapterIntro>
 
+    <CacheLeak class="mt-10" />
+    <CacheLeakCode class="mt-6" />
+
+    <h2 class="mt-12 text-2xl font-bold text-highlighted">
+      Checks on this site
+    </h2>
+
     <UAlert
       v-if="error || !summary?.latest"
-      class="mt-10"
+      class="mt-4"
       color="error"
       variant="subtle"
       icon="i-lucide-circle-x"
@@ -51,7 +58,7 @@ function formatTime(iso: string): string {
 
     <template v-else>
       <UAlert
-        class="mt-10"
+        class="mt-4"
         :color="summary.latest.passed ? 'success' : 'error'"
         variant="subtle"
         :icon="summary.latest.passed ? 'i-lucide-circle-check' : 'i-lucide-circle-x'"
