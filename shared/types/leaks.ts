@@ -39,6 +39,8 @@ export interface SeaLeakRun {
 /** What `/leaks` shows: the latest run, and the latest that failed. */
 export interface SeaLeakSummary {
   latest: SeaLeakRun | null
+  /** The scheduled check is overdue, so `latest` says little about the site as it is now. */
+  outdated: boolean
   lastFailure: SeaLeakRun | null
 }
 
