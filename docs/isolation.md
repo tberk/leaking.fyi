@@ -10,6 +10,10 @@ To isolate the effect of the host, compare [Farisle’s custom domain](https://f
 
 Only [`/tides` and its generated `/tides/_payload.json`](../nuxt.config.ts) use 60-second stale-while-revalidate caching. Both require a tenant. [Nuxt Tenancy](https://nuxt-tenancy.tberk.com/guide/caching) separates entries by owner, requested host and scheme. HTML and JSON refresh independently, so the document hydrates from its own inline observation. Requests with queries redirect to the clean path before caching. The sea chart and quays render fresh.
 
+## See a leak
+
+The checks on this site should always pass. To see a failure, compare the [two shared cache apps](../examples/shared-cache/README.md). The [homepage](../app/components/CacheLeak.vue) and [leak report](https://leaking.fyi/leaks#cache-leak) show their results and never serve a leaked page themselves. A [test](../test/e2e/shared-cache.test.ts) builds both apps and compares what they serve with the [published results](../app/utils/cache-leak.ts).
+
 ## Which checks run when
 
 - **Opening the log** [reads the stored result](../server/api/leaks/latest.get.ts) for this host and owner. The log flags missing results, previous owners, older builds and checks at least 20 minutes old. The Tide Report comparison above is separate. Opening the log never starts the six probes.

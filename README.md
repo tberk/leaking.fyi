@@ -16,6 +16,8 @@ Open [Saltwick](https://saltwick.leaking.fyi/) and [Gullhaven](https://gullhaven
 2. Open **Tide Report** in both ports. Compare the render IDs in the logs. Each port has its own cached response. Reload within 60 seconds of the observation to see the same ID again.
 3. Try [the same route on the root domain](https://leaking.fyi/tides). It returns 404 because the route requires a tenant.
 
+To see what can go wrong without it, [compare two small apps](https://leaking.fyi/leaks#cache-leak) that cache the same page. Plain Nuxt serves one tenant’s page to every host by default. You can [run both](examples/shared-cache/README.md) yourself.
+
 To play, open the [sea chart](https://leaking.fyi/#chart), sign on at Saltwick, buy salt and sail to Gullhaven to sell it. All eight built-in ports use English. Visitors can [found a port](docs/gameplay.md#found-a-port) in another language.
 
 ## Run locally
