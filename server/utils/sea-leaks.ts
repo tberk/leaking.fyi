@@ -164,6 +164,12 @@ function currentBuild(): string {
 // Allow the next ten-minute run time to finish before marking a check overdue.
 const MAX_CHECK_AGE_MS = 20 * 60 * 1000
 
+/** Whether a check is overdue for its next run. A time that cannot be read, or lies ahead, is too. */
+function isOutdated(checkedAt: string): boolean {
+  const age = Date.now() - Date.parse(checkedAt)
+  return !Number.isFinite(age) || age < 0 || age >= MAX_CHECK_AGE_MS
+}
+
 /** Reading the log must never start a run, even on a fresh deployment. */
 export async function latestHostResult(host: string, port: string | null): Promise<HostLeakResult> {
   const run = await useStorage('leaks').getItem<SeaLeakRun>(LATEST_KEY)
@@ -178,8 +184,7 @@ export async function latestHostResult(host: string, port: string | null): Promi
   if (report.port !== port)
     return { status: 'previous-owner' }
 
-  const age = Date.now() - Date.parse(report.checkedAt)
-  if (!Number.isFinite(age) || age < 0 || age >= MAX_CHECK_AGE_MS)
+  if (isOutdated(report.checkedAt))
     return { status: 'outdated', checkedAt: report.checkedAt }
   return { status: 'current', report, source: run.source }
 }
@@ -188,13 +193,15 @@ export async function latestHostResult(host: string, port: string | null): Promi
  * The latest run and the latest that failed. The latest run must be one of
  * this build: when there is none yet, or the one kept was made by an earlier
  * build, such as the one before a deploy, a run is made first, so the page
- * never shows the checks of code that no longer runs as current. The last
- * failure is kept across builds: it is the record of what once leaked.
+ * never shows the checks of code that no longer runs as current. A run of
+ * this build that is overdue for the next is marked outdated instead: a visit
+ * must not hide that the scheduled checks stopped. The last failure is kept
+ * across builds: it is the record of what once leaked.
  */
 export async function getSeaLeakSummary(): Promise<SeaLeakSummary> {
   const storage = useStorage('leaks')
   const kept = await storage.getItem<SeaLeakRun>(LATEST_KEY)
   const latest = kept?.build === currentBuild() ? kept : await runSeaLeakCheck('on-demand')
   const lastFailure = await storage.getItem<SeaLeakRun>(LAST_FAILURE_KEY)
-  return { latest, lastFailure }
+  return { latest, outdated: isOutdated(latest.finishedAt), lastFailure }
 }

@@ -29,6 +29,7 @@
   --ui-text-dimmed: #626e75;
   --ui-success: var(--color-green-800);
   --ui-error: var(--color-red-800);
+  --ui-warning: var(--color-amber-800);
 }
 
 :root.dark {

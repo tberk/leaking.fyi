@@ -1,4 +1,4 @@
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import Database from 'better-sqlite3'
@@ -63,6 +63,7 @@ describe('the leak report', async () => {
     const res = await fetchWithHost('/api/leaks/sea', 'leaking.fyi')
     const summary = JSON.parse(res.body) as SeaLeakSummary
     expect(summary.latest?.passed).toBe(true)
+    expect(summary.outdated).toBe(false)
     expect(summary.latest?.hosts.map(report => report.host)).toEqual(hosts)
     for (const report of summary.latest!.hosts)
       expectCleanDetails(report)
@@ -209,5 +210,26 @@ describe('the leak report, after a deploy', async () => {
     // The new run is kept, and shown from then on without running again.
     const again = JSON.parse((await fetchWithHost('/api/leaks/sea', 'leaking.fyi')).body) as SeaLeakSummary
     expect(again.latest?.startedAt).toBe(summary.latest?.startedAt)
+    expect(again.outdated).toBe(false)
+  })
+
+  it.each([
+    { passed: true, found: 'passed' },
+    { passed: false, found: 'failed' },
+  ])('warns that a run of this build that $found is out of date once the next is overdue, and keeps it', async ({ passed, found }) => {
+    const latest = join(dir, 'latest')
+    const read = async () => JSON.parse((await fetchWithHost('/api/leaks/sea', APEX)).body) as SeaLeakSummary
+    await read()
+    const run = JSON.parse(readFileSync(latest, 'utf8')) as SeaLeakRun
+    const finishedAt = new Date(Date.now() - 20 * 60_000).toISOString()
+    writeFileSync(latest, JSON.stringify({ ...run, passed, finishedAt }))
+
+    expect(await read()).toMatchObject({ outdated: true, latest: { passed, finishedAt } })
+    const page = await fetchWithHost('/leaks', APEX, { accept: 'text/html' })
+    expect(page.body).toContain('These results are out of date')
+    expect(page.body).toContain(`and ${found}. Scheduled checks may have stopped.`)
+    expect(page.body).not.toContain('All isolation checks passed')
+    // Reading the page must not replace the overdue run.
+    expect(JSON.parse(readFileSync(latest, 'utf8')).finishedAt).toBe(finishedAt)
   })
 })

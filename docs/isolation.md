@@ -19,7 +19,7 @@ The checks on this site should always pass. To see a failure, compare the [two s
 - **Opening the log** [reads the stored result](../server/api/leaks/latest.get.ts) for this host and owner. The log flags missing results, previous owners, older builds and checks at least 20 minutes old. The Tide Report comparison above is separate. Opening the log never starts the six probes.
 - **Run live checks** [tests this host](../server/api/leaks/index.get.ts) with isolated credentials. It leaves the stored report untouched.
 - **Every ten minutes** the [scheduled run](../server/utils/sea-leaks.ts) checks the apex, `www`, the reserved operator, every port and Isle’s production alias. It stores the latest result and retains the last failure across builds.
-- **Opening the [full report](../app/pages/leaks.vue)** starts a sea-wide run if this build has no stored result yet. The log distinguishes that on-demand result from a scheduled one.
+- **Opening the [full report](../app/pages/leaks.vue)** starts a sea-wide run if this build has no stored result yet. A result at least 20 minutes old stays on the page with a warning that it is out of date. The log distinguishes that on-demand result from a scheduled one.
 
 ## What the six checks mean
 

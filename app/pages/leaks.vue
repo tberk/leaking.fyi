@@ -16,6 +16,25 @@ function failures(run: SeaLeakRun) {
     .map(check => ({ host: report.host, ...check })))
 }
 
+// A pass from hours ago is no evidence about the site now. Never show it as one.
+const verdict = computed(() => {
+  const { latest, outdated } = summary.value ?? {}
+  if (!latest)
+    return null
+  const checked = `${latest.hosts.length} hosts at ${formatTime(latest.finishedAt)}`
+  if (outdated) {
+    return {
+      color: latest.passed ? 'warning' as const : 'error' as const,
+      icon: 'i-lucide-clock-alert',
+      title: 'These results are out of date',
+      description: `The last run checked ${checked} and ${latest.passed ? 'passed' : 'failed'}. Scheduled checks may have stopped.`,
+    }
+  }
+  return latest.passed
+    ? { color: 'success' as const, icon: 'i-lucide-circle-check', title: 'All isolation checks passed', description: `Checked ${checked}.` }
+    : { color: 'error' as const, icon: 'i-lucide-circle-x', title: 'One or more isolation checks failed', description: `Checked ${checked}.` }
+})
+
 function formatTime(iso: string): string {
   return `${iso.slice(0, 10)} ${iso.slice(11, 19)} UTC`
 }
@@ -48,7 +67,7 @@ function formatTime(iso: string): string {
     </h2>
 
     <UAlert
-      v-if="error || !summary?.latest"
+      v-if="error || !summary?.latest || !verdict"
       class="mt-4"
       color="error"
       variant="subtle"
@@ -59,11 +78,11 @@ function formatTime(iso: string): string {
     <template v-else>
       <UAlert
         class="mt-4"
-        :color="summary.latest.passed ? 'success' : 'error'"
+        :color="verdict.color"
         variant="subtle"
-        :icon="summary.latest.passed ? 'i-lucide-circle-check' : 'i-lucide-circle-x'"
-        :title="summary.latest.passed ? 'All isolation checks passed' : 'One or more isolation checks failed'"
-        :description="`Checked ${summary.latest.hosts.length} hosts at ${formatTime(summary.latest.finishedAt)}.`"
+        :icon="verdict.icon"
+        :title="verdict.title"
+        :description="verdict.description"
         data-testid="leaks-verdict"
       />
 
