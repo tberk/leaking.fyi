@@ -77,7 +77,7 @@ export interface DashboardResponse {
   }
   /** The harbour fees ships have paid to dock here, and how many ships docked. */
   fees: { earned: number, dockings: number }
-  /** The trades made in this port and no other, the newest first, and how many there are in all. */
+  /** The trades made in this port and no other, the newest first, and how many the ledger holds. */
   ledger: { count: number, entries: LedgerEntry[] }
   /**
    * The seeded port nearest to this one: if the port goes, a ship docked here

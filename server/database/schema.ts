@@ -54,8 +54,9 @@ export const captains = sqliteTable('captains', {
 export type CaptainRow = typeof captains.$inferSelect
 
 /**
- * The ledger: every trade made in a port, one row each. A port reads its own
- * rows only, through the ledger scoped by `usePortMarket`.
+ * The ledger: every trade made in a port, one row each, until the rollover
+ * removes it after 30 days. A port reads its own rows only, through the ledger
+ * scoped by `usePortMarket`.
  */
 export const trades = sqliteTable('trades', {
   id: integer('id').primaryKey({ autoIncrement: true }),

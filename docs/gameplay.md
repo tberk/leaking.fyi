@@ -14,7 +14,7 @@ On the quay, **Sail** takes you to the destinations above your ship’s map. Eac
 
 A festival raises prices for goods a port wants, a storm doubles its harbour fee and a blockade prevents arrivals.
 
-Your coin balance at midnight UTC is your score. Your coins, cargo and voyages reset each day. Your ship stays put. The [captains’ table](https://leaking.fyi/captains) shows today’s and yesterday’s top 20.
+Your coin balance at midnight UTC is your score. Your coins, cargo and voyages reset each day. Your ship stays put. The [captains’ table](https://leaking.fyi/captains) shows today’s and yesterday’s top 20. Each port’s ledger keeps trades for 30 days.
 
 ## Read the tide
 

@@ -17,7 +17,7 @@ export function utcDay(date: Date): string {
 /** How many captains the captains' table lists. */
 export const TABLE_SIZE = 20
 
-/** How long a captain may go unseen before the rollover removes them, in days. */
+/** How long a captain may go unseen, and scores and trades are kept, before the rollover removes them, in days. */
 export const IDLE_DAYS = 30
 
 const DAY_MS = 24 * 60 * 60 * 1000
