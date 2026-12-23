@@ -57,14 +57,14 @@ describe('development origins and host simulation', async () => {
       expect((await fetchWithHost('/sitemap.xml', apex.host, { headers })).status).toBe(404)
       return { id: mark!.id, cookie }
     }
-    const first = await simulate('saltwick')
+    const first = await simulate('coral')
     const session = await signOn(apex.host, { cookie: first.cookie })
     const market = await fetchWithHost('/market', apex.host, { headers: { cookie: `${first.cookie}; ${session}` } })
     expect(market.body).toContain('data-market-board')
-    const second = await simulate('gullhaven')
+    const second = await simulate('gull')
     expect(second.id).not.toBe(first.id)
     expect(await captainAt(apex.host, `${second.cookie}; ${session}`)).toBeNull()
-    const again = await simulate('saltwick')
+    const again = await simulate('coral')
     expect(again.id).toBe(first.id)
     const cleared = await fetchWithHost('/__tenancy/override?clear', apex.host, { headers: { cookie: again.cookie } })
     expect(cleared.headers['set-cookie']?.[0]).toContain('Max-Age=0')

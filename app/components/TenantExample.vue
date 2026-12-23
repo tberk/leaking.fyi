@@ -5,8 +5,8 @@ const props = defineProps<{ ports: (PublicTenant & { url: string })[] }>()
 const root = new URL(originFor(useRequestURL(), useAppConfig().seaRoot))
 
 // Preview public directory data. Only visiting the link changes the request host.
-const examples = computed(() => props.ports.filter(port => port.id === 'saltwick' || port.id === 'gullhaven'))
-const selected = ref<string | null>('saltwick')
+const examples = computed(() => props.ports.filter(port => port.id === 'coral' || port.id === 'gull'))
+const selected = ref<string | null>('coral')
 const port = computed(() => examples.value.find(port => port.id === selected.value))
 const address = computed(() => port.value ? new URL(port.value.url) : root)
 </script>

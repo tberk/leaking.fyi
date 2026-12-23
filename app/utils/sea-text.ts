@@ -32,7 +32,7 @@ export function rumourAge(t: Translate, minutes: number): string {
   return t('tavern.age.hours', { n: Math.floor(minutes / 60) })
 }
 
-/** What a rumour says, such as "At Kelpford, fish sells for 6 coins a unit." */
+/** What a rumour says, such as "At Kelp, fish sells for 6 coins a unit." */
 export function rumourText(t: Translate, rumour: Pick<TavernRumour, 'name' | 'good' | 'side' | 'price'>): string {
   const good = t(`goodsInText.${rumour.good}`)
   if (rumour.price === null)

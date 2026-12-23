@@ -4,7 +4,7 @@ import { port } from '../playwright.config'
 
 const apex = `http://localhost:${port}`
 const quay = (id: string) => `http://${id}.localhost:${port}`
-const saltwick = quay('saltwick')
+const coral = quay('coral')
 
 /** The flag colour `<html>` is painted with. */
 function flagOf(page: Page): Promise<string> {
@@ -41,7 +41,7 @@ test('runs a founded port from its dashboard: fee and flag, fees and ledger, and
 
   // A captain, in a browser of their own, sails there, pays the fee and trades.
   const captain = await (await browser.newContext()).newPage()
-  await captain.goto(`${saltwick}/`)
+  await captain.goto(`${coral}/`)
   const captainOffer = captain.getByTestId('captain-offer')
   await expect(captainOffer).toHaveText(/^[A-Z][a-z]+ [A-Z][a-z]+$/)
   await captain.getByRole('button', { name: `Sign on as ${(await captainOffer.textContent())!.trim()}` }).click()
@@ -109,9 +109,9 @@ test('runs a founded port from its dashboard: fee and flag, fees and ledger, and
   await master.getByTestId('dashboard-close-confirm').click()
   const closed = master.getByTestId('dashboard-closed')
   await expect(closed).toContainText(`${name} is closed`)
-  // The captain's ship goes back to Saltwick, where it sailed from.
+  // The captain's ship goes back to Coral, where it sailed from.
   await expect(master.getByTestId('dashboard-closed-ships')).toContainText('Ships lying here moved, each to the port it last sailed from')
-  await expect(master.getByTestId('dashboard-closed-ships')).toContainText(': one ship to Saltwick.')
+  await expect(master.getByTestId('dashboard-closed-ships')).toContainText(': one ship to Coral.')
   await closed.getByRole('link', { name: 'To the sea chart' }).click()
   await expect(master).toHaveURL(`${apex}/#chart`)
   expect(requests).toEqual([])
@@ -123,8 +123,8 @@ test('runs a founded port from its dashboard: fee and flag, fees and ledger, and
   expect(gone?.status()).toBe(404)
   await expect(page.getByRole('heading', { level: 1 })).toContainText('Uncharted waters')
 
-  // The captain's ship lies at Saltwick, where its captain's cookie finds it.
-  await captain.goto(`${saltwick}/`)
-  await expect(captain.getByTestId('captain-whereabouts')).toHaveText('Docked at Saltwick')
+  // The captain's ship lies at Coral, where its captain's cookie finds it.
+  await captain.goto(`${coral}/`)
+  await expect(captain.getByTestId('captain-whereabouts')).toHaveText('Docked at Coral')
   await captain.context().close()
 })

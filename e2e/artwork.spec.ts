@@ -3,7 +3,7 @@ import { port } from '../playwright.config'
 import { expect, hydrated, test } from './fixtures'
 
 const apex = `http://localhost:${port}`
-const ports = ['saltwick', 'gullhaven', 'tidemoor', 'brinmouth', 'kelpford', 'foamwell', 'farisle', 'calmcove']
+const ports = ['coral', 'gull', 'reef', 'pearl', 'kelp', 'foam', 'isle', 'cove']
 
 // The old compass had blue computed styles but rendered a yellow-green
 // streak across its horizontal points at some scales. Check the paint.
@@ -46,27 +46,27 @@ for (const [colorScheme, width] of [['light', 360], ['dark', 1280]] as const) {
       await expectBlueCompass(chart.getByTestId('sea-map-compass'))
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width)
       if (path === '/') {
-        await chart.getByRole('link', { name: /^Saltwick/ }).click({ trial: true })
+        await chart.getByRole('link', { name: /^Coral/ }).click({ trial: true })
         continue
       }
       const notes = page.getByRole('complementary', { name: 'After founding' })
       await expect(notes).toContainText('cookie')
       await expect(notes.getByTestId('found-abandonment')).toContainText('24 hours')
-      // Pick a free anchorage immediately south of Kelpford.
+      // Pick a free anchorage immediately south of Kelp.
       const spot = chart.getByTestId('sea-map-anchorages').locator('circle[cy="180"]:is([cx="380"], [cx="420"], [cx="460"], [cx="500"])').first()
       const box = (await spot.boundingBox())!
       await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2)
       const marker = chart.getByTestId('sea-map-planned')
       await expect(marker).toHaveAttribute('data-chart-x', (await spot.getAttribute('cx'))!)
       await expect(marker).toHaveAttribute('data-chart-y', (await spot.getAttribute('cy'))!)
-      const goods = (await chart.locator('[data-chart-port="kelpford"] text').last().boundingBox())!
+      const goods = (await chart.locator('[data-chart-port="kelp"] text').last().boundingBox())!
       const name = (await marker.locator('text').boundingBox())!
       expect(name.y).toBeGreaterThan(goods.y + goods.height)
     }
   })
 }
 
-for (const [width, targets] of [[320, ports], [1280, ['saltwick', 'kelpford']]] as const) {
+for (const [width, targets] of [[320, ports], [1280, ['coral', 'kelp']]] as const) {
   test(`quay scenes leave the controls clear at ${width}px`, async ({ page }) => {
     await page.setViewportSize({ width, height: width === 320 ? 640 : 800 })
     for (const id of targets) {
@@ -100,7 +100,7 @@ test('offers the same ports in both views and keeps the list usable on a phone',
   await page.getByRole('button', { name: 'Enlarge map' }).click()
   expect((await map.boundingBox())!.width).toBeGreaterThan(640)
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320)
-  await map.getByRole('link', { name: /^Farisle/ }).click({ trial: true })
+  await map.getByRole('link', { name: /^Isle/ }).click({ trial: true })
   await page.getByRole('button', { name: 'Fit map to screen' }).click()
   await expect(map).toBeInViewport({ ratio: 1 })
 

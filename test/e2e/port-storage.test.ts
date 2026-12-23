@@ -35,7 +35,7 @@ describe('the sea, after a restart', async () => {
   afterAll(() => rmSync(dir, { recursive: true, force: true }))
 
   it('keeps every port\'s stock and every tavern\'s rumour, as they were', async () => {
-    const port = 'saltwick'
+    const port = 'coral'
     const cookie = await signOn(hostOf(port))
     const before = await openMarket(port, cookie)
     const good = before.goods.find(entry => entry.buy !== null)!.good
@@ -52,7 +52,7 @@ describe('the sea, after a restart', async () => {
   })
 
   it('loses no change to the stock when two trades in one port run at once', async () => {
-    const port = 'kelpford'
+    const port = 'kelp'
     const [first, second] = await Promise.all([signOn(hostOf(port)), signOn(hostOf(port))])
     const before = await openMarket(port, first)
     const [a, b] = before.goods.filter(entry => entry.buy !== null).map(entry => entry.good)
@@ -68,7 +68,7 @@ describe('the sea, after a restart', async () => {
   // in one transaction. A trigger in the database makes the second write fail,
   // as a full disk or a crash would, so the transaction must undo the first.
   it('keeps neither the trade nor the move of the stock when the write between them fails', async () => {
-    const port = 'gullhaven'
+    const port = 'gull'
     const cookie = await signOn(hostOf(port))
     const before = await openMarket(port, cookie)
     const entry = before.goods.find(good => good.buy !== null)!
@@ -101,7 +101,7 @@ describe('the sea, after a restart', async () => {
   })
 
   it('reports an unavailable market on the first page load without rendering private data', async () => {
-    const host = hostOf('saltwick')
+    const host = hostOf('coral')
     const cookie = await signOn(host)
     const db = new Database(join(dir, 'leaking.db'))
     try {

@@ -1,10 +1,11 @@
 export const SEA_ROOT_DOMAIN = 'leaking.fyi'
-export const FARISLE_DOMAIN = 'farisle.tberk.com'
+/** Isle's own domain. It keeps the port's earlier name, as a custom domain need not match the tenant ID. */
+export const ISLE_DOMAIN = 'farisle.tberk.com'
 export const OPERATOR_SUBDOMAIN = 'harbourmaster'
 
-/** Only Farisle serves a port outside the deployment root. */
+/** Only Isle serves a port outside the deployment root. */
 export function rootDomainOf(tenancy: { state: string, rootDomain?: string, host?: string | null } | null): string | null {
-  return tenancy?.rootDomain ?? (tenancy?.state === 'tenant' && tenancy.host === FARISLE_DOMAIN ? SEA_ROOT_DOMAIN : null)
+  return tenancy?.rootDomain ?? (tenancy?.state === 'tenant' && tenancy.host === ISLE_DOMAIN ? SEA_ROOT_DOMAIN : null)
 }
 
 export function isOperatorHost(tenancy: { state: string, subdomain?: string } | null | undefined): boolean {

@@ -34,7 +34,7 @@ const builds = {
   standard: {
     ...sharedTestBuild,
     // Simulate an otherwise valid founding whose host the directory reserves.
-    tenancy: { reservedSubdomains: ['wrenworth'] },
+    tenancy: { reservedSubdomains: ['wrenford'] },
     nitro: {
       handlers: [
         { route: '/__test/tasks/:name', handler: fileURLToPath(new URL('fixtures/run-task.ts', import.meta.url)) },

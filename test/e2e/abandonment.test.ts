@@ -76,34 +76,34 @@ describe('abandoned ports', async () => {
     const nearIdle = nearest(idle.id)
     const nearStale = nearest(stale.id)
 
-    // At the idle port: a ship that sailed there from Gullhaven, and one whose captain signed on there.
-    const atGullhaven = await signOn(hostOf('gullhaven'))
-    await voyage(atGullhaven, 'gullhaven', idle.id)
+    // At the idle port: a ship that sailed there from Gull, and one whose captain signed on there.
+    const atGull = await signOn(hostOf('gull'))
+    await voyage(atGull, 'gull', idle.id)
     await signOn(idle.host)
     const signedOnThere = onDisk(db => db.prepare('select id from captains where port = ? and sailed_from is null').pluck().all(idle.id) as string[])
     expect(signedOnThere).toHaveLength(1)
-    // And one bound there from Tidemoor, its voyage spent.
-    const atTidemoor = await signOn(hostOf('tidemoor'))
-    await ticketFor(hostOf('tidemoor'), atTidemoor, idle.id)
-    expect((await captainAt(hostOf('tidemoor'), atTidemoor))!.voyages).toBe(1)
+    // And one bound there from Reef, its voyage spent.
+    const atReef = await signOn(hostOf('reef'))
+    await ticketFor(hostOf('reef'), atReef, idle.id)
+    expect((await captainAt(hostOf('reef'), atReef))!.voyages).toBe(1)
 
-    // The stale port traded once, long ago; the busy one just now; Saltwick, a seeded port, long ago too.
+    // The stale port traded once, long ago; the busy one just now; Coral, a seeded port, long ago too.
     const trader = await signOn(stale.host)
     await trade(stale.host, trader, 'wool', 'buy', 2)
     const busyTrader = await signOn(busy.host)
     await trade(busy.host, busyTrader, 'wool', 'buy', 2)
-    const atSaltwick = await signOn(hostOf('saltwick'))
-    await trade(hostOf('saltwick'), atSaltwick, 'salt', 'buy', 2)
+    const atCoral = await signOn(hostOf('coral'))
+    await trade(hostOf('coral'), atCoral, 'salt', 'buy', 2)
     // Every port's stock is kept, the idle one's too.
     await runTask('market:restock')
     expect(storageKeysOf(idle.id)).not.toEqual([])
     expect(storageKeysOf(stale.id)).not.toEqual([])
 
-    // A day and an hour pass for all three ports and for Saltwick's trade; only the busy port traded since.
+    // A day and an hour pass for all three ports and for Coral's trade; only the busy port traded since.
     backdate(idle.id, ABANDONED_AFTER_MS + HOUR_MS, { trades: true })
     backdate(stale.id, ABANDONED_AFTER_MS + HOUR_MS, { trades: true })
     backdate(busy.id, ABANDONED_AFTER_MS + HOUR_MS, { trades: false })
-    onDisk(db => db.prepare('update trades set created_at = created_at - ? where port = ?').run(ABANDONED_AFTER_MS + HOUR_MS, 'saltwick'))
+    onDisk(db => db.prepare('update trades set created_at = created_at - ? where port = ?').run(ABANDONED_AFTER_MS + HOUR_MS, 'coral'))
     // Cached before, so the chart must be dropped for it to change.
     expect((await fetchWithHost('/', APEX, html)).body).toContain(`data-chart-port="${idle.id}"`)
 
@@ -114,9 +114,9 @@ describe('abandoned ports', async () => {
       {
         port: idle.id,
         moved: 2,
-        movedTo: near === 'gullhaven'
-          ? [{ port: 'gullhaven', ships: 2 }]
-          : [{ port: 'gullhaven', ships: 1 }, { port: near, ships: 1 }].sort((a, b) => a.port.localeCompare(b.port)),
+        movedTo: near === 'gull'
+          ? [{ port: 'gull', ships: 2 }]
+          : [{ port: 'gull', ships: 1 }, { port: near, ships: 1 }].sort((a, b) => a.port.localeCompare(b.port)),
         turnedBack: 1,
         trades: 0,
       },
@@ -140,12 +140,12 @@ describe('abandoned ports', async () => {
     for (const port of seededPorts)
       expect((await fetchWithHost('/', hostOf(port.id), html)).status).toBe(200)
 
-    // The ship that sailed in is back at Gullhaven, where its captain's cookie still finds it.
-    expect(await captainAt(hostOf('gullhaven'), atGullhaven)).toMatchObject({ port: 'gullhaven', voyage: null })
+    // The ship that sailed in is back at Gull, where its captain's cookie still finds it.
+    expect(await captainAt(hostOf('gull'), atGull)).toMatchObject({ port: 'gull', voyage: null })
     // The one that signed on there, at the nearest seeded port.
     expect(onDisk(db => db.prepare('select port from captains where id = ?').pluck().get(signedOnThere[0]))).toBe(near)
     // The one bound there is back where it left, its voyage unspent.
-    expect(await captainAt(hostOf('tidemoor'), atTidemoor)).toMatchObject({ port: 'tidemoor', voyage: null, voyages: 0 })
+    expect(await captainAt(hostOf('reef'), atReef)).toMatchObject({ port: 'reef', voyage: null, voyages: 0 })
 
     // Their ledger, stock and rumours are gone; the busy port keeps its own.
     expect(storageKeysOf(idle.id)).toEqual([])

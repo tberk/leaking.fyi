@@ -65,7 +65,7 @@ describe('the operator host', async () => {
     expect(res.status).toBe(200)
     expect(res.body).toContain('Harbour authority')
     expect(res.body).toContain('Loading operator statistics')
-    expect(res.body).not.toContain('data-port-link="saltwick"')
+    expect(res.body).not.toContain('data-port-link="coral"')
     expect(res.body).toContain(`data-rendered-host="${OPERATOR}"`)
   })
 
@@ -80,7 +80,7 @@ describe('the operator host', async () => {
   })
 
   it('answers its numbers on no other host', async () => {
-    for (const host of [APEX, 'www.leaking.fyi', hostOf('saltwick')])
+    for (const host of [APEX, 'www.leaking.fyi', hostOf('coral')])
       expect((await fetchWithHost('/api/operator', host)).status).toBe(404)
     expect((await fetchWithHost('/api/operator', 'nowhere.leaking.fyi')).status).toBe(404)
   })
@@ -126,7 +126,7 @@ describe('the operator host', async () => {
 
     // A seeded port is found by the static directory before the lookup.
     before = await stats()
-    await fetchWithHost('/', hostOf('saltwick'), html)
+    await fetchWithHost('/', hostOf('coral'), html)
     expect(moved(before, await stats())).toMatchObject({ lookups: 0, calls: 0 })
 
     before = await stats()
@@ -143,7 +143,7 @@ describe('the operator host', async () => {
   })
 
   it('counts a founded port into the cache, and its requests as hits', async () => {
-    const name = 'mistholm'
+    const name = 'mistmoor'
     const host = hostOf(name)
 
     // Before it is founded, its host is cached as no port.

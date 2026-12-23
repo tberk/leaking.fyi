@@ -4,22 +4,22 @@ import { port } from '../playwright.config'
 // Chromium resolves `*.localhost` to the loopback address, so every port has a
 // host of its own without a hosts file.
 const apex = `http://localhost:${port}`
-const saltwick = `http://saltwick.localhost:${port}`
+const coral = `http://coral.localhost:${port}`
 
-test('charts the seeded ports, introduces Nuxt Tenancy and starts a game at Saltwick', async ({ page }) => {
+test('charts the seeded ports, introduces Nuxt Tenancy and starts a game at Coral', async ({ page }) => {
   await page.goto(`${apex}/`)
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Nuxt Tenancy in action.')
   await expect(page).toHaveTitle('Nuxt Tenancy in action · leaking.fyi')
   const chart = page.getByRole('group', { name: 'The sea chart' })
-  for (const name of ['Saltwick', 'Gullhaven', 'Tidemoor', 'Brinmouth', 'Kelpford', 'Foamwell'])
+  for (const name of ['Coral', 'Gull', 'Reef', 'Pearl', 'Kelp', 'Foam'])
     await expect(chart.getByRole('link', { name: new RegExp(`^${name}`) })).toBeVisible()
 
   await expect(page.getByRole('link', { name: 'Nuxt Tenancy docs' })).toHaveAttribute('href', 'https://nuxt-tenancy.tberk.com/')
   await expect(page.getByRole('link', { name: 'Take the tour' })).toHaveAttribute('href', '/how-it-works')
   await page.getByRole('link', { name: 'Sea chart', exact: true }).click()
   await expect(page.getByRole('heading', { name: 'Sea chart' })).toBeInViewport()
-  await page.getByRole('link', { name: 'Play at Saltwick' }).click()
-  await expect(page).toHaveURL(`${saltwick}/`)
+  await page.getByRole('link', { name: 'Play at Coral' }).click()
+  await expect(page).toHaveURL(`${coral}/`)
   await expect(page.getByRole('button', { name: /^Sign on as / })).toBeVisible()
 })
 
@@ -27,7 +27,7 @@ test('keeps navigation and the ship’s log within reach on a narrow phone', asy
   await page.setViewportSize({ width: 320, height: 640 })
   const header = page.getByRole('banner')
   for (const url of [
-    `${apex}/`, `${apex}/leaks`, `${saltwick}/`, `${saltwick}/tides`,
+    `${apex}/`, `${apex}/leaks`, `${coral}/`, `${coral}/tides`,
     `http://nowhere.localhost:${port}/`,
   ]) {
     await page.goto(url)
@@ -58,10 +58,10 @@ test('keeps the chart navigation clear of the wordmark at tablet widths', async 
 
 test('sails from the chart to a port on its own host', async ({ page }) => {
   await page.goto(`${apex}/`)
-  await page.getByRole('link', { name: /^Saltwick/ }).last().click()
-  await expect(page).toHaveURL(`${saltwick}/`)
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Saltwick')
-  await expect(page).toHaveTitle('Saltwick · leaking.fyi')
+  await page.getByRole('link', { name: /^Coral/ }).last().click()
+  await expect(page).toHaveURL(`${coral}/`)
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Coral')
+  await expect(page).toHaveTitle('Coral · leaking.fyi')
   await expect(page.locator('html')).toHaveAttribute('style', /--flag:\s*#c2410c/)
 
   await page.getByRole('link', { name: 'Back to the sea chart' }).click()
@@ -82,14 +82,14 @@ test('shows the leak runs of the sea on /leaks', async ({ page }) => {
   await page.getByRole('link', { name: 'Leak report' }).click()
   await expect(page).toHaveURL(`${apex}/leaks`)
   await expect(page.getByTestId('leaks-verdict')).toContainText('All isolation checks passed')
-  const hosts = ['', 'www.', 'harbourmaster.', 'saltwick.', 'gullhaven.', 'tidemoor.', 'brinmouth.', 'kelpford.', 'foamwell.', 'farisle.', 'calmcove.'].map(label => `${label}localhost`)
+  const hosts = ['', 'www.', 'harbourmaster.', 'coral.', 'gull.', 'reef.', 'pearl.', 'kelp.', 'foam.', 'isle.', 'cove.'].map(label => `${label}localhost`)
   for (const [index, host] of hosts.entries())
     await expect(page.locator('tr[data-host]').nth(index)).toHaveAttribute('data-host', host)
 
-  const port = page.locator('tr[data-host="saltwick.localhost"]')
+  const port = page.locator('tr[data-host="coral.localhost"]')
   const operator = page.locator('tr[data-host="harbourmaster.localhost"]')
   for (const [row, check, detail] of [
-    [port, 'cookie', 'gullhaven.localhost'],
+    [port, 'cookie', 'gull.localhost'],
     [port, 'payload', 'private canaries'],
     [operator, 'ledger', 'reserved operator'],
   ] as const) {
@@ -108,7 +108,7 @@ test('shows uncharted waters on a subdomain that is no port', async ({ page }) =
 })
 
 test('reopens the log with a fresh read of the stored result and runs a probe only on request', async ({ page }) => {
-  await page.goto(`${saltwick}/`)
+  await page.goto(`${coral}/`)
   await expect(page.getByTestId('captain-ashore')).toBeVisible()
   const requests: string[] = []
   page.on('request', (request) => {
@@ -135,8 +135,8 @@ test('reopens the log with a fresh read of the stored result and runs a probe on
   expect(requests).toEqual(Array(3).fill('/api/leaks/latest'))
   await page.unroute('**/api/leaks/latest')
   await openShipsLog(page)
-  await expect(page.getByTestId('resolution-host')).toHaveText('saltwick.localhost')
-  await expect(page.getByTestId('resolution-tenant-id')).toHaveText('saltwick')
+  await expect(page.getByTestId('resolution-host')).toHaveText('coral.localhost')
+  await expect(page.getByTestId('resolution-tenant-id')).toHaveText('coral')
   await expect(page.getByTestId('resolution-matched-by')).toHaveText('The static directory')
   const report = await runLiveChecks(page)
   for (const check of ['cache', 'payload', 'cookie', 'ledger', 'sitemap', 'image'])
@@ -151,14 +151,14 @@ test('reopens the log with a fresh read of the stored result and runs a probe on
   await cache.locator('summary').click()
   await expect(cache.getByRole('link')).toBeVisible()
   await log.getByText('Public tenant data', { exact: true }).click()
-  await expect(log.locator('pre')).toContainText('Saltwick')
+  await expect(log.locator('pre')).toContainText('Coral')
 })
 
 test('shows the scheduled timestamp and keeps a different owner’s checks out of an open page', async ({ page }) => {
-  await page.goto(`${saltwick}/`)
+  await page.goto(`${coral}/`)
   const report = {
-    host: 'saltwick.localhost',
-    port: 'saltwick',
+    host: 'coral.localhost',
+    port: 'coral',
     checkedAt: '2026-12-01T12:34:56.000Z',
     checks: ['cache', 'payload', 'cookie', 'ledger', 'sitemap', 'image'].map(id => ({ id, status: 'pass', detail: 'Details' })),
   }

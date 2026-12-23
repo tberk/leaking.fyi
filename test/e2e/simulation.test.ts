@@ -81,7 +81,7 @@ describe('a simulated day, played on the server', async () => {
       wants: port.private.wants,
       harbourFee: port.private.harbourFee,
     })), null)
-    const captain: CaptainDay = playDay(sea, 'greedy', 'saltwick')
+    const captain: CaptainDay = playDay(sea, 'greedy', 'coral')
     expect(captain.legs.length).toBeGreaterThan(1)
 
     let cookie = await signOn(hostOf(captain.start))

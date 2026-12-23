@@ -32,7 +32,7 @@ export default defineEventHandler(async (event) => {
   }
 
   const legacy = tenancy.state === 'apex' && /^\/calmcove(?:\/|$)/.test(pathname)
-  const alias = tenancy.state === 'tenant' && tenancy.tenantId === 'farisle' && tenancy.isPrimary === false
+  const alias = tenancy.state === 'tenant' && tenancy.tenantId === 'isle' && tenancy.isPrimary === false
   if (!legacy && !alias)
     return
 
@@ -55,7 +55,7 @@ export default defineEventHandler(async (event) => {
     return
   }
 
-  const url = legacy ? getTenantUrl('calmcove', { event, path }) : await getVerifiedPrimaryUrl(event, { path })
+  const url = legacy ? getTenantUrl('cove', { event, path }) : await getVerifiedPrimaryUrl(event, { path })
   if (url)
     return sendRedirect(event, url, 302)
   if (legacy)

@@ -9,17 +9,17 @@ The [Nuxt Tenancy configuration](../nuxt.config.ts) registers eight [seeded port
 | Address | What happens |
 | --- | --- |
 | [leaking.fyi](https://leaking.fyi) and `www` | Both serve the sea chart and apex pages such as the harbour office, tour, standings and leak report. |
-| [saltwick.leaking.fyi](https://saltwick.leaking.fyi) | A static entry selects Saltwick. The lookup resolver never runs. |
-| [farisle.tberk.com](https://farisle.tberk.com) | Farisle’s primary address. Its alias `farisle.leaking.fyi` serves the same tenant and redirects quay and market documents to the primary address. |
-| [calmcove.leaking.fyi](https://calmcove.leaking.fyi) | A seeded subdomain. Old quay and market links under `/calmcove` on the apex and `www` redirect here. |
+| [coral.leaking.fyi](https://coral.leaking.fyi) | A static entry selects Coral. The lookup resolver never runs. |
+| [farisle.tberk.com](https://farisle.tberk.com) | Isle’s primary address. Its alias `isle.leaking.fyi` serves the same tenant and redirects quay and market documents to the primary address. |
+| [cove.leaking.fyi](https://cove.leaking.fyi) | A seeded subdomain. Old quay and market links under `/calmcove` on the apex and `www` redirect here. |
 | `<name>.leaking.fyi` | The [lookup resolver](../server/tenancy.ts) looks up a player-founded port by slug in SQLite. Unknown names get a 404 with `no-store`. |
 | [harbourmaster.leaking.fyi](https://harbourmaster.leaking.fyi) | The reserved **Harbour authority** shows ports and lookup cache statistics. It has no tenant and cannot serve apex-only or tenant-only routes. |
 
-The [directory](../server/utils/ports.ts) calls `getTenantUrl` with a configured tenant or a current SQLite row and returns the URL, ID and public fields. The [redirect middleware](../server/middleware/port-homes.ts) recognises HTML GET and HEAD requests for the quay, `/market` and `/market/`. It discards queries and excludes requests carrying a ticket. Farisle’s alias verifies ownership with `getVerifiedPrimaryUrl` first. Its APIs and ticket handlers stay on the requested host.
+The [directory](../server/utils/ports.ts) calls `getTenantUrl` with a configured tenant or a current SQLite row and returns the URL, ID and public fields. The [redirect middleware](../server/middleware/port-homes.ts) recognises HTML GET and HEAD requests for the quay, `/market` and `/market/`. It discards queries and excludes requests carrying a ticket. Isle’s alias verifies ownership with `getVerifiedPrimaryUrl` first. Its APIs and ticket handlers stay on the requested host.
 
 ## Public fields and route scopes
 
-Compare [Saltwick](https://saltwick.leaking.fyi) and [Gullhaven](https://gullhaven.leaking.fyi). In **Ship’s log**, expand **Public tenant data** and **Resolver and canonical site**. Compare their flags and goods. All eight built-in ports use English. To try another language, [found a port](gameplay.md#found-a-port) and choose a language under **Customize your port**. Its public language field drives both the [first render](../app/plugins/port-language.ts) and the [site’s default locale](../shared/utils/site.ts), independently of browser settings and cookies.
+Compare [Coral](https://coral.leaking.fyi) and [Gull](https://gull.leaking.fyi). In **Ship’s log**, expand **Public tenant data** and **Resolver and canonical site**. Compare their flags and goods. All eight built-in ports use English. To try another language, [found a port](gameplay.md#found-a-port) and choose a language under **Customize your port**. Its public language field drives both the [first render](../app/plugins/port-language.ts) and the [site’s default locale](../shared/utils/site.ts), independently of browser settings and cookies.
 
 Nuxt serializes the whole public tenant into pages. The resolver keeps editable flags out of that snapshot so a cached report cannot preserve an old flag. Fresh pages read flags from the directory. Fees, demand, charter and leak canaries live under `private` on the server. The game decides which details to return to an authorised caller.
 
@@ -48,7 +48,7 @@ The [market services](../server/utils/market.ts) use the tenant ID for the trade
 
 ## When a name changes hands
 
-The address `mistholm.leaking.fyi` selects a port by slug. Every [founding](../server/api/harbour-office/index.post.ts) gets a new ID, even after the 30-day reservation expires. Ownership, sessions, tickets, voyages, markets and ledgers follow that ID. A visit before founding can cache a miss, so the harbour office calls `invalidateTenantLookup({ host })`. Edits and closures invalidate by ID. Lookup caches are local to one process.
+The address `mistmoor.leaking.fyi` selects a port by slug. Every [founding](../server/api/harbour-office/index.post.ts) gets a new ID, even after the 30-day reservation expires. Ownership, sessions, tickets, voyages, markets and ledgers follow that ID. A visit before founding can cache a miss, so the harbour office calls `invalidateTenantLookup({ host })`. Edits and closures invalidate by ID. Lookup caches are local to one process.
 
 The [handover test](../test/e2e/port-identity.test.ts) lets a previous owner’s request finish after another port claims the name. The new ID selects fresh [Tide Report entries](isolation.md#compare-two-cache-entries) even while the old payload is warm. During a real handover, drain outstanding work, invalidate lookups on every instance and purge external caches. A CDN cannot see a change in port ID.
 
@@ -62,8 +62,8 @@ The [social template](../app/components/OgImage/Sea.takumi.vue) and [schooner il
 
 ## Local development
 
-After [starting the app](../README.md#run-locally), try [Saltwick](http://saltwick.localhost:3000), [Calmcove](http://calmcove.localhost:3000) and [Farisle](http://farisle.localhost:3000). Development and `pnpm build:local` use `localhost` with one subdomain for Farisle. The production build adds Farisle’s custom domain.
+After [starting the app](../README.md#run-locally), try [Coral](http://coral.localhost:3000), [Cove](http://cove.localhost:3000) and [Isle](http://isle.localhost:3000). Development and `pnpm build:local` use `localhost` with one subdomain for Isle. The production build adds Isle’s custom domain.
 
 In development, Nuxt Tenancy keeps the [requested host and port](../test/e2e/development.test.ts) for sitemap and image previews. Open [the sitemap on www](http://www.localhost:3000/sitemap.xml) to see links on `www.localhost`. Add [`?canonical`](http://www.localhost:3000/sitemap.xml?canonical) for apex links. Both builds publish canonical links and images.
 
-[Simulate Gullhaven](http://localhost:3000/__tenancy/override?host=gullhaven.localhost&to=/tides) and [clear the override](http://localhost:3000/__tenancy/override?clear). Simulation uses the browser’s real origin. Test XML on real hosts because simulated sitemap requests return 404.
+[Simulate Gull](http://localhost:3000/__tenancy/override?host=gull.localhost&to=/tides) and [clear the override](http://localhost:3000/__tenancy/override?clear). Simulation uses the browser’s real origin. Test XML on real hosts because simulated sitemap requests return 404.

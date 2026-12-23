@@ -48,18 +48,18 @@ describe('the ports\' storage in the database', () => {
   it('keeps values across a restart of the server', async () => {
     const path = join(dir, 'leaking.db')
     const first = open(path)
-    await portStorage(first).setItem('market:saltwick:stock:2026-12-14', { fish: 12, tea: 3 })
-    await portStorage(first).setItem('tavern:saltwick:rumour:2026-12-14', { port: 'kelpford', heardAt: '2026-12-14T09:30:00.000Z' })
+    await portStorage(first).setItem('market:coral:stock:2026-12-14', { fish: 12, tea: 3 })
+    await portStorage(first).setItem('tavern:coral:rumour:2026-12-14', { port: 'kelp', heardAt: '2026-12-14T09:30:00.000Z' })
     first.$client.close()
 
     const storage = portStorage(open(path))
-    expect(await storage.getItem('market:saltwick:stock:2026-12-14')).toEqual({ fish: 12, tea: 3 })
-    expect(await storage.getItem('tavern:saltwick:rumour:2026-12-14')).toEqual({ port: 'kelpford', heardAt: '2026-12-14T09:30:00.000Z' })
+    expect(await storage.getItem('market:coral:stock:2026-12-14')).toEqual({ fish: 12, tea: 3 })
+    expect(await storage.getItem('tavern:coral:rumour:2026-12-14')).toEqual({ port: 'kelp', heardAt: '2026-12-14T09:30:00.000Z' })
   })
 
   it('overwrites, removes and tells what it holds', async () => {
     const storage = portStorage(open())
-    const key = 'market:saltwick:stock:2026-12-14'
+    const key = 'market:coral:stock:2026-12-14'
     expect(await storage.hasItem(key)).toBe(false)
     expect(await storage.getItem(key)).toBeNull()
     await storage.setItem(key, { fish: 12 })
@@ -72,25 +72,25 @@ describe('the ports\' storage in the database', () => {
 
   it('keeps each port\'s keys, and each mount\'s, apart', async () => {
     const storage = portStorage(open())
-    await storage.setItem('market:saltwick:stock:2026-12-13', 1)
-    await storage.setItem('market:saltwick:stock:2026-12-14', 2)
-    await storage.setItem('market:saltwickhaven:stock:2026-12-14', 3)
-    await storage.setItem('market:kelpford:stock:2026-12-14', 4)
-    await storage.setItem('tavern:saltwick:rumour:2026-12-14', 5)
+    await storage.setItem('market:coral:stock:2026-12-13', 1)
+    await storage.setItem('market:coral:stock:2026-12-14', 2)
+    await storage.setItem('market:mosshaven:stock:2026-12-14', 3)
+    await storage.setItem('market:kelp:stock:2026-12-14', 4)
+    await storage.setItem('tavern:coral:rumour:2026-12-14', 5)
 
-    expect((await storage.getKeys('market:saltwick')).sort()).toEqual([
-      'market:saltwick:stock:2026-12-13',
-      'market:saltwick:stock:2026-12-14',
+    expect((await storage.getKeys('market:coral')).sort()).toEqual([
+      'market:coral:stock:2026-12-13',
+      'market:coral:stock:2026-12-14',
     ])
-    expect(await storage.getKeys('tavern')).toEqual(['tavern:saltwick:rumour:2026-12-14'])
+    expect(await storage.getKeys('tavern')).toEqual(['tavern:coral:rumour:2026-12-14'])
 
-    // As `useTenantStorage(event, 'market')` reads it for Saltwick, when the
+    // As `useTenantStorage(event, 'market')` reads it for Coral, when the
     // restock task removes the stock of earlier days.
-    const saltwick = prefixStorage(storage, 'market:saltwick')
-    expect((await saltwick.getKeys('stock')).sort()).toEqual(['stock:2026-12-13', 'stock:2026-12-14'])
-    await saltwick.removeItem('stock:2026-12-13')
-    expect(await saltwick.getKeys('stock')).toEqual(['stock:2026-12-14'])
-    expect(await storage.getItem('market:saltwickhaven:stock:2026-12-14')).toBe(3)
+    const coral = prefixStorage(storage, 'market:coral')
+    expect((await coral.getKeys('stock')).sort()).toEqual(['stock:2026-12-13', 'stock:2026-12-14'])
+    await coral.removeItem('stock:2026-12-13')
+    expect(await coral.getKeys('stock')).toEqual(['stock:2026-12-14'])
+    expect(await storage.getItem('market:mosshaven:stock:2026-12-14')).toBe(3)
 
     await storage.clear('tavern')
     expect(await storage.getKeys('tavern')).toEqual([])
@@ -108,12 +108,12 @@ describe('the ports\' storage in the database', () => {
 
   it('loses no change to the stock when trades in one port run at once', async () => {
     const storage = portStorage(open())
-    const key = 'market:saltwick:stock:2026-12-14'
+    const key = 'market:coral:stock:2026-12-14'
     await storage.setItem(key, { fish: 100, tea: 100 })
 
     // Each trade reads the stock, waits as a trade does for the ledger, and
     // writes the stock back with one good changed.
-    const trade = (good: 'fish' | 'tea') => withStockLock('saltwick', async () => {
+    const trade = (good: 'fish' | 'tea') => withStockLock('coral', async () => {
       const stock = (await storage.getItem<Record<string, number>>(key))!
       await new Promise(resolve => setTimeout(resolve, 1))
       await storage.setItem(key, { ...stock, [good]: stock[good]! - 1 })
@@ -125,10 +125,10 @@ describe('the ports\' storage in the database', () => {
   it('reads a row written in a transaction as the item a port\'s tenant storage keeps', async () => {
     const db = open()
     const storage = portStorage(db)
-    // The key the module's `tenantStorageKey(event, 'market', 'stock:2026-12-14')` gives Saltwick.
-    const key = 'market:saltwick:stock:2026-12-14'
+    // The key the module's `tenantStorageKey(event, 'market', 'stock:2026-12-14')` gives Coral.
+    const key = 'market:coral:stock:2026-12-14'
     db.transaction(tx => writeStorageRow(tx, key, JSON.stringify({ fish: 79 })))
-    expect(await prefixStorage(storage, 'market:saltwick').getItem('stock:2026-12-14')).toEqual({ fish: 79 })
+    expect(await prefixStorage(storage, 'market:coral').getItem('stock:2026-12-14')).toEqual({ fish: 79 })
     expect(() => db.transaction((tx) => {
       writeStorageRow(tx, key, JSON.stringify({ fish: 1 }))
       throw new Error('the server stops')

@@ -9,7 +9,7 @@ useSeoMeta({
 const { seaRoot } = useAppConfig()
 const requestUrl = useRequestURL()
 const subdomain = (label: string) => originFor(requestUrl, `${label}.${seaRoot}`)
-const alias = seaRoot === SEA_ROOT_DOMAIN ? subdomain('farisle') : null
+const alias = seaRoot === SEA_ROOT_DOMAIN ? subdomain('isle') : null
 
 // Use the directory's primary addresses. Only the reserved host and alias bypass it.
 const { data: ports, error } = await useFetch('/api/ports', {
@@ -51,8 +51,8 @@ function portPage(id: string, path: '/tides' | '/market') {
     <TourExample
       title="1. Compare two tenants"
       :links="[
-        { label: 'Saltwick', href: quayUrl('saltwick') },
-        { label: 'Gullhaven', href: quayUrl('gullhaven') },
+        { label: 'Coral', href: quayUrl('coral') },
+        { label: 'Gull', href: quayUrl('gull') },
       ]"
       file="app/pages/index.vue"
       :code="`const tenant = useTenant()
@@ -68,7 +68,7 @@ const tenancy = useTenancy()`"
     <TourExample
       title="2. Limit a route to tenants"
       :links="[
-        { label: 'Saltwick tides', href: portPage('saltwick', '/tides') },
+        { label: 'Coral tides', href: portPage('coral', '/tides') },
         { label: 'Root domain (404)', href: '/tides' },
       ]"
       file="app/pages/tides.vue"
@@ -78,20 +78,20 @@ const port = useRequiredTenant()`"
       guide="/guide/route-scoping"
       guide-title="Route scopes"
     >
-      Try <code>/tides</code> on two hosts. Saltwick shows a Tide Report. On the root domain,
+      Try <code>/tides</code> on two hosts. Coral shows a Tide Report. On the root domain,
       expect <strong>404 Not Found</strong>. Nuxt Tenancy stops the request before Vue renders
       because this route requires a tenant.
     </TourExample>
 
     <TourExample
       title="3. Check the cache"
-      :links="[{ label: 'Gullhaven tides', href: portPage('gullhaven', '/tides') }]"
+      :links="[{ label: 'Gull tides', href: portPage('gull', '/tides') }]"
       file="nuxt.config.ts"
       :code="`'/tides': { tenancy: 'tenant', swr: ${TIDE_SWR_SECONDS} },`"
       guide="/guide/caching"
       guide-title="Caching by tenant and host"
     >
-      Keep Saltwick’s Tide Report open and load Gullhaven’s. Compare the <strong>Render ID</strong>
+      Keep Coral’s Tide Report open and load Gull’s. Compare the <strong>Render ID</strong>
       in each <strong>Ship’s log</strong>. Different IDs show that the two hosts received separate renders.
       Reload within {{ TIDE_SWR_SECONDS }} seconds of the observation to see the same ID on a cache hit.
     </TourExample>
@@ -128,7 +128,7 @@ const port = useRequiredTenant()`"
   modules: ['nuxt-tenancy'],
   tenancy: {
     rootDomains: ['localhost'],
-    tenants: ['saltwick', 'gullhaven'],
+    tenants: ['coral', 'gull'],
   },
 })`"
         />
@@ -149,8 +149,8 @@ const tenant = useTenant()
       <dl class="mt-3 space-y-2 font-mono text-sm">
         <div
           v-for="(result, url) in {
-            'http://saltwick.localhost:3000/': 'saltwick',
-            'http://gullhaven.localhost:3000/': 'gullhaven',
+            'http://coral.localhost:3000/': 'coral',
+            'http://gull.localhost:3000/': 'gull',
             'http://localhost:3000/': 'apex',
             'http://missing.localhost:3000/': '404',
           }"
@@ -170,23 +170,23 @@ const tenant = useTenant()
         More examples
       </summary>
       <TourExample
-        title="Visit Farisle"
+        title="Visit Isle"
         :links="[
-          { label: 'Farisle quay', href: quayUrl('farisle') },
-          { label: alias ? 'Custom domain tides' : 'Farisle tides', href: portPage('farisle', '/tides') },
+          { label: 'Isle quay', href: quayUrl('isle') },
+          { label: alias ? 'Custom domain tides' : 'Isle tides', href: portPage('isle', '/tides') },
           { label: 'Alias tides', href: alias && `${alias}/tides` },
         ]"
         file="nuxt.config.ts"
-        code="addresses: [{ domain: FARISLE_DOMAIN }, { subdomain: port.id }]"
+        code="addresses: [{ domain: ISLE_DOMAIN }, { subdomain: port.id }]"
         guide="/guide/resolving-tenants#primary-hosts"
         guide-title="Primary hosts and aliases"
       >
         <template v-if="alias">
-          Farisle’s custom domain and subdomain alias share the tenant ID <code>farisle</code>.
+          Isle’s custom domain and subdomain alias share the tenant ID <code>isle</code>.
           Compare the two Tide Reports. Each host has its own cache entry and render ID.
         </template>
         <template v-else>
-          On localhost, the quay and report share one subdomain. Look for <code>farisle</code> in both logs.
+          On localhost, the quay and report share one subdomain. Look for <code>isle</code> in both logs.
           Production adds a custom domain with a separate cache entry for the same tenant.
         </template>
       </TourExample>
@@ -218,16 +218,16 @@ const tenant = useTenant()
       <TourExample
         title="Sign on and sail"
         :links="[
-          { label: 'Start at Calmcove', href: quayUrl('calmcove') },
-          { label: 'Calmcove market', href: portPage('calmcove', '/market') },
+          { label: 'Start at Cove', href: quayUrl('cove') },
+          { label: 'Cove market', href: portPage('cove', '/market') },
         ]"
         file="server/routes/dock.get.ts"
         code="startCaptainSession(event, claims.captain)"
         guide="/recipes/authentication"
         guide-title="Authentication across tenants"
       >
-        Sign on at Calmcove and sail to another open port. The destination exchanges a ticket for its own session.
-        Revisit Calmcove’s market. The game checks where your ship is docked, so you can only trade at the destination.
+        Sign on at Cove and sail to another open port. The destination exchanges a ticket for its own session.
+        Revisit Cove’s market. The game checks where your ship is docked, so you can only trade at the destination.
       </TourExample>
     </details>
   </UContainer>

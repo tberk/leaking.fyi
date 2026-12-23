@@ -1,11 +1,11 @@
 import { expect, test, signOn } from './fixtures'
 import { port } from '../playwright.config'
 
-const saltwick = `http://saltwick.localhost:${port}`
-const gullhaven = `http://gullhaven.localhost:${port}`
+const coral = `http://coral.localhost:${port}`
+const gull = `http://gull.localhost:${port}`
 
 test('signs on at a port, and shows the captain there and on no other host', async ({ page, context }) => {
-  await page.goto(`${saltwick}/`)
+  await page.goto(`${coral}/`)
   await expect(page.getByTestId('captain-ashore')).toContainText('Start with 100 coins a day and room for 20 units of cargo.')
 
   // A reroll offers another name from the word lists.
@@ -15,22 +15,22 @@ test('signs on at a port, and shows the captain there and on no other host', asy
 
   const name = await signOn(page)
   const aboard = page.getByTestId('captain-aboard')
-  await expect(aboard).toContainText('Docked at Saltwick')
+  await expect(aboard).toContainText('Docked at Coral')
   await expect(page.getByTestId('captain-coins')).toHaveText('100')
   await expect(page.getByTestId('captain-hold')).toHaveText('0 of 20 units')
   await expect(aboard).toContainText('The hold is empty.')
   await expect(aboard).not.toContainText('cookie')
 
-  // The cookie is the host's alone: no Domain, so the browser keeps it to saltwick.localhost.
+  // The cookie is the host's alone: no Domain, so the browser keeps it to coral.localhost.
   const cookies = await context.cookies()
   expect(cookies).toHaveLength(1)
-  expect(cookies[0]).toMatchObject({ name: 'captain', domain: 'saltwick.localhost', path: '/', httpOnly: true, sameSite: 'Lax' })
-  expect(await context.cookies(gullhaven)).toEqual([])
+  expect(cookies[0]).toMatchObject({ name: 'captain', domain: 'coral.localhost', path: '/', httpOnly: true, sameSite: 'Lax' })
+  expect(await context.cookies(gull)).toEqual([])
 
   await page.reload()
   await expect(page.getByTestId('captain-name')).toHaveText(name)
 
-  await page.goto(`${gullhaven}/`)
+  await page.goto(`${gull}/`)
   await expect(page.getByTestId('captain-ashore')).toBeVisible()
   await expect(page.getByText(name)).toHaveCount(0)
 })
@@ -38,34 +38,34 @@ test('signs on at a port, and shows the captain there and on no other host', asy
 test('loads sailing destinations only after sign-on without delaying the market link', async ({ page }) => {
   const resume = Promise.withResolvers<undefined>()
   let reads = 0
-  await page.route(`${saltwick}/api/ports`, async (route) => {
+  await page.route(`${coral}/api/ports`, async (route) => {
     reads++
     await resume.promise
     await route.continue()
   })
 
   try {
-    await page.goto(`${saltwick}/`)
+    await page.goto(`${coral}/`)
     await expect(page.getByTestId('captain-offer')).toBeVisible()
     expect(reads).toBe(0)
     await signOn(page)
     await expect(page.getByTestId('captain-market')).toHaveAttribute('href', '/market')
-    await expect(page.getByTestId('captain-whereabouts')).toHaveText('Docked at Saltwick')
+    await expect(page.getByTestId('captain-whereabouts')).toHaveText('Docked at Coral')
   }
   finally {
     resume.resolve(undefined)
   }
-  await expect(page.getByRole('button', { name: 'Sail to Gullhaven' })).toBeEnabled()
+  await expect(page.getByRole('button', { name: 'Sail to Gull' })).toBeEnabled()
   expect(reads).toBe(1)
 })
 
 test('leaves the sea, and can sign on again under a new name', async ({ page, context }) => {
   const requests: string[] = []
   page.on('request', (request) => {
-    if (request.url() === `${saltwick}/api/captain`)
+    if (request.url() === `${coral}/api/captain`)
       requests.push(request.method())
   })
-  await page.goto(`${saltwick}/`)
+  await page.goto(`${coral}/`)
   const name = await signOn(page)
 
   await page.getByRole('button', { name: 'Leave the sea' }).click()
@@ -84,9 +84,9 @@ test('leaves the sea, and can sign on again under a new name', async ({ page, co
 })
 
 test('recovers the current captain when another tab signs on first', async ({ page }) => {
-  await page.goto(`${saltwick}/`)
+  await page.goto(`${coral}/`)
   await expect(page.getByTestId('captain-offer')).toBeVisible()
-  const response = await page.request.post(`${saltwick}/api/captain`, { data: { name: 'Gusty Puffin' } })
+  const response = await page.request.post(`${coral}/api/captain`, { data: { name: 'Gusty Puffin' } })
   expect(response.status()).toBe(201)
   await page.getByRole('button', { name: /^Sign on as / }).click()
   await expect(page.getByTestId('captain-name')).toHaveText('Gusty Puffin')

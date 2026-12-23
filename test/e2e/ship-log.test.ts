@@ -15,7 +15,7 @@ describe('reading the ship’s log', async () => {
   const marker = join(dir, 'jobs-enabled')
   const reports = join(dir, 'reports')
   const latest = join(reports, 'latest')
-  const host = hostOf('saltwick')
+  const host = hostOf('coral')
   await setupApp({ runtimeConfig: { database: { path }, jobsEnableFile: marker, leakRuns: { dir: reports } } })
   afterAll(() => rmSync(dir, { recursive: true, force: true }))
 
@@ -76,7 +76,7 @@ describe('reading the ship’s log', async () => {
     rmSync(marker)
     expect(JSON.parse(task.body).result).toBe('passed')
     const run = JSON.parse(readFileSync(latest, 'utf8')) as SeaLeakRun
-    for (const address of [APEX, 'www.leaking.fyi', 'harbourmaster.leaking.fyi', host, hostOf('farisle'), 'farisle.leaking.fyi']) {
+    for (const address of [APEX, 'www.leaking.fyi', 'harbourmaster.leaking.fyi', host, hostOf('isle'), 'isle.leaking.fyi']) {
       const report = run.hosts.find(entry => entry.host === address)!
       expect(report.checks).toHaveLength(6)
       expect(await read(address)).toEqual({ status: 'current', source: 'scheduled', report })

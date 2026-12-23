@@ -47,7 +47,7 @@ describe('the anchorages', () => {
 
 describe('a founding', () => {
   const founding = {
-    name: 'mistholm',
+    name: 'mistmoor',
     chart: { x: 60, y: 60 },
     produces: ['salt', 'fish'],
     wants: ['tea', 'iron'],
@@ -65,7 +65,7 @@ describe('a founding', () => {
 
   it.each([
     ['a typed name', { name: 'pwnd' }],
-    ['a name in capitals', { name: 'Mistholm' }],
+    ['a name in capitals', { name: 'Mistmoor' }],
     ['a point that is not whole', { chart: { x: 60.5, y: 60 } }],
     ['no point', { chart: null }],
     ['one good produced', { produces: ['salt'] }],
@@ -86,7 +86,7 @@ describe('a founding', () => {
 
   it('is refused when it is no object', () => {
     expect(readFounding(null)).toBeNull()
-    expect(readFounding('mistholm')).toBeNull()
+    expect(readFounding('mistmoor')).toBeNull()
   })
 })
 
@@ -110,7 +110,7 @@ describe('readPortSettings', () => {
       { fee: '3', flag: '#b91c1c' },
       { fee: 3, flag: '#123456' },
       { fee: 3, flag: 'red' },
-      { fee: 3, flag: '#b91c1c', name: 'saltwick' },
+      { fee: 3, flag: '#b91c1c', name: 'coral' },
       { fee: 3, flag: '#b91c1c', charter: true },
     ])
       expect(readPortSettings(body), JSON.stringify(body)).toBeNull()

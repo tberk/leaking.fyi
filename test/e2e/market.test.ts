@@ -8,9 +8,9 @@ import { fetchWithHost } from '../utils'
 import { captainAt, hostOf, html, json, marketAt, openMarket, postTrade, quote, requestTicket, signOn, trade, voyage } from './sea'
 import { setupApp, TEST_SEA_SECRET, TEST_SEED_DAY } from './setup'
 
-const saltwick = hostOf('saltwick')
-const gullhaven = hostOf('gullhaven')
-const tidemoor = hostOf('tidemoor')
+const coral = hostOf('coral')
+const gull = hostOf('gull')
+const reef = hostOf('reef')
 const today = () => new Date().toISOString().slice(0, 10)
 
 function statuses(report: HostLeakReport) {
@@ -18,29 +18,29 @@ function statuses(report: HostLeakReport) {
 }
 
 describe('the market', async () => {
-  await setupApp({ runtimeConfig: { seaEvent: 'storm:gullhaven' } })
+  await setupApp({ runtimeConfig: { seaEvent: 'storm:gull' } })
 
   it('tells every host today\'s event and its port, in the chart and quay too', async () => {
-    for (const host of ['leaking.fyi', saltwick, gullhaven]) {
+    for (const host of ['leaking.fyi', coral, gull]) {
       const res = await fetchWithHost('/api/today', host)
-      expect(JSON.parse(res.body) as TodayResponse).toEqual({ day: today(), event: { kind: 'storm', port: 'gullhaven', name: 'Gullhaven' } })
+      expect(JSON.parse(res.body) as TodayResponse).toEqual({ day: today(), event: { kind: 'storm', port: 'gull', name: 'Gull' } })
     }
-    expect((await fetchWithHost('/', 'leaking.fyi', html)).body).toContain('a storm over Gullhaven')
-    expect((await fetchWithHost('/', tidemoor, html)).body).toContain('a storm over Gullhaven')
+    expect((await fetchWithHost('/', 'leaking.fyi', html)).body).toContain('a storm over Gull')
+    expect((await fetchWithHost('/', reef, html)).body).toContain('a storm over Gull')
   })
 
   it('tells a stranger nothing: no prices, no stock, no fee, no ledger', async () => {
-    const { res, body } = await marketAt(saltwick, null)
+    const { res, body } = await marketAt(coral, null)
     expect(res.status).toBe(401)
     expect(body).not.toHaveProperty('goods')
 
-    const page = await fetchWithHost('/market', saltwick, html)
+    const page = await fetchWithHost('/market', coral, html)
     expect(page.status).toBe(200)
     expect(page.headers['cache-control']).toBe('no-store')
     expect(page.body).toContain('data-reason="no-captain"')
     expect(page.body).toContain('The market answers only a ship docked here')
     expect(page.body).not.toContain('data-market-board')
-    expect(page.body).not.toContain(gullhaven)
+    expect(page.body).not.toContain(gull)
   })
 
   it('has no market on the apex', async () => {
@@ -50,15 +50,15 @@ describe('the market', async () => {
   })
 
   it('tells a ship docked here the day\'s prices, stock and fee, rendered on the server', async () => {
-    const cookie = await signOn(saltwick)
-    const market = await openMarket(saltwick, cookie)
-    expect(market).toMatchObject({ port: 'saltwick', day: today(), fee: 4, event: { kind: 'storm', port: 'gullhaven' }, ledger: [] })
-    expect(market.captain).toMatchObject({ coins: 100, hold: {}, port: 'saltwick' })
+    const cookie = await signOn(coral)
+    const market = await openMarket(coral, cookie)
+    expect(market).toMatchObject({ port: 'coral', day: today(), fee: 4, event: { kind: 'storm', port: 'gull' }, ledger: [] })
+    expect(market.captain).toMatchObject({ coins: 100, hold: {}, port: 'coral' })
     expect(market.goods.map(good => good.good)).toEqual(['salt', 'fish', 'timber', 'wool', 'tea', 'iron'])
 
     const salt = market.goods.find(good => good.good === 'salt')!
     const tea = market.goods.find(good => good.good === 'tea')!
-    // Saltwick produces salt, cheap and plenty, and wants tea, dear and scarce.
+    // Coral produces salt, cheap and plenty, and wants tea, dear and scarce.
     expect(salt).toMatchObject({ stock: 80, aboard: 0, sellTotals: [] })
     expect(salt.buy).toBeLessThanOrEqual(6)
     expect(tea.stock).toBe(20)
@@ -67,58 +67,58 @@ describe('the market', async () => {
     expect(salt.buyTotals[0]).toBe(salt.buy)
     expect(salt.sell).toBeLessThan(salt.buy!)
 
-    const page = await fetchWithHost('/market', saltwick, { ...html, cookie })
+    const page = await fetchWithHost('/market', coral, { ...html, cookie })
     expect(page.status).toBe(200)
     expect(page.headers['cache-control']).toBe('no-store')
     expect(page.body).toContain('data-market-board')
     expect(page.body).toContain(`Buy for ${salt.buy}`)
-    expect(page.body).not.toContain(gullhaven)
+    expect(page.body).not.toContain(gull)
     for (const port of seededPorts)
       expect(page.body).not.toContain(port.private.canary)
   })
 
   it('buys cheap in one port and sells dear in another, for a profit', async () => {
-    const atSaltwick = await signOn(saltwick)
-    const bought = await trade(saltwick, atSaltwick, 'salt', 'buy', 10)
-    expect(bought.trade).toMatchObject({ port: 'saltwick', good: 'salt', side: 'buy', units: 10 })
+    const atCoral = await signOn(coral)
+    const bought = await trade(coral, atCoral, 'salt', 'buy', 10)
+    expect(bought.trade).toMatchObject({ port: 'coral', good: 'salt', side: 'buy', units: 10 })
     expect(bought.market.captain).toMatchObject({ coins: 100 - bought.trade.total, hold: { salt: 10 } })
     const salt = bought.market.goods.find(good => good.good === 'salt')!
     expect(salt).toMatchObject({ stock: 70, aboard: 10 })
     expect(bought.market.ledger[0]).toEqual(bought.trade)
 
-    // Gullhaven wants salt. A storm is over it, so docking costs twice its fee.
-    const atGullhaven = await voyage(atSaltwick, 'saltwick', 'gullhaven')
+    // Gull wants salt. A storm is over it, so docking costs twice its fee.
+    const atGull = await voyage(atCoral, 'coral', 'gull')
     const coinsAtSea = 100 - bought.trade.total - 12
-    expect(await captainAt(gullhaven, atGullhaven)).toMatchObject({ coins: coinsAtSea, port: 'gullhaven' })
+    expect(await captainAt(gull, atGull)).toMatchObject({ coins: coinsAtSea, port: 'gull' })
 
     // The market left behind closes to the ship, and says where it lies.
-    const left = await marketAt(saltwick, atSaltwick)
+    const left = await marketAt(coral, atCoral)
     expect(left.res.status).toBe(403)
-    expect(left.body.data).toEqual({ market: 'elsewhere', port: 'gullhaven' })
-    const refused = await postTrade(saltwick, atSaltwick, { good: 'salt', side: 'sell', units: 1, total: 0 })
+    expect(left.body.data).toEqual({ market: 'elsewhere', port: 'gull' })
+    const refused = await postTrade(coral, atCoral, { good: 'salt', side: 'sell', units: 1, total: 0 })
     expect(refused.status).toBe(403)
     expect(JSON.parse(refused.body)).not.toHaveProperty('data')
-    const leftPage = await fetchWithHost('/market', saltwick, { ...html, cookie: atSaltwick })
-    expect(leftPage.body).toContain('Your ship lies at Gullhaven')
-    expect(leftPage.body).toContain(`href="https://${gullhaven}/"`)
+    const leftPage = await fetchWithHost('/market', coral, { ...html, cookie: atCoral })
+    expect(leftPage.body).toContain('Your ship lies at Gull')
+    expect(leftPage.body).toContain(`href="https://${gull}/"`)
     expect(leftPage.body).not.toContain('data-market-board')
 
-    const there = await openMarket(gullhaven, atGullhaven)
+    const there = await openMarket(gull, atGull)
     expect(there.fee).toBe(12)
-    const sold = await trade(gullhaven, atGullhaven, 'salt', 'sell', 10)
-    expect(sold.trade).toMatchObject({ port: 'gullhaven', side: 'sell', units: 10 })
+    const sold = await trade(gull, atGull, 'salt', 'sell', 10)
+    expect(sold.trade).toMatchObject({ port: 'gull', side: 'sell', units: 10 })
     expect(sold.market.captain.hold).toEqual({})
     expect(sold.market.captain.coins).toBe(coinsAtSea + sold.trade.total)
     expect(sold.market.captain.coins).toBeGreaterThan(100)
 
     // Each port's ledger holds its own trades only.
-    expect(sold.market.ledger.every(entry => entry.port === 'gullhaven')).toBe(true)
-    const ownLedger = (await openMarket(saltwick, await signOn(saltwick))).ledger
+    expect(sold.market.ledger.every(entry => entry.port === 'gull')).toBe(true)
+    const ownLedger = (await openMarket(coral, await signOn(coral))).ledger
     expect(ownLedger.length).toBeGreaterThan(0)
-    expect(ownLedger.every(entry => entry.port === 'saltwick')).toBe(true)
+    expect(ownLedger.every(entry => entry.port === 'coral')).toBe(true)
 
     // Both ports pass the ledger and payload checks with populated ledgers.
-    for (const port of ['saltwick', 'gullhaven']) {
+    for (const port of ['coral', 'gull']) {
       const res = await fetchWithHost('/api/leaks', hostOf(port))
       const report = JSON.parse(res.body) as HostLeakReport
       expect(statuses(report)).toEqual({ cache: 'pass', payload: 'pass', cookie: 'pass', ledger: 'pass', sitemap: 'pass', image: 'pass' })
@@ -127,29 +127,29 @@ describe('the market', async () => {
   })
 
   it('moves the price with every unit, and refuses a trade at a price that moved', async () => {
-    const first = await signOn(saltwick)
-    const second = await signOn(saltwick)
-    const market = await openMarket(saltwick, second)
+    const first = await signOn(coral)
+    const second = await signOn(coral)
+    const market = await openMarket(coral, second)
     const stale = quote(market, 'fish', 'buy', 5)
 
-    const bought = await trade(saltwick, first, 'fish', 'buy', 10)
+    const bought = await trade(coral, first, 'fish', 'buy', 10)
     const fish = bought.market.goods.find(good => good.good === 'fish')!
     expect(fish.buy).toBeGreaterThan(market.goods.find(good => good.good === 'fish')!.buy!)
 
-    const res = await postTrade(saltwick, second, { good: 'fish', side: 'buy', units: 5, total: stale })
+    const res = await postTrade(coral, second, { good: 'fish', side: 'buy', units: 5, total: stale })
     expect(res.status).toBe(409)
-    expect(await captainAt(saltwick, second)).toMatchObject({ coins: 100, hold: {} })
-    expect((await openMarket(saltwick, second)).goods.find(good => good.good === 'fish')!.stock).toBe(fish.stock)
+    expect(await captainAt(coral, second)).toMatchObject({ coins: 100, hold: {} })
+    expect((await openMarket(coral, second)).goods.find(good => good.good === 'fish')!.stock).toBe(fish.stock)
   })
 
   it('refuses what the coins, the hold or the body do not allow', async () => {
-    const cookie = await signOn(saltwick)
-    const market = await openMarket(saltwick, cookie)
+    const cookie = await signOn(coral)
+    const market = await openMarket(coral, cookie)
 
     // Four units of tea cost more than a day's coins.
-    let res = await postTrade(saltwick, cookie, { good: 'tea', side: 'buy', units: 4, total: quote(market, 'tea', 'buy', 4) })
+    let res = await postTrade(coral, cookie, { good: 'tea', side: 'buy', units: 4, total: quote(market, 'tea', 'buy', 4) })
     expect(res.status).toBe(422)
-    res = await postTrade(saltwick, cookie, { good: 'salt', side: 'sell', units: 1, total: market.goods[0]!.sell })
+    res = await postTrade(coral, cookie, { good: 'salt', side: 'sell', units: 1, total: market.goods[0]!.sell })
     expect(res.status).toBe(422)
 
     for (const body of [
@@ -161,71 +161,71 @@ describe('the market', async () => {
       { good: 'salt', side: 'buy', units: 1, total: -1 },
       { good: 'toString', side: 'buy', units: 1, total: 1 },
     ])
-      expect((await postTrade(saltwick, cookie, body)).status, JSON.stringify(body)).toBe(400)
+      expect((await postTrade(coral, cookie, body)).status, JSON.stringify(body)).toBe(400)
 
-    expect(await captainAt(saltwick, cookie)).toMatchObject({ coins: 100, hold: {} })
+    expect(await captainAt(coral, cookie)).toMatchObject({ coins: 100, hold: {} })
   })
 
   it('refuses a trade without a captain, from another origin, or with the ship at sea', async () => {
     const body = { good: 'salt', side: 'buy', units: 1, total: 1 }
-    expect((await fetchWithHost('/api/market/trade', saltwick, { ...json, 'x-port-id': 'saltwick' }, { method: 'POST', body: JSON.stringify(body) })).status).toBe(401)
+    expect((await fetchWithHost('/api/market/trade', coral, { ...json, 'x-port-id': 'coral' }, { method: 'POST', body: JSON.stringify(body) })).status).toBe(401)
 
-    const cookie = await signOn(saltwick)
-    const market = await openMarket(saltwick, cookie)
+    const cookie = await signOn(coral)
+    const market = await openMarket(coral, cookie)
     const total = quote(market, 'salt', 'buy', 1)
-    const cross = await postTrade(saltwick, cookie, { ...body, total }, { origin: 'https://gullhaven.leaking.fyi' })
+    const cross = await postTrade(coral, cookie, { ...body, total }, { origin: 'https://gull.leaking.fyi' })
     expect(cross.status).toBe(403)
 
-    expect((await requestTicket(saltwick, cookie, 'tidemoor')).status).toBe(201)
-    const atSea = await marketAt(saltwick, cookie)
+    expect((await requestTicket(coral, cookie, 'reef')).status).toBe(201)
+    const atSea = await marketAt(coral, cookie)
     expect(atSea.res.status).toBe(403)
     expect(atSea.body.data).toEqual({ market: 'at-sea' })
-    const page = await fetchWithHost('/market', saltwick, { ...html, cookie })
+    const page = await fetchWithHost('/market', coral, { ...html, cookie })
     expect(page.body).toContain('data-reason="at-sea"')
-    expect(page.body).not.toContain(gullhaven)
+    expect(page.body).not.toContain(gull)
     // Neither a correct quote nor a wrong one should tell us whether the price moved.
     for (const offered of [total, total + 1]) {
-      const refused = await postTrade(saltwick, cookie, { ...body, total: offered })
+      const refused = await postTrade(coral, cookie, { ...body, total: offered })
       expect(refused.status).toBe(403)
       expect(JSON.parse(refused.body)).not.toHaveProperty('data')
     }
-    expect(await captainAt(saltwick, cookie)).toMatchObject({ coins: 100, port: null })
+    expect(await captainAt(coral, cookie)).toMatchObject({ coins: 100, port: null })
   })
 
   it('takes 60 trades per captain a minute', async () => {
-    const cookie = await signOn(tidemoor)
-    let market = await openMarket(tidemoor, cookie)
+    const cookie = await signOn(reef)
+    let market = await openMarket(reef, cookie)
     for (let i = 0; i < 60; i++) {
       const side: TradeSide = i % 2 ? 'sell' : 'buy'
-      const res = await postTrade(tidemoor, cookie, { good: 'iron', side, units: 1, total: quote(market, 'iron', side, 1) })
+      const res = await postTrade(reef, cookie, { good: 'iron', side, units: 1, total: quote(market, 'iron', side, 1) })
       expect(res.status, `trade ${i + 1}`).toBe(201)
       market = (JSON.parse(res.body) as TradeResponse).market
     }
-    const res = await postTrade(tidemoor, cookie, { good: 'iron', side: 'buy', units: 1, total: quote(market, 'iron', 'buy', 1) })
+    const res = await postTrade(reef, cookie, { good: 'iron', side: 'buy', units: 1, total: quote(market, 'iron', 'buy', 1) })
     expect(res.status).toBe(429)
     expect(Number(res.headers['retry-after'])).toBeGreaterThan(0)
   })
 })
 
 describe('a blockade', async () => {
-  await setupApp({ runtimeConfig: { seaEvent: 'blockade:tidemoor' } })
+  await setupApp({ runtimeConfig: { seaEvent: 'blockade:reef' } })
 
   it('turns away a ticket to the blockaded port, and spends no voyage', async () => {
-    const cookie = await signOn(saltwick)
-    const res = await requestTicket(saltwick, cookie, 'tidemoor')
+    const cookie = await signOn(coral)
+    const res = await requestTicket(coral, cookie, 'reef')
     expect(res.status).toBe(423)
-    expect(await captainAt(saltwick, cookie)).toMatchObject({ port: 'saltwick', voyages: 0 })
-    expect((await requestTicket(saltwick, cookie, 'gullhaven')).status).toBe(201)
+    expect(await captainAt(coral, cookie)).toMatchObject({ port: 'coral', voyages: 0 })
+    expect((await requestTicket(coral, cookie, 'gull')).status).toBe(201)
   })
 
   it('lets a ship docked there trade and leave', async () => {
-    const cookie = await signOn(tidemoor)
-    await trade(tidemoor, cookie, 'tea', 'buy', 2)
-    expect((await requestTicket(tidemoor, cookie, 'saltwick')).status).toBe(201)
+    const cookie = await signOn(reef)
+    await trade(reef, cookie, 'tea', 'buy', 2)
+    expect((await requestTicket(reef, cookie, 'coral')).status).toBe(201)
   })
 
   it('names the blockade on the chart', async () => {
-    expect((await fetchWithHost('/', 'leaking.fyi', html)).body).toContain('Tidemoor is closed to arrivals until midnight UTC')
+    expect((await fetchWithHost('/', 'leaking.fyi', html)).body).toContain('Reef is closed to arrivals until midnight UTC')
   })
 })
 
@@ -233,9 +233,9 @@ describe('a sea without a pinned seed day, as in production', async () => {
   await setupApp({ runtimeConfig: { seaSeedDay: '' } })
 
   it('draws each day\'s prices from that day\'s own date', async () => {
-    const market = await openMarket(saltwick, await signOn(saltwick))
+    const market = await openMarket(coral, await signOn(coral))
     const seed = deriveSeaKey(TEST_SEA_SECRET, 'day-seed')
-    const port = seededPorts.find(entry => entry.id === 'saltwick')!
+    const port = seededPorts.find(entry => entry.id === 'coral')!
     const drawn = (day: string) => dayMarket(seed, day, { id: port.id, produces: port.public.produces, wants: port.private.wants, charter: port.private.charter }, null)
     const prices = (day: string) => market.goods.map(({ good, stock }) => [good, buyPrice(drawn(day)[good], stock), sellPrice(drawn(day)[good], stock)])
 

@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { readMigrationFiles } from 'drizzle-orm/migrator'
 import { seededPorts } from './server/data/sea'
-import { FARISLE_DOMAIN, OPERATOR_SUBDOMAIN, SEA_ROOT_DOMAIN } from './shared/utils/hosts'
+import { ISLE_DOMAIN, OPERATOR_SUBDOMAIN, SEA_ROOT_DOMAIN } from './shared/utils/hosts'
 import { PORT_LANGUAGES, SEA_LANGUAGE } from './shared/utils/languages'
 import { TIDE_SWR_SECONDS } from './shared/utils/tides'
 import { SEA_SITE } from './shared/utils/site'
@@ -35,8 +35,8 @@ export default defineNuxtConfig({
   tenancy: {
     rootDomains: [seaRoot],
     unknownHost: 'continue',
-    tenants: seededPorts.map(port => !local && port.id === 'farisle'
-      ? { ...port, addresses: [{ domain: FARISLE_DOMAIN }, { subdomain: port.id }] }
+    tenants: seededPorts.map(port => !local && port.id === 'isle'
+      ? { ...port, addresses: [{ domain: ISLE_DOMAIN }, { subdomain: port.id }] }
       : port),
     reservedSubdomains: [OPERATOR_SUBDOMAIN],
     // The proxy overwrites the protocol on every request. See docs/proxy.md.

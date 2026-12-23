@@ -17,7 +17,7 @@ The [HTTPS proxy](proxy.md) must preserve `Host`, remove **every** `X-Forwarded-
 | `NUXT_LEAK_RUNS_DIR` | Leak reports, defaults to `data/leak-runs`. |
 | `NUXT_HARBOUR_OFFICE_CLOSED` | Set to `true` to stop new ports from opening. Existing ports stay open. |
 
-For tests, leave prepared mode off and set either storage path to `:memory:`. Use `NUXT_SEA_SEED_DAY=YYYY-MM-DD` to repeat prices, events and rumours. Set `NUXT_SEA_EVENT` to `none` or pin a festival, storm or blockade with a value like `blockade:foamwell`.
+For tests, leave prepared mode off and set either storage path to `:memory:`. Use `NUXT_SEA_SEED_DAY=YYYY-MM-DD` to repeat prices, events and rumours. Set `NUXT_SEA_EVENT` to `none` or pin a festival, storm or blockade with a value like `blockade:foam`.
 
 ## Container restrictions
 

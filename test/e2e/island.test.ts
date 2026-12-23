@@ -7,8 +7,8 @@ import { captainAt, cookieOf, dock, html, json, requestTicket, setCookies, signO
 import { setupApp } from './setup'
 
 const ISLAND = 'farisle.tberk.com'
-const ISLAND_SUBDOMAIN = 'farisle.leaking.fyi'
-const SALTWICK = 'saltwick.leaking.fyi'
+const ISLAND_SUBDOMAIN = 'isle.leaking.fyi'
+const CORAL = 'coral.leaking.fyi'
 
 describe('the far island', async () => {
   await setupApp()
@@ -17,16 +17,16 @@ describe('the far island', async () => {
     const res = await fetchWithHost('/__tenancy', ISLAND)
     expect(res.status).toBe(200)
     const { tenancy } = JSON.parse(res.body) as { tenancy: Record<string, unknown> }
-    expect(tenancy).toMatchObject({ state: 'tenant', tenantId: 'farisle', host: ISLAND, source: 'static', isPrimary: true, address: { domain: ISLAND } })
+    expect(tenancy).toMatchObject({ state: 'tenant', tenantId: 'isle', host: ISLAND, source: 'static', isPrimary: true, address: { domain: ISLAND } })
     expect(tenancy).not.toHaveProperty('rootDomain')
   })
 
   it('serves its quay in English on its domain, linking back to the chart on leaking.fyi', async () => {
     const res = await fetchWithHost('/', ISLAND, html)
     expect(res.status).toBe(200)
-    expect(res.body).toContain('<title>Farisle · leaking.fyi</title>')
+    expect(res.body).toContain('<title>Isle · leaking.fyi</title>')
     expect(res.body).toMatch(/<html[^>]* lang="en"/)
-    expect(res.body).toMatch(/<html[^>]* data-port="farisle"/)
+    expect(res.body).toMatch(/<html[^>]* data-port="isle"/)
     expect(res.body).toContain(`data-rendered-host="${ISLAND}"`)
     expect(res.body).toContain('href="https://leaking.fyi/"')
   })
@@ -91,7 +91,7 @@ describe('the far island', async () => {
   it('answers API calls on its subdomain without sending them on', async () => {
     const tenancy = await fetchWithHost('/__tenancy', ISLAND_SUBDOMAIN)
     expect(tenancy.status).toBe(200)
-    expect(JSON.parse(tenancy.body).tenancy).toMatchObject({ state: 'tenant', tenantId: 'farisle', source: 'static', isPrimary: false, rootDomain: 'leaking.fyi' })
+    expect(JSON.parse(tenancy.body).tenancy).toMatchObject({ state: 'tenant', tenantId: 'isle', source: 'static', isPrimary: false, rootDomain: 'leaking.fyi' })
 
     // As the browser's `$fetch` asks: JSON, not HTML.
     const captain = await fetchWithHost('/api/captain', ISLAND_SUBDOMAIN, { accept: 'application/json' })
@@ -105,7 +105,7 @@ describe('the far island', async () => {
 
   it('keeps sessions and ticket handlers on the requested alias', async () => {
     const cookie = await signOn(ISLAND_SUBDOMAIN)
-    expect(await captainAt(ISLAND_SUBDOMAIN, cookie)).toMatchObject({ port: 'farisle' })
+    expect(await captainAt(ISLAND_SUBDOMAIN, cookie)).toMatchObject({ port: 'isle' })
     expect(await captainAt(ISLAND, cookie)).toBeNull()
     for (const path of ['/dock', '/harbour-master']) {
       const res = await fetchWithHost(`${path}?ticket=invalid`, ISLAND_SUBDOMAIN, html)
@@ -115,15 +115,15 @@ describe('the far island', async () => {
   })
 
   it('does not send pages of the other ports anywhere', async () => {
-    const res = await fetchWithHost('/', SALTWICK, html)
+    const res = await fetchWithHost('/', CORAL, html)
     expect(res.status).toBe(200)
     expect(res.headers.location).toBeUndefined()
   })
 
   it('is sailed to from a leaking.fyi port and back, with a __Host- cookie of its own', async () => {
-    const atSaltwick = await signOn(SALTWICK)
+    const atCoral = await signOn(CORAL)
 
-    const voyage = await requestTicket(SALTWICK, atSaltwick, 'farisle')
+    const voyage = await requestTicket(CORAL, atCoral, 'isle')
     expect(voyage.status).toBe(201)
     const url = new URL((JSON.parse(voyage.body) as VoyageResponse).url)
     expect(url.origin).toBe(`https://${ISLAND}`)
@@ -147,15 +147,15 @@ describe('the far island', async () => {
     const atIsland = cookieOf(docked)
 
     const there = await captainAt(ISLAND, atIsland)
-    expect(there).toMatchObject({ port: 'farisle', voyage: null })
+    expect(there).toMatchObject({ port: 'isle', voyage: null })
     // The island's cookie is its own: its subdomain and the port it came from refuse it.
     expect(await captainAt(ISLAND_SUBDOMAIN, atIsland)).toBeNull()
-    expect(await captainAt(SALTWICK, atIsland)).toBeNull()
+    expect(await captainAt(CORAL, atIsland)).toBeNull()
 
-    const back = await ticketFor(ISLAND, atIsland, 'saltwick')
-    const home = await dock(SALTWICK, back)
+    const back = await ticketFor(ISLAND, atIsland, 'coral')
+    const home = await dock(CORAL, back)
     expect(home.status).toBe(303)
-    expect(await captainAt(SALTWICK, cookieOf(home))).toMatchObject({ port: 'saltwick', voyage: null, voyages: there!.voyages + 1 })
+    expect(await captainAt(CORAL, cookieOf(home))).toMatchObject({ port: 'coral', voyage: null, voyages: there!.voyages + 1 })
   })
 
   it('links the chart\'s far island to its domain', async () => {

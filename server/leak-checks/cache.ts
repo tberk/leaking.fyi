@@ -3,7 +3,7 @@ import { parse } from 'devalue'
 import type { TideObservation } from '../../shared/utils/tides'
 import { readTideDocument, TIDE_SWR_SECONDS } from '../../shared/utils/tides'
 import type { LeakCheck } from '../../shared/types/leaks'
-import { FARISLE_DOMAIN } from '../../shared/utils/hosts'
+import { ISLE_DOMAIN } from '../../shared/utils/hosts'
 import type { ReadPath } from './common'
 import { errorDetail, ProbeFailure } from './common'
 import { decodeXml, readCanonical } from './site'
@@ -22,7 +22,7 @@ export function readRenderMark(html: string): { host: string, at: string } | nul
 
 /** Whether `hostname` is a host of the sea: the root domain, a host below it, or a port's own domain. */
 function isSeaHostname(hostname: string, rootDomain: string): boolean {
-  return hostname === rootDomain || hostname.endsWith(`.${rootDomain}`) || hostname === FARISLE_DOMAIN
+  return hostname === rootDomain || hostname.endsWith(`.${rootDomain}`) || hostname === ISLE_DOMAIN
 }
 
 /**

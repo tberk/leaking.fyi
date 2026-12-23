@@ -6,7 +6,7 @@ import { foundPort } from './found-port'
 const operatorHost = `http://harbourmaster.localhost:${port}`
 const quay = (id: string) => `http://${id}.localhost:${port}`
 
-const SEEDED = ['saltwick', 'gullhaven', 'tidemoor', 'brinmouth', 'kelpford', 'foamwell']
+const SEEDED = ['coral', 'gull', 'reef', 'pearl', 'kelp', 'foam']
 
 /** A tile's number, as the page shows it. */
 async function stat(page: Page, id: string): Promise<number> {

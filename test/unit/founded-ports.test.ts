@@ -116,7 +116,7 @@ describe('founding a port', () => {
   it('refuses a name a port has, seeded or founded', () => {
     found(request(0))
     expect(found(request(1, { name: 'alderbay' }))).toEqual({ ok: false, reason: 'name-taken' })
-    expect(found(request(1, { name: 'saltwick' }))).toEqual({ ok: false, reason: 'name-taken' })
+    expect(found(request(1, { name: 'coral' }))).toEqual({ ok: false, reason: 'name-taken' })
   })
 
   it('refuses a spot that is taken, or no anchorage', () => {
@@ -150,7 +150,7 @@ describe('the founding ticket', () => {
     const result = found(request(0))
     if (!result.ok)
       throw new Error('not founded')
-    expect(takeFoundingTicket(db, 'saltwick', result.ticket)).toBe(false)
+    expect(takeFoundingTicket(db, 'coral', result.ticket)).toBe(false)
     expect(takeFoundingTicket(db, result.row.id, 'another-ticket')).toBe(false)
     expect(takeFoundingTicket(db, result.row.id, result.ticket)).toBe(true)
     expect(takeFoundingTicket(db, result.row.id, result.ticket)).toBe(false)
@@ -177,7 +177,7 @@ describe('the harbour master\'s settings', () => {
   })
 
   it('change nothing for a port that is gone, or seeded', () => {
-    expect(updatePortSettings(db, 'saltwick', { fee: 9, flag: '#b91c1c' })).toBeUndefined()
+    expect(updatePortSettings(db, 'coral', { fee: 9, flag: '#b91c1c' })).toBeUndefined()
     expect(updatePortSettings(db, 'alderbay', { fee: 9, flag: '#b91c1c' })).toBeUndefined()
   })
 })
@@ -185,23 +185,23 @@ describe('the harbour master\'s settings', () => {
 describe('fees earned', () => {
   it('counts every fee a founded port is paid, and every docking, for no captain', () => {
     const port = founded(0, { fee: 4 })
-    const id = createCaptain(db, { name: 'Salty Gull', port: 'saltwick', now }).id
-    const sailed = setSail(db, { captain: id, from: 'saltwick', to: port.id, now })
+    const id = createCaptain(db, { name: 'Salty Gull', port: 'coral', now }).id
+    const sailed = setSail(db, { captain: id, from: 'coral', to: port.id, now })
     if (!sailed.ok)
       throw new Error('could not sail')
-    expect(dockShip(db, { captain: id, ticket: sailed.ticket, from: 'saltwick', to: port.id, fee: 4, now })).toMatchObject({ ok: true, fee: 4 })
+    expect(dockShip(db, { captain: id, ticket: sailed.ticket, from: 'coral', to: port.id, fee: 4, now })).toMatchObject({ ok: true, fee: 4 })
     expect(findFoundedPort(db, port.id)).toMatchObject({ feesEarned: 4, dockings: 1 })
 
     // A captain short of coins pays what they have, and the port counts that.
     db.update(captains).set({ coins: 1 }).where(eq(captains.id, id)).run()
-    const again = setSail(db, { captain: id, from: port.id, to: 'saltwick', now })
+    const again = setSail(db, { captain: id, from: port.id, to: 'coral', now })
     if (!again.ok)
       throw new Error('could not sail')
-    dockShip(db, { captain: id, ticket: again.ticket, from: port.id, to: 'saltwick', fee: 4, now })
-    const back = setSail(db, { captain: id, from: 'saltwick', to: port.id, now })
+    dockShip(db, { captain: id, ticket: again.ticket, from: port.id, to: 'coral', fee: 4, now })
+    const back = setSail(db, { captain: id, from: 'coral', to: port.id, now })
     if (!back.ok)
       throw new Error('could not sail')
-    expect(dockShip(db, { captain: id, ticket: back.ticket, from: 'saltwick', to: port.id, fee: 4, now })).toMatchObject({ ok: true, fee: 0 })
+    expect(dockShip(db, { captain: id, ticket: back.ticket, from: 'coral', to: port.id, fee: 4, now })).toMatchObject({ ok: true, fee: 0 })
     expect(findFoundedPort(db, port.id)).toMatchObject({ feesEarned: 4, dockings: 2 })
   })
 })
@@ -210,7 +210,7 @@ describe('the nearest seeded port', () => {
   it('is the seeded port closest on the chart', () => {
     for (const port of seeded)
       expect(nearestSeededPort(seeded, { x: port.chart.x + 5, y: port.chart.y - 5 })).toBe(port.id)
-    expect(nearestSeededPort(seeded, { x: 60, y: 60 })).toBe('saltwick')
+    expect(nearestSeededPort(seeded, { x: 60, y: 60 })).toBe('coral')
     expect(() => nearestSeededPort([], { x: 60, y: 60 })).toThrow()
   })
 })
@@ -289,7 +289,7 @@ describe('removing a founded port', () => {
     const signedOn = ship('Wily Otter', port.id)
     const also = ship('Mossy Walrus', from)
     dockShip(db, { captain: also, ticket: sail(also, from, port.id), from, to: port.id, fee: 3, now })
-    const elsewhere = ship('Steady Tern', 'gullhaven')
+    const elsewhere = ship('Steady Tern', 'gull')
 
     const removed = remove(port.id)
     expect(removed).toMatchObject({ nearest, moved: 3, movedTo: [{ port: from, ships: 2 }, { port: nearest, ships: 1 }] })
@@ -297,7 +297,7 @@ describe('removing a founded port', () => {
     expect(findCaptain(db, also)).toMatchObject({ port: from })
     // A ship that signed on there sailed from nowhere: it goes to the nearest seeded port.
     expect(findCaptain(db, signedOn)).toMatchObject({ port: nearest, voyages: 0 })
-    expect(findCaptain(db, elsewhere)).toMatchObject({ port: 'gullhaven' })
+    expect(findCaptain(db, elsewhere)).toMatchObject({ port: 'gull' })
   })
 
   it('moves a ship to the nearest seeded port when the port it last sailed from is gone too', () => {
@@ -313,27 +313,27 @@ describe('removing a founded port', () => {
 
   it('turns ships bound there back to the port they left, with no voyage spent, and lets ships that left it sail on', () => {
     const port = founded(0)
-    const bound = ship('Salty Gull', 'tidemoor')
-    sail(bound, 'tidemoor', port.id)
+    const bound = ship('Salty Gull', 'reef')
+    sail(bound, 'reef', port.id)
     const leaving = ship('Wily Otter', port.id)
-    const ticket = sail(leaving, port.id, 'gullhaven')
+    const ticket = sail(leaving, port.id, 'gull')
     expect(findCaptain(db, bound)).toMatchObject({ port: null, voyages: 1 })
 
     expect(remove(port.id)).toMatchObject({ moved: 0, turnedBack: 1 })
-    expect(findCaptain(db, bound)).toMatchObject({ port: 'tidemoor', departedFrom: null, boundFor: null, ticket: null, voyages: 0 })
-    expect(findCaptain(db, leaving)).toMatchObject({ port: null, departedFrom: port.id, boundFor: 'gullhaven', ticket, voyages: 1 })
-    expect(dockShip(db, { captain: leaving, ticket, from: port.id, to: 'gullhaven', fee: 6, now })).toMatchObject({ ok: true })
+    expect(findCaptain(db, bound)).toMatchObject({ port: 'reef', departedFrom: null, boundFor: null, ticket: null, voyages: 0 })
+    expect(findCaptain(db, leaving)).toMatchObject({ port: null, departedFrom: port.id, boundFor: 'gull', ticket, voyages: 1 })
+    expect(dockShip(db, { captain: leaving, ticket, from: port.id, to: 'gull', fee: 6, now })).toMatchObject({ ok: true })
   })
 
   it('turns a ship back to the port it sailed from before when the port it left is gone too', () => {
     const left = founded(0)
     const port = founded(1)
-    const bound = ship('Salty Gull', 'kelpford')
-    dockShip(db, { captain: bound, ticket: sail(bound, 'kelpford', left.id), from: 'kelpford', to: left.id, fee: 3, now })
+    const bound = ship('Salty Gull', 'kelp')
+    dockShip(db, { captain: bound, ticket: sail(bound, 'kelp', left.id), from: 'kelp', to: left.id, fee: 3, now })
     sail(bound, left.id, port.id)
     remove(left.id)
     remove(port.id)
-    expect(findCaptain(db, bound)).toMatchObject({ port: 'kelpford', boundFor: null })
+    expect(findCaptain(db, bound)).toMatchObject({ port: 'kelp', boundFor: null })
   })
 
   it('turns a ship back to the nearest seeded port when every port it sailed from is gone too', () => {
@@ -348,19 +348,19 @@ describe('removing a founded port', () => {
 
   it('counts back no voyage of an earlier day', () => {
     const port = founded(0)
-    const bound = ship('Salty Gull', 'tidemoor')
-    sail(bound, 'tidemoor', port.id)
+    const bound = ship('Salty Gull', 'reef')
+    sail(bound, 'reef', port.id)
     db.update(captains).set({ day: '2026-12-13' }).where(eq(captains.id, bound)).run()
     remove(port.id)
-    expect(findCaptain(db, bound)).toMatchObject({ port: 'tidemoor', voyages: 1 })
+    expect(findCaptain(db, bound)).toMatchObject({ port: 'reef', voyages: 1 })
   })
 
   it('refuses a ticket bound for it once it is gone', () => {
     const port = founded(0)
-    const bound = ship('Salty Gull', 'tidemoor')
-    const ticket = sail(bound, 'tidemoor', port.id)
+    const bound = ship('Salty Gull', 'reef')
+    const ticket = sail(bound, 'reef', port.id)
     remove(port.id)
-    expect(dockShip(db, { captain: bound, ticket, from: 'tidemoor', to: port.id, fee: 3, now })).toEqual({ ok: false, reason: 'used' })
+    expect(dockShip(db, { captain: bound, ticket, from: 'reef', to: port.id, fee: 3, now })).toEqual({ ok: false, reason: 'used' })
   })
 })
 
@@ -395,7 +395,7 @@ describe('abandoned ports', () => {
   })
 
   it('never include a seeded port, whatever its ledger', () => {
-    tradeAt('saltwick', after(-100 * HOUR_MS))
+    tradeAt('coral', after(-100 * HOUR_MS))
     expect(listAbandonedPorts(db, after(100 * HOUR_MS))).toEqual([])
   })
 

@@ -106,7 +106,7 @@ export type ScoreRow = typeof scores.$inferSelect
  * the tavern's rumour: one row per storage key. Nitro's `market` and `tavern`
  * storage are mounted on this table (see `server/plugins/port-storage.ts`),
  * so they are kept in the database on the volume and outlast a restart. Keys
- * are Nitro's, with the mount first, such as `market:saltwick:stock:2026-12-14`.
+ * are Nitro's, with the mount first, such as `market:coral:stock:2026-12-14`.
  */
 export const storage = sqliteTable('storage', {
   key: text('key').primaryKey(),

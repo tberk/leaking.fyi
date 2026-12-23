@@ -3,7 +3,7 @@ import { port } from '../playwright.config'
 
 const apex = `http://localhost:${port}`
 const quay = (id: string) => `http://${id}.localhost:${port}`
-const saltwick = quay('saltwick')
+const coral = quay('coral')
 
 test('founds a port on the apex, takes office on its host, and a captain sails there and trades', async ({ page, browser }) => {
   await page.goto(`${apex}/`)
@@ -63,7 +63,7 @@ test('founds a port on the apex, takes office on its host, and a captain sails t
   await expect(page.getByTestId('harbour-master')).toContainText(`You are the harbour master of ${name}`)
   const cookies = await page.context().cookies(quay(slug))
   expect(cookies.map(cookie => cookie.name)).toContain('harbourmaster')
-  expect(await page.context().cookies(saltwick)).toEqual([])
+  expect(await page.context().cookies(coral)).toEqual([])
 
   // The ship's log says the lookup resolver found it.
   await openShipsLog(page)
@@ -75,9 +75,9 @@ test('founds a port on the apex, takes office on its host, and a captain sails t
   await expect(page.locator(`[data-chart-port="${id}"]`)).toBeVisible()
   await expect(page.getByTestId('founded-ports').locator(`[data-founded-port="${id}"]`)).toHaveText(name)
 
-  // A captain, in a browser of their own, sails there from Saltwick and trades.
+  // A captain, in a browser of their own, sails there from Coral and trades.
   const captain = await (await browser.newContext()).newPage()
-  await signOn(captain, saltwick)
+  await signOn(captain, coral)
   await expect(captain.getByTestId('captain-coins')).toHaveText('100')
   const destinations = captain.getByTestId('founded-destinations')
   await destinations.getByRole('combobox').click()

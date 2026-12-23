@@ -102,10 +102,10 @@ describe('the tavern', async () => {
   })
 
   it('tells nothing to a stranger, or to a ship docked elsewhere', async () => {
-    const stranger = await fetchWithHost('/api/market', hostOf('saltwick'))
+    const stranger = await fetchWithHost('/api/market', hostOf('coral'))
     expect(stranger.status).toBe(401)
     expect(stranger.body).not.toContain('rumour')
-    const page = await fetchWithHost('/market', hostOf('saltwick'), html)
+    const page = await fetchWithHost('/market', hostOf('coral'), html)
     expect(page.body).not.toContain('data-testid="tavern"')
     expect(page.body).not.toContain('data-rumour-port')
   })

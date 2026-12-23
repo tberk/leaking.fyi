@@ -14,7 +14,7 @@ const nowSeconds = now.getTime() / 1000
 const claims: FoundingTicketClaims = {
   id: '3c1d2b4f-7a52-4e0f-9a8e-0b8f6c1e5a6e',
   port: 'p-first',
-  host: 'mistholm.leaking.fyi',
+  host: 'mistmoor.leaking.fyi',
   expiresAt: nowSeconds + FOUNDING_TICKET_LIFETIME,
 }
 const at = { host: claims.host, port: claims.port, now }
@@ -34,31 +34,31 @@ describe('founding tickets', () => {
   })
 
   it('are refused on another host, or for another port', () => {
-    expect(verifyFoundingTicket(ticket, key, { ...at, host: 'saltwick.leaking.fyi' })).toEqual({ ok: false, reason: 'elsewhere' })
-    expect(verifyFoundingTicket(ticket, key, { ...at, port: 'saltwick' })).toEqual({ ok: false, reason: 'elsewhere' })
+    expect(verifyFoundingTicket(ticket, key, { ...at, host: 'coral.leaking.fyi' })).toEqual({ ok: false, reason: 'elsewhere' })
+    expect(verifyFoundingTicket(ticket, key, { ...at, port: 'coral' })).toEqual({ ok: false, reason: 'elsewhere' })
   })
 
   it('are refused when changed, signed with another key, or a docking ticket', () => {
     const [prefix, payload, signature] = ticket.split('.')
-    const forged = Buffer.from(JSON.stringify({ ...claims, host: 'saltwick.leaking.fyi' })).toString('base64url')
+    const forged = Buffer.from(JSON.stringify({ ...claims, host: 'coral.leaking.fyi' })).toString('base64url')
     expect(verifyFoundingTicket(`${prefix}.${forged}.${signature}`, key, at)).toEqual({ ok: false, reason: 'invalid' })
     expect(verifyFoundingTicket(`${prefix}.${payload}`, key, at)).toEqual({ ok: false, reason: 'invalid' })
     expect(verifyFoundingTicket(signFoundingTicket(claims, deriveSeaKey('another-secret-of-the-sea-entirely-x', 'founding-ticket')), key, at)).toEqual({ ok: false, reason: 'invalid' })
     // Signed with the docking ticket key, and as a docking ticket.
     expect(verifyFoundingTicket(signFoundingTicket(claims, deriveTicketKey(secret)), key, at)).toEqual({ ok: false, reason: 'invalid' })
-    const docking = signTicket({ id: claims.id, captain: 'x', from: 'saltwick', to: claims.port, host: claims.host, expiresAt: claims.expiresAt }, key)
+    const docking = signTicket({ id: claims.id, captain: 'x', from: 'coral', to: claims.port, host: claims.host, expiresAt: claims.expiresAt }, key)
     expect(verifyFoundingTicket(docking, key, at)).toEqual({ ok: false, reason: 'invalid' })
   })
 })
 
 describe('the harbour master\'s cookie', () => {
   const masterKey = deriveSeaKey(secret, 'harbour-master')
-  const master = { port: 'p-first', host: 'mistholm.leaking.fyi', issuedAt: nowSeconds }
+  const master = { port: 'p-first', host: 'mistmoor.leaking.fyi', issuedAt: nowSeconds }
   const token = signHarbourMasterToken(master, masterKey)
 
   it('is named with the __Host- prefix in production, and plainly on *.localhost', () => {
-    expect(harbourMasterCookie('mistholm.leaking.fyi')).toEqual({ name: '__Host-harbourmaster', secure: true })
-    expect(harbourMasterCookie('mistholm.localhost')).toEqual({ name: 'harbourmaster', secure: false })
+    expect(harbourMasterCookie('mistmoor.leaking.fyi')).toEqual({ name: '__Host-harbourmaster', secure: true })
+    expect(harbourMasterCookie('mistmoor.localhost')).toEqual({ name: 'harbourmaster', secure: false })
   })
 
   it('reads back on its host and port while it lives', () => {
@@ -68,8 +68,8 @@ describe('the harbour master\'s cookie', () => {
   })
 
   it('is refused elsewhere, and with any other key, such as a captain\'s', () => {
-    expect(verifyHarbourMasterToken(token, masterKey, { ...at, host: 'gullhaven.leaking.fyi' })).toBeNull()
-    expect(verifyHarbourMasterToken(token, masterKey, { ...at, port: 'gullhaven' })).toBeNull()
+    expect(verifyHarbourMasterToken(token, masterKey, { ...at, host: 'gull.leaking.fyi' })).toBeNull()
+    expect(verifyHarbourMasterToken(token, masterKey, { ...at, port: 'gull' })).toBeNull()
     expect(verifyHarbourMasterToken(token, deriveSeaKey(secret, 'captain-session'), at)).toBeNull()
     expect(verifyHarbourMasterToken(signHarbourMasterToken(master, deriveSeaKey(secret, 'captain-session')), masterKey, at)).toBeNull()
   })
@@ -82,7 +82,7 @@ describe('a name that rests', () => {
     expect(RETIRED_NAME_REST_MS).toBeGreaterThanOrEqual(SESSION_MAX_AGE * 1000)
     expect(RETIRED_NAME_REST_MS).toBeGreaterThan(FOUNDING_TICKET_LIFETIME * 1000)
     // A cookie issued as the old port went is refused once its name has rested.
-    const master = { port: 'p-first', host: 'mistholm.leaking.fyi', issuedAt: nowSeconds }
+    const master = { port: 'p-first', host: 'mistmoor.leaking.fyi', issuedAt: nowSeconds }
     const rested = new Date(now.getTime() + RETIRED_NAME_REST_MS)
     expect(verifyHarbourMasterToken(signHarbourMasterToken(master, masterKey), masterKey, { ...at, now: rested })).toBeNull()
   })

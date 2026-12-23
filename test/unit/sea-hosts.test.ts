@@ -6,15 +6,15 @@ import { FOUNDED_HOSTS_SAMPLED, otherSeaHosts } from '../../server/utils/sea-lea
 const seaHosts: SeaHost[] = [
   { host: 'leaking.fyi', port: null, founded: false },
   { host: 'www.leaking.fyi', port: null, founded: false },
-  { host: 'saltwick.leaking.fyi', port: 'saltwick', founded: false },
-  { host: 'gullhaven.leaking.fyi', port: 'gullhaven', founded: false },
+  { host: 'coral.leaking.fyi', port: 'coral', founded: false },
+  { host: 'gull.leaking.fyi', port: 'gull', founded: false },
   ...Array.from({ length: 200 }, (_, index) => ({ host: `port${index}.leaking.fyi`, port: `port${index}`, founded: true })),
 ]
 
 describe('the hosts a cookie check sends a cookie to', () => {
   it('are the apex, its www and every seeded port but this host, and a few founded ports', () => {
-    const others = otherSeaHosts(seaHosts, 'saltwick.leaking.fyi')
-    expect(others.slice(0, 3)).toEqual(['leaking.fyi', 'www.leaking.fyi', 'gullhaven.leaking.fyi'])
+    const others = otherSeaHosts(seaHosts, 'coral.leaking.fyi')
+    expect(others.slice(0, 3)).toEqual(['leaking.fyi', 'www.leaking.fyi', 'gull.leaking.fyi'])
     expect(others).toHaveLength(3 + FOUNDED_HOSTS_SAMPLED)
     expect(new Set(others).size).toBe(others.length)
     for (const host of others.slice(3))
@@ -26,7 +26,7 @@ describe('the hosts a cookie check sends a cookie to', () => {
     for (let run = 0; run < 20; run++) {
       const others = otherSeaHosts(seaHosts, 'port7.leaking.fyi')
       expect(others).not.toContain('port7.leaking.fyi')
-      expect(others).toContain('saltwick.leaking.fyi')
+      expect(others).toContain('coral.leaking.fyi')
       others.slice(4).forEach(host => drawn.add(host))
     }
     expect(drawn.size).toBeGreaterThan(FOUNDED_HOSTS_SAMPLED)
@@ -38,29 +38,29 @@ describe('the hosts a cookie check sends a cookie to', () => {
   })
 
   it('add the far island\'s subdomain, which answers as the island but is another host', () => {
-    const island = [...seaHosts.slice(0, 4), { host: 'farisle.tberk.com', port: 'farisle', founded: false }, { host: 'farisle.leaking.fyi', port: 'farisle', founded: false }]
+    const island = [...seaHosts.slice(0, 4), { host: 'farisle.tberk.com', port: 'isle', founded: false }, { host: 'isle.leaking.fyi', port: 'isle', founded: false }]
     expect(otherSeaHosts(island, 'farisle.tberk.com')).toEqual([
       'leaking.fyi',
       'www.leaking.fyi',
-      'saltwick.leaking.fyi',
-      'gullhaven.leaking.fyi',
-      'farisle.leaking.fyi',
+      'coral.leaking.fyi',
+      'gull.leaking.fyi',
+      'isle.leaking.fyi',
     ])
-    expect(otherSeaHosts(island, 'saltwick.leaking.fyi')).toContain('farisle.tberk.com')
-    expect(otherSeaHosts(island, 'farisle.leaking.fyi')).not.toContain('farisle.leaking.fyi')
+    expect(otherSeaHosts(island, 'coral.leaking.fyi')).toContain('farisle.tberk.com')
+    expect(otherSeaHosts(island, 'isle.leaking.fyi')).not.toContain('isle.leaking.fyi')
   })
 })
 
 describe('the scheme an in-process request names', () => {
   it('is https for a host of the sea in production, as its visitors use', () => {
     expect(visitorProtocol('leaking.fyi', true)).toBe('https')
-    expect(visitorProtocol('saltwick.leaking.fyi', true)).toBe('https')
+    expect(visitorProtocol('coral.leaking.fyi', true)).toBe('https')
     expect(visitorProtocol('farisle.tberk.com', true)).toBe('https')
   })
 
   it('is http on a local host and in development', () => {
     expect(visitorProtocol('localhost', true)).toBe('http')
-    expect(visitorProtocol('saltwick.localhost', true)).toBe('http')
+    expect(visitorProtocol('coral.localhost', true)).toBe('http')
     expect(visitorProtocol('leaking.fyi', false)).toBe('http')
   })
 })

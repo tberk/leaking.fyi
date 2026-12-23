@@ -12,7 +12,7 @@ const told = computed(() => {
   const event = today.value?.event
   if (!event)
     return null
-  // Told in the middle of a sentence: "Today at sea: a storm over Tidemoor."
+  // Told in the middle of a sentence: "Today at sea: a storm over Reef."
   return { icon: SEA_EVENTS[event.kind].icon, text: t(`events.${event.kind}.inText`, { port: event.name }) }
 })
 </script>
