@@ -4,7 +4,7 @@ import { readMigrationFiles } from 'drizzle-orm/migrator'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import type { SeaDatabase } from '../../server/database/open'
 import { openDatabase } from '../../server/database/open'
-import { captains, scores } from '../../server/database/schema'
+import { captains, scores, trades } from '../../server/database/schema'
 import { createCaptain, deleteCaptain, findCaptain, turnCaptainDay } from '../../server/utils/captains'
 import { captainsTable, nextScoredAt, rollOver } from '../../server/utils/scores'
 import { makeTrade, portLedger } from '../../server/utils/trades'
@@ -170,7 +170,7 @@ describe('rollOver', () => {
     buy(otter, 20, later(2))
     turnCaptainDay(db, findCaptain(db, otter)!, tomorrow)
 
-    expect(rollOver(db, tomorrow)).toEqual({ day: '2026-12-15', kept: 1, turned: 2, removed: 0, pruned: 0 })
+    expect(rollOver(db, tomorrow)).toEqual({ day: '2026-12-15', kept: 1, turned: 2, removed: 0, pruned: 0, prunedTrades: 0 })
     for (const id of [gull, otter, idle])
       expect(findCaptain(db, id)).toMatchObject({ day: '2026-12-15', coins: 100, hold: {}, voyages: 0, scoredAt: null })
     expect(db.select({ captainId: scores.captainId, coins: scores.coins }).from(scores).orderBy(scores.coins).all()).toEqual([
@@ -191,7 +191,7 @@ describe('rollOver', () => {
   it('changes nothing when run again on the same day', () => {
     buy(signOn('Salty Gull'), 10, later(1))
     rollOver(db, tomorrow)
-    expect(rollOver(db, new Date(tomorrow.getTime() + 60 * 60_000))).toEqual({ day: '2026-12-15', kept: 0, turned: 0, removed: 0, pruned: 0 })
+    expect(rollOver(db, new Date(tomorrow.getTime() + 60 * 60_000))).toEqual({ day: '2026-12-15', kept: 0, turned: 0, removed: 0, pruned: 0, prunedTrades: 0 })
     expect(names('2026-12-14')).toEqual(['Salty Gull'])
   })
 
@@ -215,6 +215,23 @@ describe('rollOver', () => {
     db.insert(scores).values({ day, captainId: captain, name: 'Salty Gull', coins: 120, scoredAt: now }).run()
     rollOver(db, tomorrow)
     expect(db.select({ day: scores.day }).from(scores).all()).toEqual([{ day }])
+  })
+
+  it('removes trades older than 30 days from every ledger, and keeps the captains who made them', () => {
+    const captain = signOn('Salty Gull')
+    const ports = ['coral', 'p-founded']
+    for (const port of ports) {
+      for (const age of [31, 30, 0]) {
+        const createdAt = new Date(tomorrow.getTime() - age * 24 * 60 * 60_000)
+        portLedger(db, port).record(db, { captainId: captain, day: utcDayAfter(tomorrow, -age), good: 'salt', side: 'buy', units: 1, total: 5, createdAt })
+      }
+    }
+
+    expect(rollOver(db, tomorrow)).toMatchObject({ removed: 0, prunedTrades: 2 })
+    for (const port of ports)
+      expect(portLedger(db, port).recent().map(trade => trade.day)).toEqual([utcDayAfter(tomorrow, 0), utcDayAfter(tomorrow, -30)])
+    expect(db.select().from(trades).all().every(trade => trade.captainId === captain)).toBe(true)
+    expect(rollOver(db, tomorrow).prunedTrades).toBe(0)
   })
 })
 

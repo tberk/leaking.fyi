@@ -87,7 +87,7 @@ describe('the day\'s score and the captains\' table', async () => {
     expect(await captainAt(gull, trader)).toMatchObject({ day: today, coins: 100, hold: {}, voyages: 0 })
     const rollover = await fetchWithHost('/__test/tasks/captains:rollover', 'leaking.fyi')
     expect(rollover.status).toBe(200)
-    expect(JSON.parse(rollover.body)).toEqual({ result: { day: today, kept: 1, turned: 2, removed: 1, pruned: 0 } })
+    expect(JSON.parse(rollover.body)).toEqual({ result: { day: today, kept: 1, turned: 2, removed: 1, pruned: 0, prunedTrades: 0 } })
 
     const tables = await captainsTables()
     expect(tables.yesterday).toMatchObject({

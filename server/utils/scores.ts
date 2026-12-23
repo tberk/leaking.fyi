@@ -3,7 +3,7 @@ import type { CaptainsTable } from '../../shared/types/scores'
 import { IDLE_DAYS, STARTING_COINS, TABLE_SIZE, utcDay, utcDayAfter } from '../../shared/utils/captains'
 import type { SeaDatabase, SeaQueries } from '../database/open'
 import type { CaptainRow } from '../database/schema'
-import { captains, scores } from '../database/schema'
+import { captains, scores, trades } from '../database/schema'
 
 /**
  * The day's score and the captains' table.
@@ -56,24 +56,28 @@ export interface Rollover {
   removed: number
   /** Scores removed for being older than `IDLE_DAYS` days. */
   pruned: number
+  /** Trades removed from the ports' ledgers for being older than `IDLE_DAYS` days. */
+  prunedTrades: number
 }
 
 /**
  * Starts the day of `now` for every captain still on an earlier one, after
  * keeping the score of that day, and removes captains unseen for `IDLE_DAYS`
- * days, with their scores, and scores as old. Captains seen since midnight
- * have kept their score already, when their day turned. Running it again on
- * the same day changes nothing but what has grown idle since.
+ * days, with their scores, and scores and trades as old. Captains seen since
+ * midnight have kept their score already, when their day turned. Running it
+ * again on the same day changes nothing but what has grown idle since.
  */
 export function rollOver(db: SeaDatabase, now: Date): Rollover {
   const day = utcDay(now)
+  const oldest = utcDayAfter(now, -IDLE_DAYS)
   return db.transaction((tx) => {
     const stale = tx.select().from(captains).where(lt(captains.day, day)).all()
     const kept = stale.filter(row => keepScore(tx, row)).length
     const turned = tx.update(captains).set(freshDay(day)).where(lt(captains.day, day)).run().changes
+    const prunedTrades = tx.delete(trades).where(lt(trades.day, oldest)).run().changes
     const removed = tx.delete(captains).where(lt(captains.lastSeenAt, new Date(now.getTime() - IDLE_DAYS * 24 * 60 * 60 * 1000))).run().changes
-    const pruned = tx.delete(scores).where(lt(scores.day, utcDayAfter(now, -IDLE_DAYS))).run().changes
-    return { day, kept, turned, removed, pruned }
+    const pruned = tx.delete(scores).where(lt(scores.day, oldest)).run().changes
+    return { day, kept, turned, removed, pruned, prunedTrades }
   })
 }
 

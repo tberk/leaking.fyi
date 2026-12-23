@@ -36,7 +36,7 @@ describe('scheduled work during deployment', async () => {
       'passed',
       { day: expect.any(String), restocked: expect.arrayContaining(['coral', 'gull']) },
       { abandoned: [], forgotten: 0 },
-      { day: expect.any(String), kept: 0, turned: 0, removed: 0, pruned: 0 },
+      { day: expect.any(String), kept: 0, turned: 0, removed: 0, pruned: 0, prunedTrades: 0 },
     ])
     expect(existsSync(join(reports, 'latest'))).toBe(true)
     rmSync(marker)
