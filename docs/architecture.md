@@ -58,7 +58,7 @@ The game [filters each sitemap](../server/plugins/sitemap-scope.ts) per request 
 
 A quay’s signed image URL includes its flag and durable ID. On founded ports the [image hook](../server/plugins/port-images.ts) checks both before cache access. The origin rejects an old image after a flag change or handover. It keeps its checked image cache and sends `no-store` on hits, misses and `robots.txt`. Purge older external copies and [verify cache bypass](proxy.md#external-caching).
 
-The [social template](../app/components/OgImage/Sea.takumi.vue) and [schooner illustration](../public/art/schooner.webp) determine the signed image revision. Refresh the [README cover](images/cover.png) from the homepage’s `og:image` when either changes. The illustrations were created with ImageGen. Fraunces and DM Sans are bundled locally through Fontsource.
+The [social template](../app/components/OgImage/Sea.takumi.vue) draws four ports for the homepage and the schooner for each quay. The template and [the files it uses](../shared/utils/site.ts) determine the signed image revision. When the homepage image changes, refresh the [README cover](images/cover.png) from its `og:image` in a production build. The illustrations were created with ImageGen. Fraunces and DM Sans are bundled locally through Fontsource. The social image uses [static subsets](../public/fonts/LICENSE.txt) of both.
 
 ## Local development
 

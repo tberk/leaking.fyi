@@ -4,7 +4,7 @@
 
 [Try the interactive guide](https://leaking.fyi/#compare) · [Take the code tour](https://leaking.fyi/how-it-works) · [See the isolation checks](https://leaking.fyi/leaks)
 
-[![One app. Many ports. A Nuxt Tenancy example.](docs/images/cover.png)](https://leaking.fyi/)
+[![One app. Many ports. An example app for Nuxt Tenancy.](docs/images/cover.png)](https://leaking.fyi/)
 
 ## See tenancy in action
 

@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest'
 import type { HostLeakReport } from '../../shared/types/leaks'
 import { seededPorts } from '../../server/data/sea'
 import { readCanonical, readForeignSchemeLink, readOgImage, readRobotsSitemaps, readSitemapLocs } from '../../server/utils/leaks'
+import { SOCIAL_IMAGE_FILES } from '../../shared/utils/site'
 import { translator } from '../i18n'
 import { fetchWithHost } from '../utils'
 import { hostOf, html, json } from './sea'
@@ -187,9 +188,8 @@ describe('site config per host', async () => {
 
   describe('the social image', () => {
     it('signs the current template and illustration revision into the shared image path', async () => {
-      const revision = createHash('sha256')
-        .update(readFileSync(new URL('../../app/components/OgImage/Sea.takumi.vue', import.meta.url)))
-        .update(readFileSync(new URL('../../public/art/schooner.webp', import.meta.url)))
+      const revision = SOCIAL_IMAGE_FILES
+        .reduce((hash, file) => hash.update(readFileSync(new URL(`../../${file}`, import.meta.url))), createHash('sha256'))
         .digest('hex').slice(0, 12)
       const { path } = await imageOf(APEX)
       for (const host of [APEX, WWW, OPERATOR, ...seededHosts]) {

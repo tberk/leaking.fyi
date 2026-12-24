@@ -4,6 +4,22 @@
 @import "@fontsource-variable/fraunces/standard.css";
 @import "@fontsource-variable/fraunces/standard-italic.css";
 
+/*
+ * Static cuts for the social image, which cannot use the variable fonts above.
+ * Pages never use these families, so browsers do not download them.
+ */
+@font-face {
+  font-family: "Social Display";
+  src: url("/fonts/fraunces.woff2") format("woff2");
+  font-weight: 400;
+}
+
+@font-face {
+  font-family: "Social Sans";
+  src: url("/fonts/dm-sans.woff2") format("woff2");
+  font-weight: 400;
+}
+
 @theme {
   --font-sans: "DM Sans Variable", sans-serif;
   --font-display: "Fraunces Variable", Georgia, serif;

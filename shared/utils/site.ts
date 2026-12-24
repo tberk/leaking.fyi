@@ -23,6 +23,19 @@ export const OPERATOR_SITE = {
   description: 'View every port on leaking.fyi and see how often the lookup resolver answers from its cache.',
 } as const
 
+/** The files the social image is drawn from, relative to the project root. They determine its signed revision. */
+export const SOCIAL_IMAGE_FILES = [
+  'app/components/OgImage/Sea.takumi.vue',
+  'public/art/schooner.webp',
+  'public/art/coral.webp',
+  'public/art/kelp.webp',
+  'public/art/reef.webp',
+  'public/art/gull.webp',
+  'public/compass.svg',
+  'public/fonts/fraunces.woff2',
+  'public/fonts/dm-sans.woff2',
+] as const
+
 /** Let the deployment decide indexing. Short-lived founded ports can only opt out. */
 export function portSite({ name, language, founded }: { name: string, language: PortLanguage, founded?: boolean }) {
   return {

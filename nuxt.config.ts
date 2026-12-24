@@ -6,15 +6,14 @@ import { seededPorts } from './server/data/sea'
 import { ISLE_DOMAIN, OPERATOR_SUBDOMAIN, SEA_ROOT_DOMAIN } from './shared/utils/hosts'
 import { PORT_LANGUAGES, SEA_LANGUAGE } from './shared/utils/languages'
 import { TIDE_SWR_SECONDS } from './shared/utils/tides'
-import { SEA_SITE } from './shared/utils/site'
+import { SEA_SITE, SOCIAL_IMAGE_FILES } from './shared/utils/site'
 
 const local = process.env.NODE_ENV === 'development' || process.env.SEA_LOCAL === '1'
 const seaRoot = local ? 'localhost' : SEA_ROOT_DOMAIN
 
 // Immutable social previews need a fresh signed path when their artwork changes.
-const socialRevision = createHash('sha256')
-  .update(readFileSync(new URL('./app/components/OgImage/Sea.takumi.vue', import.meta.url)))
-  .update(readFileSync(new URL('./public/art/schooner.webp', import.meta.url)))
+const socialRevision = SOCIAL_IMAGE_FILES
+  .reduce((hash, file) => hash.update(readFileSync(new URL(file, import.meta.url))), createHash('sha256'))
   .digest('hex').slice(0, 12)
 
 const noStore = { 'cache-control': 'no-store' }
