@@ -39,6 +39,7 @@ defineProps<{
     <div class="min-w-0">
       <TourCode
         :file="file"
+        :source="file"
         :code="code"
       />
       <a

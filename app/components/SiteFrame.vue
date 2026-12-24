@@ -117,6 +117,15 @@ const rendered = useState('rendered', () => ({
             </template>
           </i18n-t>
         </p>
+        <a
+          :href="REPOSITORY_URL"
+          class="ml-auto inline-flex shrink-0 items-center gap-2 font-medium hover:text-highlighted hover:underline"
+          target="_blank"
+          rel="noopener"
+        >
+          <UIcon name="i-lucide-code-xml" />
+          GitHub
+        </a>
       </UContainer>
     </footer>
   </div>
