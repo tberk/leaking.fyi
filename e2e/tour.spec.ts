@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs'
+import { existsSync, readFileSync } from 'node:fs'
 import { expect, hydrated, openShipsLog, test } from './fixtures'
 import { port } from '../playwright.config'
 
@@ -148,4 +148,28 @@ test('compares a leaking cache with Nuxt Tenancy and shows the code behind it', 
   await expect(tenancy.locator('figcaption')).toHaveText(['nuxt.config.ts', 'app/app.vue'])
   await expect(tenancy.locator('code').first()).toContainText('modules: [\'nuxt-tenancy\']')
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320)
+})
+
+test('links every page to the repository and each code sample to its file', async ({ page }) => {
+  const repository = 'https://github.com/tberk/leaking.fyi'
+  await page.setViewportSize({ width: 320, height: 640 })
+  for (const url of [apex, `http://coral.localhost:${port}/`, `http://nowhere.localhost:${port}/`]) {
+    await page.goto(url)
+    await expect(page.getByRole('contentinfo').getByRole('link', { name: 'GitHub' })).toHaveAttribute('href', repository)
+    expect(await page.evaluate(() => document.documentElement.scrollWidth), url).toBe(320)
+  }
+
+  for (const [path, samples] of [['/how-it-works', 7], ['/leaks', 5]] as const) {
+    await page.goto(`${apex}${path}`)
+    const links = page.locator('figcaption a')
+    await expect(links).toHaveCount(samples)
+    for (const link of await links.all()) {
+      const file = (await link.getAttribute('href'))!.replace(`${repository}/blob/main/`, '')
+      expect(file.endsWith((await link.textContent())!), file).toBe(true)
+      expect(existsSync(new URL(`../${file}`, import.meta.url)), file).toBe(true)
+    }
+  }
+  // The starter is for a fresh app, so its files are not in the repository.
+  await page.goto(`${apex}/how-it-works`)
+  await expect(page.getByRole('region', { name: 'Serve two tenants from one page' }).locator('figcaption a')).toHaveCount(0)
 })
